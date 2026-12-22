@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.NewTabMenuDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsHitTestVisible="{Binding IsNewTabMenuOpen}">
+  <Grid Classes="modal-overlay"
+        Classes.open="{Binding IsNewTabMenuOpen}">
+    <Border Background="Transparent" PointerPressed="NewTabBackdrop_OnPointerPressed" />
+    <Border Classes="modal-card"
+            Width="250"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,44,0,0"
+            Background="{DynamicResource FloatingToolbarBrush}"
+            BorderBrush="{DynamicResource FloatingBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource FloatingCornerRadius}"
+            BoxShadow="{DynamicResource ModalDialogShadow}"
+            Padding="8">
+      <StackPanel Spacing="2">
+        <TextBlock Text="NEW OR OPEN TAB" Classes="type-micro" Foreground="{DynamicResource TextTertiaryBrush}" Margin="8,4,8,4" />
+        <Button Classes="linear-ghost" Command="{Binding OpenDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Open File…" FontSize="12.5" />
+            <TextBlock Grid.Column="1" Text="Ctrl+O" Classes="mono-micro" Foreground="{DynamicResource TextTertiaryBrush}" />
+          </Grid>
+        </Button>
+        <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" Margin="4,4" />
+        <Button Classes="linear-ghost" Command="{Binding NewMarkdownDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6">
+          <TextBlock Text="New Markdown (.md)" FontSize="12.5" />
+        </Button>
+        <Button Classes="linear-ghost" Command="{Binding NewSpreadsheetDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6">
+          <TextBlock Text="New Spreadsheet (.xlsx)" FontSize="12.5" />
+        </Button>
+        <Button Classes="linear-ghost" Command="{Binding NewRichDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6">
+          <TextBlock Text="New Word Document (.docx)" FontSize="12.5" />
+        </Button>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

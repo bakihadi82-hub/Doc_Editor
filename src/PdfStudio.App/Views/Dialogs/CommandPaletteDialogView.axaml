@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.CommandPaletteDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsHitTestVisible="{Binding IsCommandPaletteOpen}">
+  <Grid Classes="modal-overlay"
+        Classes.open="{Binding IsCommandPaletteOpen}">
+    <Border Background="{DynamicResource ModalScrimBrush}"
+            PointerPressed="ModalBackdrop_OnPointerPressed" />
+
+    <Border Classes="modal-card"
+            Width="500"
+            VerticalAlignment="Top"
+            Margin="0,84,0,0"
+            Background="{DynamicResource FloatingToolbarBrush}"
+            BorderBrush="{DynamicResource FloatingBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource FloatingCornerRadius}"
+            BoxShadow="{DynamicResource ModalDialogShadow}">
+      <StackPanel>
+        <Border Padding="14,12"
+                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Path Grid.Column="0"
+                  Classes="icon-stroke"
+                  Data="{StaticResource IconSearch}"
+                  Stroke="{DynamicResource TextSecondaryBrush}"
+                  VerticalAlignment="Center" />
+            <TextBox Grid.Column="1"
+                     x:Name="CommandSearchBox"
+                     Text="{Binding CommandSearchQuery}"
+                     PlaceholderText="Search commands…"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     FontSize="13"
+                     Margin="10,0"
+                     VerticalAlignment="Center" />
+            <Border Grid.Column="2"
+                    Background="{DynamicResource PanelSubtleBackgroundBrush}"
+                    BorderBrush="{DynamicResource HairlineBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource BadgeCornerRadius}"
+                    Padding="6,2"
+                    VerticalAlignment="Center">
+              <TextBlock Text="ESC" Classes="mono-micro" FontSize="10" />
+            </Border>
+          </Grid>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding FilteredCommands}" Margin="8" MaxHeight="340">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CommandPaletteItem">
+              <Button Classes="linear-ghost"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Stretch"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ExecutePaletteCommandCommand}"
+                      CommandParameter="{Binding}"
+                      Padding="10,8">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding Category}"
+                             Classes="type-micro"
+                             Width="72"
+                             VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding Title}"
+                             Classes="type-body"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="2"
+                          Background="{DynamicResource PanelSubtleBackgroundBrush}"
+                          BorderBrush="{DynamicResource HairlineBorderBrush}"
+                          BorderThickness="1"
+                          CornerRadius="{StaticResource BadgeCornerRadius}"
+                          Padding="6,2"
+                          VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Shortcut}" Classes="mono-micro" FontSize="10" />
+                  </Border>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

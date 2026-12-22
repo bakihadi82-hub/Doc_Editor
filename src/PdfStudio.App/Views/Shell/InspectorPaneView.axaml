@@ -1,0 +1,187 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.InspectorPaneView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsPdfWorkspaceActive}">
+  <Border Classes="sidebar-right"
+          Classes.collapsed="{Binding !IsRightPanelOpen}"
+          Background="{DynamicResource PanelBackgroundBrush}"
+          BorderBrush="{DynamicResource HairlineBorderBrush}"
+          BorderThickness="1,0,0,0"
+          ClipToBounds="True">
+    <ScrollViewer Width="260" Padding="16">
+      <StackPanel Spacing="16">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Inspector" Classes="type-section" />
+          <TextBlock Text="{Binding StatusMessage}" Classes="type-micro" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" />
+
+        <StackPanel Spacing="8">
+          <TextBlock Text="PAGE" Classes="type-micro" />
+          <Border Background="{DynamicResource PanelSubtleBackgroundBrush}"
+                  BorderBrush="{DynamicResource HairlineBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{StaticResource ControlCornerRadius}"
+                  Padding="12,10">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8">
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="Size" Classes="type-micro" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ActivePageSizeLabel}" Classes="mono-num" />
+
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="Zoom" Classes="type-micro" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ZoomText}" Classes="mono-num" />
+            </Grid>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasSelectedAnnotation}">
+          <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" />
+          <TextBlock Text="ANNOTATION" Classes="type-micro" />
+          <TextBox Text="{Binding SelectedAnnotationText}"
+                   IsVisible="{Binding HasSelectedEditableText}"
+                   PlaceholderText="Enter text…"
+                   AcceptsReturn="True"
+                   MinHeight="56"
+                   FontSize="12" />
+          <Button Classes="linear-surface"
+                  Command="{Binding DeleteSelectedAnnotationCommand}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center">
+            <TextBlock Text="Delete" Classes="type-micro" Foreground="{DynamicResource DangerBrush}" />
+          </Button>
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasPendingRedactions}">
+          <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" />
+          <TextBlock Text="REDACTION" Classes="type-micro" />
+          <Button Classes="linear-accent"
+                  Command="{Binding ApplyRedactionsAndSaveCommand}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center">
+            <TextBlock Text="Apply &amp; Save" VerticalAlignment="Center" />
+          </Button>
+        </StackPanel>
+
+        <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" />
+
+        <StackPanel Spacing="8" IsEnabled="{Binding HasOpenDocument}">
+          <TextBlock Text="PAGES" Classes="type-micro" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Grid.Column="0"
+                    Classes="linear-surface"
+                    Command="{Binding RotateSelectedLeftCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Ctrl+Shift+L">
+              <TextBlock Text="Rotate Left" Classes="type-micro" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+            <Button Grid.Column="1"
+                    Classes="linear-surface"
+                    Command="{Binding RotateSelectedRightCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Ctrl+Shift+R">
+              <TextBlock Text="Rotate Right" Classes="type-micro" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+          </Grid>
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Grid.Column="0"
+                    Classes="linear-surface"
+                    Command="{Binding ExtractSelectedPageCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center">
+              <TextBlock Text="Extract" Classes="type-micro" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+            <Button Grid.Column="1"
+                    Classes="linear-surface"
+                    Command="{Binding MergeDocumentsCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center">
+              <TextBlock Text="Merge" Classes="type-micro" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+          </Grid>
+
+          <Button Classes="linear-surface"
+                  Command="{Binding DeleteSelectedPageCommand}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  ToolTip.Tip="Del">
+            <TextBlock Text="Delete Page" Classes="type-micro" Foreground="{DynamicResource TextPrimaryBrush}" />
+          </Button>
+        </StackPanel>
+
+        <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" />
+
+        <StackPanel Spacing="8" IsEnabled="{Binding HasOpenDocument}">
+          <TextBlock Text="FORMS &amp; SECURITY" Classes="type-micro" />
+
+          <Button Classes="linear-surface"
+                  Command="{Binding OpenSignatureModalCommand}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Path Classes="icon-stroke" Data="{StaticResource IconSignature}" Width="14" Height="14" />
+              <TextBlock Text="Signature…" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <CheckBox IsChecked="{Binding FlattenFormsOnSave}"
+                    Content="Flatten Forms"
+                    FontSize="12" />
+
+          <CheckBox IsChecked="{Binding ProtectWithPassword}"
+                    Content="Protect with Password"
+                    FontSize="12" />
+
+          <TextBox Text="{Binding DocumentPassword}"
+                   IsVisible="{Binding ProtectWithPassword}"
+                   PasswordChar="•"
+                   PlaceholderText="AES-256 Password"
+                   FontSize="12" />
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,4,0,0">
+            <Button Grid.Column="0"
+                    Classes="linear-surface"
+                    Command="{Binding UndoCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Undo (Ctrl+Z)">
+              <TextBlock Text="Undo" Classes="type-micro" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+            <Button Grid.Column="1"
+                    Classes="linear-surface"
+                    Command="{Binding RedoCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Redo (Ctrl+Y)">
+              <TextBlock Text="Redo" Classes="type-micro" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+          </Grid>
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Grid.Column="0"
+                    Classes="linear-accent"
+                    Command="{Binding SaveDocumentCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Save (Ctrl+S)">
+              <TextBlock Text="Save" VerticalAlignment="Center" />
+            </Button>
+            <Button Grid.Column="1"
+                    Classes="linear-surface"
+                    Command="{Binding SaveDocumentAsCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Save As (Ctrl+Shift+S)">
+              <TextBlock Text="Save As" Classes="type-micro" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

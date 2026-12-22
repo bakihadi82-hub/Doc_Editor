@@ -11,6 +11,7 @@ public sealed class Phase2ViewportAndSearchTests
 {
     static Phase2ViewportAndSearchTests()
     {
+        PdfStudio.Editing.PdfSharp.EncodingBootstrap.EnsureRegistered();
         if (GlobalFontSettings.FontResolver is null)
         {
             GlobalFontSettings.FontResolver = new WindowsTestFontResolver();

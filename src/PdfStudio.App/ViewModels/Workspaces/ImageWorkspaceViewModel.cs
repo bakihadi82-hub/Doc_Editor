@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PdfStudio.Core.Documents;
 using PdfStudio.Core.Formats;
 using PdfStudio.Editing.PdfSharp;
 using SkiaSharp;
@@ -54,6 +55,19 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
     public override bool CanUndo => _undoStack.Count > 0;
     public override bool CanRedo => _redoStack.Count > 0;
 
+    public override WorkspaceCapabilities Capabilities =>
+        WorkspaceCapabilities.HasImageTools |
+        WorkspaceCapabilities.CanExportPdf |
+        WorkspaceCapabilities.CanPrint |
+        WorkspaceCapabilities.CanZoom;
+
+    public override StatusBarSnapshot StatusSnapshot =>
+        new(
+            ContextStatusText,
+            FormatLabel: FormatBadgeText,
+            ZoomPercent: ZoomPercent,
+            SelectionOrPositionLabel: $"{ImageWidth} × {ImageHeight} px");
+
     public event Action? RequestInvalidateCanvas;
     public event Action? RequestFitToScreen;
 
@@ -62,7 +76,7 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
     {
     }
 
-    public async Task LoadAsync(CancellationToken ct = default)
+    public override async Task LoadAsync(CancellationToken ct = default)
     {
         var bmp = await ImageDocumentService.LoadAsync(OriginalFilePath, ct);
         SetBitmap(bmp, resetHistory: true);
@@ -240,7 +254,12 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
     [RelayCommand]
     private void FitToScreen() => RequestFitToScreen?.Invoke();
 
-    public void Undo()
+    public override void ApplyZoom(double zoomPercent)
+    {
+        ZoomPercent = Math.Clamp((int)Math.Round(zoomPercent), 10, 800);
+    }
+
+    public override void Undo()
     {
         if (_undoStack.Count == 0 || CurrentBitmap is null) return;
         _redoStack.Add(CurrentBitmap);
@@ -251,7 +270,7 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
         NotifyUndoRedo();
     }
 
-    public void Redo()
+    public override void Redo()
     {
         if (_redoStack.Count == 0 || CurrentBitmap is null) return;
         _undoStack.Add(CurrentBitmap);
@@ -262,17 +281,41 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
         NotifyUndoRedo();
     }
 
-    public async Task SaveAsync(string targetPath, CancellationToken ct = default)
+    public override async Task SaveAsync(string? targetPath = null, CancellationToken ct = default)
     {
         if (CurrentBitmap is null) return;
-        await ImageDocumentService.SaveAtomicAsync(targetPath, CurrentBitmap, ct);
-        OriginalFilePath = targetPath;
-        WorkingFilePath = targetPath;
+        string resolved = string.IsNullOrWhiteSpace(targetPath) ? OriginalFilePath : targetPath;
+        await ImageDocumentService.SaveAtomicAsync(resolved, CurrentBitmap, ct);
+        OriginalFilePath = resolved;
+        WorkingFilePath = resolved;
         ClearHistory();
         IsDirty = false;
         NotifyUndoRedo();
         RefreshFileMetadata();
         UpdateMetadataBadges();
+    }
+
+    public override async Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+    {
+        if (CurrentBitmap is null)
+        {
+            return new ExportResult(false, targetPath, "No image loaded.");
+        }
+
+        switch (format)
+        {
+            case ExportFormat.Pdf:
+                await ExportToPdfAsync(targetPath, ct);
+                return new ExportResult(true, targetPath, "Exported PDF");
+            case ExportFormat.Png:
+            case ExportFormat.Jpeg:
+            case ExportFormat.Webp:
+            case ExportFormat.Bmp:
+                await ImageDocumentService.SaveAtomicAsync(targetPath, CurrentBitmap, ct);
+                return new ExportResult(true, targetPath, $"Exported {format}");
+            default:
+                return await base.ExportAsync(format, targetPath, ct);
+        }
     }
 
     public async Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
@@ -281,10 +324,20 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
         await PdfFormatExporter.ExportImageAsync(CurrentBitmap, targetPdfPath, ct);
     }
 
+    public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
+    {
+        if (CurrentBitmap is null) return null;
+        var copy = new ImageWorkspaceViewModel(copyPath) { IsLoaded = true };
+        copy.LoadBitmap(CurrentBitmap);
+        copy.IsDirty = true;
+        return copy;
+    }
+
     public void UpdateMetadataBadges()
     {
         MicroMetadataBadge = $"{ImageWidth}×{ImageHeight}";
         ContextStatusText = $"{ImageWidth} × {ImageHeight} px • {FormatBadgeText} • {ZoomPercent}%";
+        OnPropertyChanged(nameof(StatusSnapshot));
     }
 
     private void NotifyUndoRedo()

@@ -1,0 +1,256 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:docs="using:PdfStudio.Core.Documents"
+             x:Class="PdfStudio.App.Views.Shell.NavigationPaneView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsPdfWorkspaceActive}">
+  <Border Classes="sidebar-left"
+          Classes.collapsed="{Binding !IsLeftPanelOpen}"
+          Background="{DynamicResource PanelBackgroundBrush}"
+          BorderBrush="{DynamicResource HairlineBorderBrush}"
+          BorderThickness="0,0,1,0"
+          ClipToBounds="True">
+    <Grid RowDefinitions="Auto,Auto,*" Width="{Binding LeftSidebarWidth}">
+      <Border Grid.Row="0"
+              Padding="12,12,12,8"
+              BorderBrush="{DynamicResource HairlineBorderBrush}"
+              BorderThickness="0,0,0,1">
+        <Border Background="{DynamicResource PanelSubtleBackgroundBrush}"
+                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource ControlCornerRadius}"
+                Padding="2">
+          <Grid ColumnDefinitions="*,*">
+            <Button Grid.Column="0"
+                    Classes="linear-ghost"
+                    Classes.active="{Binding IsPagesTabActive}"
+                    Command="{Binding SelectPagesTabCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Padding="6,4">
+              <TextBlock Text="Pages" Classes="type-micro" Foreground="{Binding $parent[Button].Foreground}" />
+            </Button>
+            <Button Grid.Column="1"
+                    Classes="linear-ghost"
+                    Classes.active="{Binding IsOutlineTabActive}"
+                    Command="{Binding SelectOutlineTabCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Padding="6,4">
+              <TextBlock Text="Outline" Classes="type-micro" Foreground="{Binding $parent[Button].Foreground}" />
+            </Button>
+          </Grid>
+        </Border>
+      </Border>
+
+      <Border Grid.Row="1"
+              Padding="8,6"
+              BorderBrush="{DynamicResource HairlineBorderBrush}"
+              BorderThickness="0,0,0,1"
+              IsVisible="{Binding IsPagesTabActive}">
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" IsEnabled="{Binding HasOpenDocument}">
+          <Button Classes="linear-ghost icon-btn"
+                  Command="{Binding RotateSelectedLeftCommand}"
+                  ToolTip.Tip="Rotate Left (Ctrl+Shift+L)">
+            <Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="14" Height="14" />
+          </Button>
+          <Button Classes="linear-ghost icon-btn"
+                  Command="{Binding RotateSelectedRightCommand}"
+                  ToolTip.Tip="Rotate Right (Ctrl+Shift+R)">
+            <Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="14" Height="14" />
+          </Button>
+          <Button Classes="linear-ghost icon-btn"
+                  Command="{Binding DeleteSelectedPageCommand}"
+                  ToolTip.Tip="Delete Page (Del)">
+            <Path Classes="icon-stroke" Data="{StaticResource IconTrash}" Width="14" Height="14" />
+          </Button>
+          <Button Classes="linear-ghost icon-btn"
+                  Command="{Binding ExtractSelectedPageCommand}"
+                  ToolTip.Tip="Extract">
+            <Path Classes="icon-stroke" Data="{StaticResource IconScissors}" Width="14" Height="14" />
+          </Button>
+          <Button Classes="linear-ghost icon-btn"
+                  Command="{Binding MergeDocumentsCommand}"
+                  ToolTip.Tip="Merge">
+            <Path Classes="icon-stroke" Data="{StaticResource IconMerge}" Width="14" Height="14" />
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <ScrollViewer x:Name="ThumbnailScrollViewer"
+                    Grid.Row="2"
+                    Padding="12"
+                    ScrollChanged="ThumbnailScrollViewer_OnScrollChanged"
+                    SizeChanged="ThumbnailScrollViewer_OnSizeChanged">
+        <StackPanel Spacing="8">
+          <StackPanel IsVisible="{Binding IsPagesTabActive}" Spacing="8">
+            <ItemsControl x:Name="ThumbnailItemsControl"
+                          ItemsSource="{Binding PageThumbnails}"
+                          IsVisible="{Binding HasOpenDocument}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PageThumbnailViewModel">
+                  <StackPanel Spacing="4"
+                              Background="Transparent"
+                              PointerPressed="ThumbnailCard_OnPointerPressed"
+                              PointerMoved="ThumbnailCard_OnPointerMoved"
+                              PointerReleased="ThumbnailCard_OnPointerReleased">
+                    <Border Height="2"
+                            CornerRadius="1"
+                            Background="{DynamicResource AccentBrush}"
+                            IsVisible="{Binding IsDropTargetBefore}" />
+
+                    <Border CornerRadius="{StaticResource ControlCornerRadius}"
+                            Background="{DynamicResource PanelSubtleBackgroundBrush}"
+                            BorderBrush="{DynamicResource HairlineBorderBrush}"
+                            BorderThickness="1"
+                            Padding="8"
+                            Cursor="Hand">
+                      <Border.ContextFlyout>
+                        <MenuFlyout>
+                          <MenuItem Header="Insert Blank Page After"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).InsertBlankPageAfterCommand}"
+                                    CommandParameter="{Binding}" />
+                          <MenuItem Header="Insert PDF After…"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).InsertPdfAfterCommand}"
+                                    CommandParameter="{Binding}" />
+                          <Separator />
+                          <MenuItem Header="Extract Page(s)…"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ExtractSelectedPageCommand}"
+                                    CommandParameter="{Binding}" />
+                          <MenuItem Header="Rotate Left"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RotateSelectedLeftCommand}"
+                                    CommandParameter="{Binding}" />
+                          <MenuItem Header="Rotate Right"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RotateSelectedRightCommand}"
+                                    CommandParameter="{Binding}" />
+                          <Separator />
+                          <MenuItem Header="Delete"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).DeleteSelectedPageCommand}"
+                                    CommandParameter="{Binding}" />
+                        </MenuFlyout>
+                      </Border.ContextFlyout>
+                      <StackPanel Spacing="6">
+                        <Border Height="2"
+                                CornerRadius="1"
+                                Background="{DynamicResource AccentBrush}"
+                                IsVisible="{Binding IsSelected}" />
+
+                        <Border Background="#FFFFFF"
+                                BorderBrush="{DynamicResource PageBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                BoxShadow="{StaticResource PageDropShadow}"
+                                MinHeight="96"
+                                MaxHeight="132"
+                                HorizontalAlignment="Center"
+                                Padding="2">
+                          <Grid>
+                            <Image Source="{Binding ThumbnailBitmap}"
+                                   Stretch="Uniform"
+                                   MaxHeight="128"
+                                   UseLayoutRounding="True"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+                          </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                          <TextBlock Grid.Column="0"
+                                     Text="{Binding DisplayNumber, StringFormat='Page {0}'}"
+                                     Classes="type-micro"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     VerticalAlignment="Center" />
+                          <Border Grid.Column="1"
+                                  Background="{DynamicResource AccentSubtleBrush}"
+                                  CornerRadius="{StaticResource BadgeCornerRadius}"
+                                  Padding="4,1"
+                                  IsVisible="{Binding HasRotation}"
+                                  VerticalAlignment="Center">
+                            <TextBlock Text="{Binding RotationBadge}"
+                                       Classes="mono-micro"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       FontSize="10" />
+                          </Border>
+                          <TextBlock Grid.Column="2"
+                                     Text="{Binding DimensionLabel}"
+                                     Classes="mono-micro"
+                                     FontSize="10"
+                                     VerticalAlignment="Center" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+
+                    <Border Height="2"
+                            CornerRadius="1"
+                            Background="{DynamicResource AccentBrush}"
+                            IsVisible="{Binding IsDropTargetAfter}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border IsVisible="{Binding !HasOpenDocument}"
+                    Background="{DynamicResource PanelSubtleBackgroundBrush}"
+                    BorderBrush="{DynamicResource HairlineBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Height="120"
+                    Padding="12">
+              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+                <Path Classes="icon-stroke"
+                      Data="{StaticResource IconLayers}"
+                      Stroke="{DynamicResource TextTertiaryBrush}"
+                      Width="18"
+                      Height="18" />
+                <TextBlock Text="Pages"
+                           Classes="type-micro"
+                           HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding IsOutlineTabActive}" Spacing="6">
+            <ItemsControl ItemsSource="{Binding OutlineNodes}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="4" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="docs:PdfOutlineNode">
+                  <Button Classes="linear-ghost"
+                          Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).SelectOutlineNodeCommand}"
+                          CommandParameter="{Binding}"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Left"
+                          Padding="8,6">
+                    <TextBlock Text="{Binding Title}"
+                               Classes="type-body"
+                               TextTrimming="CharacterEllipsis" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border IsVisible="{Binding !OutlineNodes.Count}"
+                    Background="{DynamicResource PanelSubtleBackgroundBrush}"
+                    BorderBrush="{DynamicResource HairlineBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Padding="12">
+              <TextBlock Text="No bookmarks"
+                         Classes="type-micro"
+                         HorizontalAlignment="Center" />
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

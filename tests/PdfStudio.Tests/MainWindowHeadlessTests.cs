@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using PdfSharpCore.Pdf;
 using PdfStudio.App.Controls;
 using PdfStudio.App.Themes;
@@ -248,7 +249,8 @@ public sealed class MainWindowHeadlessTests
             var tabB = Assert.IsType<PdfWorkspaceViewModel>(vm.ActiveTab);
             window.UpdateLayout();
 
-            var invertButton = window.FindControl<Button>("PdfDarkInvertButton");
+            var invertButton = window.FindControl<Button>("PdfDarkInvertButton")
+                ?? window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "PdfDarkInvertButton");
             Assert.NotNull(invertButton);
             Assert.False(vm.IsPdfDarkInvertEnabled);
             Assert.DoesNotContain("active", invertButton.Classes);

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.FindReplaceBarView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             HorizontalAlignment="Right"
+             VerticalAlignment="Top"
+             Margin="0,12,16,0"
+             IsVisible="{Binding IsSearchBarOpen}">
+  <Border Classes="floating-toolbar">
+    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+      <Path Classes="icon-stroke"
+            Data="{StaticResource IconSearch}"
+            Stroke="{DynamicResource TextSecondaryBrush}"
+            Width="14"
+            Height="14"
+            Margin="4,0,0,0" />
+      <TextBox x:Name="DocumentSearchBox"
+               Text="{Binding SearchQuery}"
+               PlaceholderText="Find…"
+               Background="Transparent"
+               BorderThickness="0"
+               FontSize="13"
+               Width="170"
+               VerticalAlignment="Center"
+               KeyDown="DocumentSearchBox_OnKeyDown" />
+      <Border Background="{DynamicResource PanelSubtleBackgroundBrush}"
+              BorderBrush="{DynamicResource HairlineBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="{StaticResource BadgeCornerRadius}"
+              Padding="6,2"
+              VerticalAlignment="Center">
+        <TextBlock Text="{Binding SearchCounterText}" Classes="mono-micro" />
+      </Border>
+      <Button Classes="linear-ghost icon-btn"
+              Command="{Binding PreviousSearchMatchCommand}"
+              ToolTip.Tip="Previous (Shift+F3)">
+        <Path Classes="icon-stroke" Data="{StaticResource IconChevronUp}" />
+      </Button>
+      <Button Classes="linear-ghost icon-btn"
+              Command="{Binding NextSearchMatchCommand}"
+              ToolTip.Tip="Next (F3)">
+        <Path Classes="icon-stroke" Data="{StaticResource IconChevronDown}" />
+      </Button>
+      <Button Classes="linear-ghost icon-btn"
+              Command="{Binding CloseSearchBarCommand}"
+              ToolTip.Tip="Close (Esc)">
+        <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="12" Height="12" />
+      </Button>
+    </StackPanel>
+  </Border>
+</UserControl>

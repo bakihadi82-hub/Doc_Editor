@@ -1,0 +1,157 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:themes="using:PdfStudio.App.Themes"
+             x:Class="PdfStudio.App.Views.Shell.StartWorkspaceView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center"
+             IsVisible="{Binding !HasOpenDocument}">
+  <Border Background="{DynamicResource PanelBackgroundBrush}"
+          BorderBrush="{DynamicResource HairlineBorderBrush}"
+          BorderThickness="1"
+          CornerRadius="{StaticResource FloatingCornerRadius}"
+          BoxShadow="{DynamicResource FloatingShadow}"
+          Padding="28,24"
+          Width="500">
+    <StackPanel Spacing="18">
+      <Border Background="{DynamicResource PanelSubtleBackgroundBrush}"
+              BorderBrush="{DynamicResource HairlineBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="{StaticResource ControlCornerRadius}"
+              Padding="20,22">
+        <StackPanel Spacing="14" HorizontalAlignment="Center">
+          <Border Width="42"
+                  Height="42"
+                  CornerRadius="{StaticResource ControlCornerRadius}"
+                  Background="{DynamicResource AccentSubtleBrush}"
+                  HorizontalAlignment="Center">
+            <Path Data="{StaticResource IconFileText}"
+                  Stroke="{DynamicResource AccentBrush}"
+                  StrokeThickness="1.5"
+                  StrokeLineCap="Round"
+                  StrokeJoin="Round"
+                  Fill="Transparent"
+                  Stretch="Uniform"
+                  Width="20"
+                  Height="20"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <TextBlock Text="Multi-Format Document Studio" Classes="type-section" HorizontalAlignment="Center" />
+            <TextBlock Text="Drop PDF, Excel, CSV, Word, Markdown, Text, or Image — or press Ctrl+O"
+                       Classes="type-micro"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+            <Button Classes="linear-accent"
+                    Command="{Binding OpenDocumentCommand}"
+                    Padding="18,8"
+                    ToolTip.Tip="Open File (Ctrl+O)">
+              <TextBlock Text="Open File…" VerticalAlignment="Center" />
+            </Button>
+            <Button Classes="linear-surface"
+                    Command="{Binding NewMarkdownDocumentCommand}"
+                    Padding="12,8"
+                    ToolTip.Tip="New Markdown Document">
+              <TextBlock Text="+ Markdown" VerticalAlignment="Center" />
+            </Button>
+            <Button Classes="linear-surface"
+                    Command="{Binding NewSpreadsheetDocumentCommand}"
+                    Padding="12,8"
+                    ToolTip.Tip="New Spreadsheet">
+              <TextBlock Text="+ Sheet" VerticalAlignment="Center" />
+            </Button>
+            <Button Classes="linear-surface"
+                    Command="{Binding NewRichDocumentCommand}"
+                    Padding="12,8"
+                    ToolTip.Tip="New Word Document">
+              <TextBlock Text="+ Doc" VerticalAlignment="Center" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Spacing="8" IsVisible="{Binding HasRecentFiles}">
+        <TextBlock Text="RECENT"
+                   Classes="type-micro"
+                   Foreground="{DynamicResource TextTertiaryBrush}" />
+        <ScrollViewer MaxHeight="200">
+          <ItemsControl ItemsSource="{Binding RecentFiles}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="themes:RecentFileEntry">
+                <Border Classes="recent-item"
+                        CornerRadius="{StaticResource ControlCornerRadius}"
+                        Background="{DynamicResource PanelSubtleBackgroundBrush}"
+                        BorderBrush="{DynamicResource HairlineBorderBrush}"
+                        BorderThickness="1"
+                        Padding="8,6">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Button Grid.Column="0"
+                            Classes="linear-ghost"
+                            Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).OpenRecentFileCommand}"
+                            CommandParameter="{Binding}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="4,2">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0"
+                                Background="{Binding FormatBadgeBackgroundBrush}"
+                                CornerRadius="4"
+                                Padding="5,2"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="{Binding FormatBadgeText}"
+                                     Foreground="{Binding FormatBadgeBrush}"
+                                     FontSize="10"
+                                     FontWeight="Bold" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="1">
+                          <TextBlock Text="{Binding FileName}"
+                                     Classes="type-control"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding ParentFolder}"
+                                     Classes="type-micro"
+                                     Foreground="{DynamicResource TextTertiaryBrush}"
+                                     TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                          <TextBlock Text="{Binding SubtitleLabel}"
+                                     Classes="mono-micro"
+                                     HorizontalAlignment="Right" />
+                          <TextBlock Text="{Binding LastOpenedDisplay}"
+                                     Classes="type-micro"
+                                     Foreground="{DynamicResource TextTertiaryBrush}"
+                                     HorizontalAlignment="Right" />
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                    <Button Grid.Column="1"
+                            Classes="linear-ghost icon-btn recent-remove-btn"
+                            Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RemoveRecentFileCommand}"
+                            CommandParameter="{Binding}"
+                            ToolTip.Tip="Remove from Recent"
+                            VerticalAlignment="Center">
+                      <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="11" Height="11" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.AllTabsDropdownDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsHitTestVisible="{Binding IsAllTabsDropdownOpen}">
+  <Grid Classes="modal-overlay"
+        Classes.open="{Binding IsAllTabsDropdownOpen}">
+    <Border Background="Transparent" PointerPressed="AllTabsBackdrop_OnPointerPressed" />
+    <Border Classes="modal-card"
+            Width="440"
+            MaxHeight="420"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,44,0,0"
+            Background="{DynamicResource FloatingToolbarBrush}"
+            BorderBrush="{DynamicResource FloatingBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource FloatingCornerRadius}"
+            BoxShadow="{DynamicResource ModalDialogShadow}"
+            Padding="12">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="Auto,*">
+          <Path Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="14" Height="14" Margin="4,0,8,0" VerticalAlignment="Center" />
+          <TextBox x:Name="TabSearchInput"
+                   Grid.Column="1"
+                   Text="{Binding TabSearchQuery, Mode=TwoWay}"
+                   PlaceholderText="Search open tabs by name, path, or format…"
+                   FontSize="12.5" />
+        </Grid>
+
+        <ScrollViewer MaxHeight="320">
+          <ItemsControl ItemsSource="{Binding FilteredOpenTabs}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="3" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DocumentTabViewModel">
+                <Button Classes="linear-ghost"
+                        Classes.active="{Binding IsActive}"
+                        Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).SelectTabFromDropdownCommand}"
+                        CommandParameter="{Binding}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Padding="8,6">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Border Grid.Column="0"
+                            Background="{Binding FormatBadgeBackgroundBrush}"
+                            CornerRadius="4"
+                            Padding="5,1"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="{Binding FormatBadgeText}"
+                                 Foreground="{Binding FormatBadgeBrush}"
+                                 FontSize="10"
+                                 FontWeight="Bold" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="1">
+                      <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding OriginalFilePath}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding MicroMetadataBadge}" Classes="mono-micro" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

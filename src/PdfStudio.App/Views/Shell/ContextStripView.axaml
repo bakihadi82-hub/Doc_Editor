@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.ContextStripView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding HasOpenDocument}">
+  <Border Height="32"
+          Background="{DynamicResource FloatingToolbarBrush}"
+          BorderBrush="{DynamicResource HairlineBorderBrush}"
+          BorderThickness="0,0,0,1"
+          Padding="14,0">
+    <Grid ColumnDefinitions="*,Auto">
+      <ScrollViewer Grid.Column="0"
+                    HorizontalScrollBarVisibility="Hidden"
+                    VerticalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding ActiveTab.BreadcrumbSegments}" VerticalAlignment="Center">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:BreadcrumbSegment">
+              <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                <Button Classes="linear-ghost"
+                        Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).BreadcrumbNavigateCommand}"
+                        CommandParameter="{Binding}"
+                        Padding="5,2"
+                        Height="22"
+                        ToolTip.Tip="{Binding FullPath}">
+                  <TextBlock Text="{Binding Label}"
+                             FontSize="11.5"
+                             FontWeight="Medium"
+                             Foreground="{DynamicResource TextSecondaryBrush}" />
+                </Button>
+                <TextBlock Text="›"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextTertiaryBrush}"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding !IsLast}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <TextBlock Text="{Binding ContextBarStatusText}"
+                   Classes="mono-micro"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   VerticalAlignment="Center"
+                   Margin="0,0,4,0" />
+
+        <Button Classes="save-pill"
+                Classes.dirty="{Binding HasUnsavedChanges}"
+                Command="{Binding SaveDocumentCommand}"
+                Height="22"
+                Padding="9,2"
+                ToolTip.Tip="Save (Ctrl+S)">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconSave}" Width="11" Height="11" />
+            <TextBlock Text="Save" FontSize="11" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button Classes="linear-surface"
+                Command="{Binding ExportToPdfCommand}"
+                IsVisible="{Binding CanExportPdf}"
+                Height="22"
+                Padding="9,2"
+                ToolTip.Tip="Export to PDF">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconDownload}" Width="11" Height="11" />
+            <TextBlock Text="Export PDF" FontSize="11" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

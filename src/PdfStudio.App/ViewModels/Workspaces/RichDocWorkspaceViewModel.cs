@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PdfStudio.Core.Documents;
 using PdfStudio.Core.Formats;
 using PdfStudio.Editing.PdfSharp;
 
@@ -259,6 +260,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
     private bool _syncingSearchQuery;
     private readonly List<RichDocBlockViewModel> _searchMatches = [];
     private int _activeMatchIndex = -1;
+    private int _cachedWordCount;
 
     public ObservableCollection<RichDocBlockViewModel> Blocks { get; } = [];
 
@@ -300,12 +302,40 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
     public override bool CanUndo => _undoStack.Count > 0;
     public override bool CanRedo => _redoStack.Count > 0;
 
+    public override WorkspaceCapabilities Capabilities =>
+        WorkspaceCapabilities.CanEditText |
+        WorkspaceCapabilities.CanFormatRichText |
+        WorkspaceCapabilities.CanInsertTables |
+        WorkspaceCapabilities.CanExportPdf |
+        WorkspaceCapabilities.CanPrint |
+        WorkspaceCapabilities.CanSearch |
+        WorkspaceCapabilities.CanReplace;
+
+    public override StatusBarSnapshot StatusSnapshot =>
+        new(ContextStatusText, WordCount: _cachedWordCount, FormatLabel: FormatBadgeText);
+
+    public override IReadOnlyList<OutlineNode> NavigationOutline =>
+        Blocks
+            .Where(b => b.Kind is RichDocBlockKind.Heading1 or RichDocBlockKind.Heading2 or RichDocBlockKind.Heading3)
+            .Select(b => new OutlineNode(
+                b.Text,
+                TargetAnchor: b.Id.ToString(),
+                Level: b.Kind switch
+                {
+                    RichDocBlockKind.Heading1 => 0,
+                    RichDocBlockKind.Heading2 => 1,
+                    _ => 2
+                }))
+            .ToList();
+
+    public override SearchSummary CurrentSearchSummary => new(_searchMatches.Count, _activeMatchIndex);
+
     public RichDocWorkspaceViewModel(string filePath)
         : base(filePath, DocumentFormatKind.RichDocument)
     {
     }
 
-    public async Task LoadAsync(CancellationToken ct = default)
+    public override async Task LoadAsync(CancellationToken ct = default)
     {
         var model = await RichDocService.LoadAsync(OriginalFilePath, ct);
         ApplyModel(model);
@@ -611,7 +641,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         SearchStatusLabel = _searchMatches.Count > 0 ? $"1 of {_searchMatches.Count}" : "0 of 0";
     }
 
-    public void NextSearchMatch()
+    public override void NextSearchMatch()
     {
         if (_searchMatches.Count == 0) return;
         _activeMatchIndex = (_activeMatchIndex + 1) % _searchMatches.Count;
@@ -619,7 +649,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         SearchStatusLabel = $"{_activeMatchIndex + 1} of {_searchMatches.Count}";
     }
 
-    public void PreviousSearchMatch()
+    public override void PreviousSearchMatch()
     {
         if (_searchMatches.Count == 0) return;
         _activeMatchIndex = (_activeMatchIndex - 1 + _searchMatches.Count) % _searchMatches.Count;
@@ -627,7 +657,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         SearchStatusLabel = $"{_activeMatchIndex + 1} of {_searchMatches.Count}";
     }
 
-    public void ClearSearch()
+    public override void ClearSearch()
     {
         _syncingSearchQuery = true;
         try
@@ -641,6 +671,26 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         _searchMatches.Clear();
         _activeMatchIndex = -1;
         SearchStatusLabel = "0 of 0";
+    }
+
+    public override Task<SearchSummary> FindAsync(SearchQuery query, CancellationToken ct = default)
+    {
+        RunSearch(query.Query);
+        return Task.FromResult(CurrentSearchSummary);
+    }
+
+    public override Task<int> ReplaceAsync(SearchQuery query, string replacement, bool replaceAll, CancellationToken ct = default)
+    {
+        ReplaceText = replacement ?? string.Empty;
+        if (replaceAll)
+        {
+            return Task.FromResult(ReplaceAllMatches(query.Query));
+        }
+
+        if (_searchMatches.Count == 0) RunSearch(query.Query);
+        if (_searchMatches.Count == 0) return Task.FromResult(0);
+        ReplaceCurrentMatch(query.Query);
+        return Task.FromResult(1);
     }
 
     [RelayCommand]
@@ -774,7 +824,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
             ? block.TableRows.Any(r => r.Cells.Any(c => c.Text.Contains(query, StringComparison.OrdinalIgnoreCase)))
             : block.Text.Contains(query, StringComparison.OrdinalIgnoreCase);
 
-    public void Undo()
+    public override void Undo()
     {
         if (_undoStack.Count == 0) return;
         _redoStack.Push(BuildModel());
@@ -784,7 +834,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         UpdateMetadataBadges();
     }
 
-    public void Redo()
+    public override void Redo()
     {
         if (_redoStack.Count == 0) return;
         _undoStack.Push(BuildModel());
@@ -794,17 +844,18 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         UpdateMetadataBadges();
     }
 
-    public async Task SaveAsync(string targetPath, CancellationToken ct = default)
+    public override async Task SaveAsync(string? targetPath = null, CancellationToken ct = default)
     {
+        string resolved = string.IsNullOrWhiteSpace(targetPath) ? OriginalFilePath : targetPath;
         var model = BuildModel();
-        await RichDocService.SaveAtomicAsync(targetPath, model, ct);
+        await RichDocService.SaveAtomicAsync(resolved, model, ct);
         _originalPackageBytes = model.OriginalPackageBytes;
         for (int i = 0; i < Blocks.Count && i < model.Blocks.Count; i++)
         {
             Blocks[i].SyncBaselineFromSaved(model.Blocks[i]);
         }
-        OriginalFilePath = targetPath;
-        WorkingFilePath = targetPath;
+        OriginalFilePath = resolved;
+        WorkingFilePath = resolved;
         _undoStack.Clear();
         _redoStack.Clear();
         IsDirty = false;
@@ -813,16 +864,41 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         UpdateMetadataBadges();
     }
 
+    public override async Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+    {
+        switch (format)
+        {
+            case ExportFormat.Pdf:
+                await ExportToPdfAsync(targetPath, ct);
+                return new ExportResult(true, targetPath, "Exported PDF");
+            case ExportFormat.Docx:
+                await RichDocService.SaveAtomicAsync(targetPath, BuildModel(), ct);
+                return new ExportResult(true, targetPath, "Exported DOCX");
+            default:
+                return await base.ExportAsync(format, targetPath, ct);
+        }
+    }
+
     public async Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
     {
         await PdfFormatExporter.ExportRichDocumentAsync(BuildModel(), targetPdfPath, ct);
     }
 
+    public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
+    {
+        var copy = new RichDocWorkspaceViewModel(copyPath) { IsLoaded = true };
+        copy.LoadFromModel(BuildModel());
+        copy.IsDirty = true;
+        return copy;
+    }
+
     public void UpdateMetadataBadges()
     {
-        int words = BuildModel().WordCount;
-        MicroMetadataBadge = $"{words}w";
-        ContextStatusText = $"{Blocks.Count} blocks • {words} words";
+        _cachedWordCount = BuildModel().WordCount;
+        MicroMetadataBadge = $"{_cachedWordCount}w";
+        ContextStatusText = $"{Blocks.Count} blocks • {_cachedWordCount} words";
+        OnPropertyChanged(nameof(StatusSnapshot));
+        OnPropertyChanged(nameof(NavigationOutline));
     }
 
     private void NotifyFormattingFlags()

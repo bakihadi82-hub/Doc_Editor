@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.PdfCanvasOverlayView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsPdfWorkspaceActive}">
+  <Grid>
+    <Canvas>
+      <Border Canvas.Left="{Binding PdfSelectionPillX}"
+              Canvas.Top="{Binding PdfSelectionPillY}"
+              IsVisible="{Binding IsPdfSelectionPillVisible}"
+              Background="{DynamicResource FloatingToolbarBrush}"
+              BorderBrush="{DynamicResource FloatingBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              BoxShadow="{DynamicResource FloatingPanelShadow}"
+              Padding="6,4">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="linear-ghost"
+                  Command="{Binding CopySelectedPdfTextCommand}"
+                  Height="26"
+                  Padding="8,0"
+                  ToolTip.Tip="Copy (Ctrl+C)">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon-stroke" Data="{StaticResource IconCopy}" Width="12" Height="12" />
+              <TextBlock Text="Copy" FontSize="11.5" FontWeight="Medium" />
+            </StackPanel>
+          </Button>
+          <Button Classes="linear-ghost"
+                  Command="{Binding ApplySelectionHighlightCommand}"
+                  Height="26"
+                  Padding="8,0"
+                  ToolTip.Tip="Highlight Selection">
+            <TextBlock Text="Highlight" FontSize="11.5" Foreground="#EAB308" FontWeight="SemiBold" />
+          </Button>
+          <Button Classes="linear-ghost"
+                  Command="{Binding ApplySelectionUnderlineCommand}"
+                  Height="26"
+                  Padding="8,0"
+                  ToolTip.Tip="Underline Selection">
+            <TextBlock Text="Underline" FontSize="11.5" TextDecorations="Underline" />
+          </Button>
+          <Button Classes="linear-ghost"
+                  Command="{Binding ApplySelectionStrikeoutCommand}"
+                  Height="26"
+                  Padding="8,0"
+                  ToolTip.Tip="Strikeout Selection">
+            <TextBlock Text="Strike" FontSize="11.5" TextDecorations="Strikethrough" />
+          </Button>
+          <Button Classes="linear-ghost"
+                  Command="{Binding ApplySelectionRedactCommand}"
+                  Height="26"
+                  Padding="8,0"
+                  ToolTip.Tip="Mark Selection for Redaction">
+            <TextBlock Text="Redact" FontSize="11.5" Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold" />
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <Border Canvas.Left="{Binding InlinePdfTextEditX}"
+              Canvas.Top="{Binding InlinePdfTextEditY}"
+              IsVisible="{Binding IsInlinePdfTextEditOpen}"
+              Background="{DynamicResource FloatingToolbarBrush}"
+              BorderBrush="{DynamicResource AccentBrush}"
+              BorderThickness="1.5"
+              CornerRadius="6"
+              BoxShadow="{DynamicResource FloatingPanelShadow}"
+              Padding="6">
+        <StackPanel Spacing="6">
+          <TextBox x:Name="InlinePdfTextEditBox"
+                   Text="{Binding InlinePdfTextEditValue, Mode=TwoWay}"
+                   Width="{Binding InlinePdfTextEditWidth}"
+                   MinHeight="{Binding InlinePdfTextEditHeight}"
+                   FontSize="{Binding InlinePdfTextEditFontSizePx}"
+                   AcceptsReturn="True"
+                   TextWrapping="Wrap"
+                   KeyDown="InlinePdfTextEditBox_OnKeyDown" />
+          <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+            <Button Content="Delete"
+                    Command="{Binding DeleteInlinePdfTextBlockCommand}"
+                    Classes="linear-ghost"
+                    Foreground="{DynamicResource DangerBrush}"
+                    Height="24"
+                    Padding="8,0" />
+            <Button Content="Cancel"
+                    Command="{Binding CancelInlinePdfTextEditCommand}"
+                    Classes="linear-ghost"
+                    Height="24"
+                    Padding="8,0" />
+            <Button Content="Apply"
+                    Command="{Binding CommitInlinePdfTextEditCommand}"
+                    Classes="linear-accent"
+                    Height="24"
+                    Padding="10,0" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Canvas>
+
+    <Border x:Name="InlineFormEditorHost"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            IsVisible="False"
+            Background="{DynamicResource FloatingToolbarBrush}"
+            BorderBrush="{DynamicResource AccentBrush}"
+            BorderThickness="1.5"
+            CornerRadius="4"
+            Padding="2">
+      <TextBox x:Name="InlineFormTextBox"
+               FontSize="12"
+               Background="Transparent"
+               BorderThickness="0"
+               LostFocus="InlineFormTextBox_OnLostFocus"
+               KeyDown="InlineFormTextBox_OnKeyDown" />
+    </Border>
+  </Grid>
+</UserControl>
