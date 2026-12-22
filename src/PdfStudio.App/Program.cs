@@ -9,6 +9,11 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            Velopack.VelopackApp.Build().Run();
+        }
+
         if (!SingleInstanceCoordinator.TryAcquirePrimaryInstance(
                 App.HandleExternalLaunchMessage,
                 out var singleInstance))

@@ -101,6 +101,8 @@
             <MenuItem Header="Extract Page…" Command="{Binding ExtractSelectedPageCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
             <MenuItem Header="Merge PDFs…" Command="{Binding MergeDocumentsCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
             <MenuItem Header="Protect with Password…" Command="{Binding OpenPasswordModalCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <Separator />
+            <MenuItem Header="Check for Updates…" Command="{Binding CheckForUpdatesCommand}" />
           </MenuItem>
 
           <MenuItem Header="_Window">

@@ -152,8 +152,10 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         var result = await MarkdownTextService.LoadWithMetadataAsync(OriginalFilePath, ct);
         EncodingName = result.EncodingName;
         LineEnding = result.LineEnding;
+        bool fileIsReadOnly = false;
+        try { fileIsReadOnly = new FileInfo(OriginalFilePath).IsReadOnly; } catch { /* ignore */ }
         IsLargeFileReadOnly = result.IsTruncatedLargeFile;
-        IsReadOnly = result.IsTruncatedLargeFile;
+        IsReadOnly = fileIsReadOnly || result.IsTruncatedLargeFile;
         LargeFileWarning = result.IsTruncatedLargeFile
             ? $"Large file ({DocumentFormatHelper.FormatFileSize(result.FileSizeBytes)}): opened the first 512 KB in read-only preview mode to keep the editor responsive."
             : null;

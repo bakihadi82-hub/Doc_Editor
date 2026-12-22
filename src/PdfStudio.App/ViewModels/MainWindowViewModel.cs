@@ -24,6 +24,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     private readonly IPdfEditorService _editorService;
     private readonly IDocumentFormatRegistry _formatRegistry;
     private readonly IPrintService _printService;
+    private readonly IAppUpdateService _updateService;
     private readonly string? _settingsFilePath;
     private readonly List<PdfTextMatch> _searchMatches = [];
     private readonly List<string> _tempWorkingFiles = [];
@@ -140,12 +141,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
         IPdfEditorService? editorService = null,
         string? settingsFilePath = null,
         IDocumentFormatRegistry? formatRegistry = null,
-        IPrintService? printService = null)
+        IPrintService? printService = null,
+        IAppUpdateService? updateService = null)
     {
         _renderEngine = renderEngine;
         _editorService = editorService ?? new PdfSharpEditorService();
         _formatRegistry = formatRegistry ?? DocumentFormatRegistration.CreateDefaultRegistry();
         _printService = printService ?? new WindowsPrintService();
+        _updateService = updateService ?? new VelopackUpdateService();
         _settingsFilePath = settingsFilePath;
 
         PrintPreview = new PrintPreviewViewModel(_printService);

@@ -75,5 +75,35 @@
         <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding AvailableLanguages}" SelectedItem="{Binding SpellCheckLanguage, Mode=TwoWay}" HorizontalAlignment="Stretch" />
       </Grid>
     </StackPanel>
+
+    <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" />
+
+    <!-- Software Updates & About -->
+    <StackPanel Spacing="10">
+      <TextBlock Text="Software Updates &amp; About" Classes="office-section-title" />
+      <TextBlock Text="{Binding AppVersionDisplay}"
+                 FontSize="12"
+                 Foreground="{DynamicResource TextSecondaryBrush}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="office-secondary"
+                Command="{Binding CheckForUpdatesCommand}"
+                IsEnabled="{Binding CanCheckForUpdates}"
+                Padding="14,6">
+          <TextBlock Text="Check for Updates" />
+        </Button>
+        <Button Classes="office-primary"
+                Command="{Binding InstallPendingUpdateCommand}"
+                IsVisible="{Binding HasPendingUpdate}"
+                IsEnabled="{Binding !IsDownloadingUpdate}"
+                Padding="14,6">
+          <TextBlock Text="Download &amp; Restart" />
+        </Button>
+      </StackPanel>
+      <TextBlock Text="{Binding UpdateStatusMessage}"
+                 FontSize="11.5"
+                 Foreground="{DynamicResource TextSecondaryBrush}"
+                 TextWrapping="Wrap"
+                 IsVisible="{Binding HasUpdateStatusMessage}" />
+    </StackPanel>
   </StackPanel>
 </UserControl>

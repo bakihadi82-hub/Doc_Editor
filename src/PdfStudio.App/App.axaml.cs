@@ -31,6 +31,7 @@ public partial class App : Application
         services.AddSingleton<IPdfRenderEngine, PdfiumRenderEngine>();
         services.AddSingleton<IPdfEditorService, PdfSharpEditorService>();
         services.AddSingleton<IPrintService, WindowsPrintService>();
+        services.AddSingleton<IAppUpdateService, VelopackUpdateService>();
         services.AddSingleton<IDocumentFormatRegistry>(_ => DocumentFormatRegistration.CreateDefaultRegistry());
         services.AddSingleton<MainWindowViewModel>();
         Services = services.BuildServiceProvider();
@@ -59,6 +60,7 @@ public partial class App : Application
             desktop.MainWindow = window;
             vm.CheckForRecoverableDrafts();
             vm.StartAutoSaveTimer();
+            vm.StartBackgroundUpdateCheck();
             desktop.Exit += async (_, _) =>
             {
                 if (Services is IAsyncDisposable asyncDisposable)
