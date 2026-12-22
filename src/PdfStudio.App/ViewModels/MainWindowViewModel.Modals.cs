@@ -89,6 +89,20 @@ public sealed partial class MainWindowViewModel
         set => Modals.IsUnsavedChangesModalOpen = value;
     }
 
+    public bool IsAppExitModalOpen
+    {
+        get => Modals.IsAppExitModalOpen;
+        set => Modals.IsAppExitModalOpen = value;
+    }
+
+    public ObservableCollection<DocumentTabViewModel> DirtyTabsForExit => Modals.DirtyTabsForExit;
+    public bool HasAnyDirtyTab => OpenTabs.Any(t => t.IsDirty);
+    public string AppExitDirtySummary => DirtyTabsForExit.Count == 1
+        ? "1 open document has unsaved changes."
+        : $"{DirtyTabsForExit.Count} open documents have unsaved changes.";
+
+    public event Action? RequestConfirmedWindowClose;
+
     public DocumentTabViewModel? PendingCloseTab
     {
         get => Modals.PendingCloseTab;
@@ -143,6 +157,10 @@ public sealed partial class MainWindowViewModel
         if (e.PropertyName == nameof(ModalDialogServiceViewModel.PendingCloseTab))
         {
             OnPropertyChanged(nameof(PendingCloseTabTitle));
+        }
+        else if (e.PropertyName == nameof(ModalDialogServiceViewModel.IsAppExitModalOpen))
+        {
+            OnPropertyChanged(nameof(AppExitDirtySummary));
         }
         else if (e.PropertyName == nameof(ModalDialogServiceViewModel.ErrorModalDetails))
         {
@@ -321,6 +339,67 @@ public sealed partial class MainWindowViewModel
 
     [RelayCommand]
     private void CancelCloseTab() => Modals.CancelCloseTab();
+
+    public bool TryPromptAppExit()
+    {
+        if (!PromptOnDirtyTabClose || !HasAnyDirtyTab)
+            return false;
+
+        var dirty = OpenTabs.Where(t => t.IsDirty).ToList();
+        if (dirty.Count == 0)
+            return false;
+
+        Modals.BeginAppExitPrompt(dirty);
+        OnPropertyChanged(nameof(AppExitDirtySummary));
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmSaveAllAndExitAsync()
+    {
+        var dirtyTabs = OpenTabs.Where(t => t.IsDirty).ToList();
+        foreach (var tab in dirtyTabs)
+        {
+            if (!ReferenceEquals(ActiveTab, tab))
+            {
+                await ActivateTabAsync(tab);
+            }
+            await SaveDocumentAsync();
+        }
+
+        var remaining = OpenTabs.Where(t => t.IsDirty).ToList();
+        if (remaining.Count == 0)
+        {
+            Modals.CloseAppExitPrompt();
+            RequestConfirmedWindowClose?.Invoke();
+        }
+        else
+        {
+            Modals.BeginAppExitPrompt(remaining);
+            OnPropertyChanged(nameof(AppExitDirtySummary));
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReviewUnsavedTabsAsync()
+    {
+        var firstDirty = OpenTabs.FirstOrDefault(t => t.IsDirty);
+        Modals.CloseAppExitPrompt();
+        if (firstDirty is not null)
+        {
+            await ActivateTabAsync(firstDirty);
+        }
+    }
+
+    [RelayCommand]
+    private void ConfirmDiscardAllAndExit()
+    {
+        Modals.CloseAppExitPrompt();
+        RequestConfirmedWindowClose?.Invoke();
+    }
+
+    [RelayCommand]
+    private void CancelAppExit() => Modals.CloseAppExitPrompt();
 
     [RelayCommand]
     private void HandleEscape()

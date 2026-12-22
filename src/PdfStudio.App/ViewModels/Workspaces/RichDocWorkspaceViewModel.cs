@@ -53,7 +53,15 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
     public event Action? RequestInvalidateCanvas;
     public event Action<Guid>? RequestScrollToBlockId;
     public event Action<FlowPosition>? RequestEnsurePositionVisible;
+    public event Action<int>? RequestScrollToPage;
     public event Func<string, Task>? RequestOpenConvertedFileAsync;
+
+    public void GoToPage(int oneBasedPage)
+    {
+        int clamped = Math.Clamp(oneBasedPage, 1, Math.Max(1, TotalPages));
+        CurrentPage = clamped;
+        RequestScrollToPage?.Invoke(clamped);
+    }
 
     public override bool CanUndo => !IsReadOnly && _history.CanUndo;
     public override bool CanRedo => !IsReadOnly && _history.CanRedo;
@@ -300,6 +308,14 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
 
     public Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default) =>
         PdfFormatExporter.ExportFlowDocumentAsync(Document, targetPdfPath, ct);
+
+    public override IPrintableDocument? GetPrintableDocument()
+    {
+        var snapshot = Document.Clone(includeBaselines: true);
+        return new PdfStudio.App.Services.PdfExportBackedPrintableDocument(
+            DisplayName,
+            (path, ct) => PdfFormatExporter.ExportFlowDocumentAsync(snapshot, path, ct));
+    }
 
     public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
     {

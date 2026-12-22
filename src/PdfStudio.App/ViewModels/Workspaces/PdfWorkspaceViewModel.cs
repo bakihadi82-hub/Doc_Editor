@@ -42,6 +42,7 @@ public sealed class PdfWorkspaceViewModel : DocumentTabViewModel
     public Action? PreviousMatchHandler { get; set; }
     public Action? ClearSearchHandler { get; set; }
     public Func<SearchSummary>? SearchSummaryProvider { get; set; }
+    public Func<IPrintableDocument?>? PrintableProvider { get; set; }
 
     private bool _isDarkInvertEnabled;
     public bool IsDarkInvertEnabled
@@ -143,6 +144,10 @@ public sealed class PdfWorkspaceViewModel : DocumentTabViewModel
     public override void NextSearchMatch() => NextMatchHandler?.Invoke();
     public override void PreviousSearchMatch() => PreviousMatchHandler?.Invoke();
     public override void ClearSearch() => ClearSearchHandler?.Invoke();
+
+    public override IPrintableDocument? GetPrintableDocument()
+        => PrintableProvider?.Invoke()
+           ?? (EditPlan.Entries.Count > 0 ? new PdfStudio.App.Services.PdfPrintableDocument(this) : null);
 
     public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
     {

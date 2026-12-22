@@ -12,26 +12,13 @@
     <Grid ColumnDefinitions="*,Auto">
       <!-- Left Cluster: Page/Position, Stats, Format, Encoding, Inline Toast -->
       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-        <!-- PDF Clickable Page X of Y Jump -->
-        <Panel IsVisible="{Binding ShowStatusPageJump}">
-          <Button Classes="status-btn"
-                  Command="{Binding BeginPageJumpCommand}"
-                  IsVisible="{Binding !IsPageJumpEditing}"
-                  ToolTip.Tip="Click to jump to a specific page">
-            <TextBlock Text="{Binding PageCounterText}" Classes="office-status" />
-          </Button>
-          <TextBox x:Name="PageJumpTextBox"
-                   IsVisible="{Binding IsPageJumpEditing}"
-                   Text="{Binding PageJumpInput, Mode=TwoWay}"
-                   Width="52"
-                   Height="20"
-                   FontSize="11"
-                   Padding="4,0"
-                   TextAlignment="Center"
-                   VerticalContentAlignment="Center"
-                   KeyDown="PageJumpTextBox_OnKeyDown"
-                   LostFocus="PageJumpTextBox_OnLostFocus" />
-        </Panel>
+        <!-- PDF Clickable Page X of Y Jump (opens Go To dialog) -->
+        <Button Classes="status-btn"
+                IsVisible="{Binding ShowStatusPageJump}"
+                Command="{Binding BeginPageJumpCommand}"
+                ToolTip.Tip="Click to jump to a specific page (Ctrl+G)">
+          <TextBlock Text="{Binding PageCounterText}" Classes="office-status" />
+        </Button>
 
         <!-- Non-PDF Position / Summary -->
         <TextBlock Text="{Binding StatusPageOrPositionText}"

@@ -10,6 +10,7 @@ using PdfStudio.Core.Documents;
 using PdfStudio.Core.Editing;
 using PdfStudio.Core.Formats;
 using PdfStudio.Core.Forms;
+using PdfStudio.Core.Printing;
 using PdfStudio.Core.Rendering;
 using PdfStudio.Editing.PdfSharp;
 
@@ -22,6 +23,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     private readonly IPdfRenderEngine _renderEngine;
     private readonly IPdfEditorService _editorService;
     private readonly IDocumentFormatRegistry _formatRegistry;
+    private readonly IPrintService _printService;
     private readonly string? _settingsFilePath;
     private readonly List<PdfTextMatch> _searchMatches = [];
     private readonly List<string> _tempWorkingFiles = [];
@@ -39,6 +41,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     private static readonly int[] ZoomStops = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 
     public ThumbnailManagerViewModel Thumbnails { get; }
+    public PrintPreviewViewModel PrintPreview { get; }
 
     public int MaxCachedThumbnails
     {
@@ -136,12 +139,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
         IPdfRenderEngine renderEngine,
         IPdfEditorService? editorService = null,
         string? settingsFilePath = null,
-        IDocumentFormatRegistry? formatRegistry = null)
+        IDocumentFormatRegistry? formatRegistry = null,
+        IPrintService? printService = null)
     {
         _renderEngine = renderEngine;
         _editorService = editorService ?? new PdfSharpEditorService();
         _formatRegistry = formatRegistry ?? DocumentFormatRegistration.CreateDefaultRegistry();
+        _printService = printService ?? new WindowsPrintService();
         _settingsFilePath = settingsFilePath;
+
+        PrintPreview = new PrintPreviewViewModel(_printService);
 
         Thumbnails = new ThumbnailManagerViewModel(
             () => _renderEngine.IsOpen,
@@ -181,6 +188,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
             var loaded = ThemeManager.LoadAppSettings(_settingsFilePath);
             _windowWidth = loaded.WindowWidth;
             _windowHeight = loaded.WindowHeight;
+            WindowLeft = loaded.WindowLeft;
+            WindowTop = loaded.WindowTop;
             _isWindowMaximized = loaded.IsMaximized;
             _leftSidebarWidth = loaded.LeftSidebarWidth;
             _isLeftPanelOpen = loaded.IsLeftPanelOpen;
@@ -307,6 +316,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
         }
     }
 
+    public int? WindowLeft { get; set; }
+    public int? WindowTop { get; set; }
+
     public void SaveSettingsSnapshot()
     {
         var settings = new UserAppSettings
@@ -314,6 +326,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
             ThemeId = SelectedTheme.Id,
             WindowWidth = WindowWidth >= 640 ? WindowWidth : 1360,
             WindowHeight = WindowHeight >= 480 ? WindowHeight : 860,
+            WindowLeft = WindowLeft,
+            WindowTop = WindowTop,
             IsMaximized = IsWindowMaximized,
             LeftSidebarWidth = Math.Clamp(LeftSidebarWidth, 180, 360),
             IsLeftPanelOpen = IsLeftPanelOpen,
@@ -451,6 +465,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
 
     public async ValueTask DisposeAsync()
     {
+        StopAutoSaveTimer();
         _searchCts?.Cancel();
         _searchCts?.Dispose();
         _searchCts = null;
@@ -458,6 +473,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
         Thumbnails.Cancel();
         Thumbnails.DisposeAll();
         BitmapCache.Clear();
+
+        await PrintPreview.DisposeAsync();
 
         foreach (var tab in OpenTabs.ToList())
         {
@@ -470,5 +487,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
             try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* ignore */ }
         }
         _tempWorkingFiles.Clear();
+
+        if (MarkCleanShutdownOnDispose)
+        {
+            _recoveryService.MarkCleanShutdown();
+        }
     }
 }

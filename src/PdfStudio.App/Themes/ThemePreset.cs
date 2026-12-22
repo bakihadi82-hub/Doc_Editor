@@ -133,6 +133,8 @@ public sealed class UserAppSettings
     public string ThemeId { get; set; } = "office-light";
     public double WindowWidth { get; set; } = 1360;
     public double WindowHeight { get; set; } = 860;
+    public int? WindowLeft { get; set; }
+    public int? WindowTop { get; set; }
     public bool IsMaximized { get; set; }
     public double LeftSidebarWidth { get; set; } = 240;
     public bool IsLeftPanelOpen { get; set; } = true;

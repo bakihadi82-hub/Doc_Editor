@@ -9,6 +9,7 @@ using PdfStudio.App.ViewModels;
 using PdfStudio.App.Views;
 using PdfStudio.Core.Editing;
 using PdfStudio.Core.Formats;
+using PdfStudio.Core.Printing;
 using PdfStudio.Core.Rendering;
 using PdfStudio.Editing.PdfSharp;
 using PdfStudio.Rendering.Pdfium;
@@ -29,6 +30,7 @@ public partial class App : Application
         var services = new ServiceCollection();
         services.AddSingleton<IPdfRenderEngine, PdfiumRenderEngine>();
         services.AddSingleton<IPdfEditorService, PdfSharpEditorService>();
+        services.AddSingleton<IPrintService, WindowsPrintService>();
         services.AddSingleton<IDocumentFormatRegistry>(_ => DocumentFormatRegistration.CreateDefaultRegistry());
         services.AddSingleton<MainWindowViewModel>();
         Services = services.BuildServiceProvider();
@@ -55,6 +57,8 @@ public partial class App : Application
             };
 
             desktop.MainWindow = window;
+            vm.CheckForRecoverableDrafts();
+            vm.StartAutoSaveTimer();
             desktop.Exit += async (_, _) =>
             {
                 if (Services is IAsyncDisposable asyncDisposable)

@@ -164,6 +164,7 @@ public sealed partial class MainWindowViewModel
         DocumentPath = targetPath;
         DocumentTitle = ActivePdfTab.Title;
         HasUnsavedChanges = false;
+        _recoveryService.ClearTabSnapshot(ActivePdfTab.TabId);
         OnPropertyChanged(nameof(ContextBarStatusText));
         OnPropertyChanged(nameof(ActiveStatusSnapshot));
         OnPropertyChanged(nameof(WindowSaveStateBadge));
@@ -191,6 +192,7 @@ public sealed partial class MainWindowViewModel
         DocumentPath = targetPath;
         DocumentTitle = ActiveTab.Title;
         HasUnsavedChanges = ActiveTab.IsDirty;
+        if (!ActiveTab.IsDirty) _recoveryService.ClearTabSnapshot(ActiveTab.TabId);
         OnPropertyChanged(nameof(ContextBarStatusText));
         OnPropertyChanged(nameof(ActiveStatusSnapshot));
         OnPropertyChanged(nameof(WindowSaveStateBadge));

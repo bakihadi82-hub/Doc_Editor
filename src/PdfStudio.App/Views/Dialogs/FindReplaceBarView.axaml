@@ -26,6 +26,28 @@
                  VerticalContentAlignment="Center"
                  Padding="6,0"
                  KeyDown="DocumentSearchBox_OnKeyDown" />
+        <Button Classes="qat-btn"
+                Classes.active="{Binding SearchMatchCase}"
+                Command="{Binding ToggleSearchMatchCaseCommand}"
+                MinWidth="24"
+                ToolTip.Tip="Match Case">
+          <TextBlock Text="Aa" FontSize="11" FontWeight="SemiBold" />
+        </Button>
+        <Button Classes="qat-btn"
+                Classes.active="{Binding SearchWholeWord}"
+                Command="{Binding ToggleSearchWholeWordCommand}"
+                MinWidth="24"
+                ToolTip.Tip="Whole Word">
+          <TextBlock Text="\b" FontSize="11" FontWeight="SemiBold" />
+        </Button>
+        <Button Classes="qat-btn"
+                Classes.active="{Binding SearchUseRegex}"
+                Command="{Binding ToggleSearchUseRegexCommand}"
+                IsVisible="{Binding CanUseRegexSearch}"
+                MinWidth="24"
+                ToolTip.Tip="Use Regular Expression">
+          <TextBlock Text=".*" FontSize="11" FontWeight="SemiBold" />
+        </Button>
         <TextBlock Text="{Binding SearchCounterText}"
                    Classes="mono-num"
                    MinWidth="44"
@@ -37,6 +59,15 @@
         <Button Classes="qat-btn" Command="{Binding NextSearchMatchCommand}" ToolTip.Tip="Next Match (F3)">
           <Path Classes="icon-stroke" Data="{StaticResource IconChevronDown}" Width="11" Height="11" />
         </Button>
+        <Button Classes="office-secondary"
+                Command="{Binding ShowSearchResultsInNavPaneCommand}"
+                MinHeight="24"
+                Height="24"
+                Padding="6,0"
+                FontSize="11"
+                ToolTip.Tip="Show Results in Navigation Pane">
+          <TextBlock Text="Results" />
+        </Button>
         <Button Classes="qat-btn"
                 Command="{Binding ToggleReplaceRowCommand}"
                 IsVisible="{Binding CanReplaceActiveWorkspace}"
@@ -47,6 +78,13 @@
           <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="10" Height="10" />
         </Button>
       </StackPanel>
+
+      <TextBlock Text="{Binding SearchValidationError}"
+                 FontSize="11"
+                 Foreground="#C42B1C"
+                 TextWrapping="Wrap"
+                 MaxWidth="420"
+                 IsVisible="{Binding HasSearchValidationError}" />
 
       <!-- Replace Row (shown for editable workspaces) -->
       <StackPanel Orientation="Horizontal"

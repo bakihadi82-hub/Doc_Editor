@@ -153,6 +153,9 @@ public sealed partial class MainWindowViewModel
         pdfTab.PreviousMatchHandler = PreviousSearchMatch;
         pdfTab.ClearSearchHandler = ClearSearchState;
         pdfTab.SearchSummaryProvider = () => new SearchSummary(TotalSearchMatches, ActiveSearchMatchIndex);
+        pdfTab.PrintableProvider = () => pdfTab.EditPlan.Entries.Count > 0
+            ? new Services.PdfPrintableDocument(pdfTab, () => _renderEngine, () => _loadedPdfTabId)
+            : null;
     }
 
     public Task OpenFileAsync(string filePath, CancellationToken ct = default)

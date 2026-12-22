@@ -6,14 +6,20 @@ namespace PdfStudio.App.ViewModels;
 
 public sealed partial class RichDocWorkspaceViewModel
 {
+    private SearchQuery _lastSearchQuery = new(string.Empty);
+
     partial void OnFindQueryChanged(string value)
     {
         if (!_syncingSearchQuery) RunSearch(value);
     }
 
-    public void RunSearch(string query)
+    public void RunSearch(string query) => RunSearch(new SearchQuery(query ?? string.Empty));
+
+    public void RunSearch(SearchQuery query)
     {
-        string normalized = query ?? string.Empty;
+        var effective = query with { UseRegex = false };
+        _lastSearchQuery = effective;
+        string normalized = effective.Query ?? string.Empty;
         if (!string.Equals(FindQuery, normalized, StringComparison.Ordinal))
         {
             _syncingSearchQuery = true;
@@ -38,12 +44,10 @@ public sealed partial class RichDocWorkspaceViewModel
                         for (int c = 0; c < tbl.Rows[r].Cells.Count; c++)
                         {
                             string cellText = tbl.Rows[r].Cells[c].Text;
-                            int idx = cellText.IndexOf(normalized, StringComparison.OrdinalIgnoreCase);
-                            while (idx >= 0)
+                            foreach (var (offset, length) in TextReplaceUtility.FindAllMatches(cellText, effective, out _))
                             {
-                                _detailedMatches.Add(new FlowSearchMatch(bIdx, idx, normalized.Length, r, c));
+                                _detailedMatches.Add(new FlowSearchMatch(bIdx, offset, length, r, c));
                                 if (!addedBlock && bIdx < Blocks.Count) { _searchMatches.Add(Blocks[bIdx]); addedBlock = true; }
-                                idx = cellText.IndexOf(normalized, idx + Math.Max(1, normalized.Length), StringComparison.OrdinalIgnoreCase);
                             }
                         }
                     }
@@ -51,13 +55,11 @@ public sealed partial class RichDocWorkspaceViewModel
                 else if (blk is FlowParagraphBlock p)
                 {
                     string text = p.PlainText;
-                    int idx = text.IndexOf(normalized, StringComparison.OrdinalIgnoreCase);
                     bool addedBlock = false;
-                    while (idx >= 0)
+                    foreach (var (offset, length) in TextReplaceUtility.FindAllMatches(text, effective, out _))
                     {
-                        _detailedMatches.Add(new FlowSearchMatch(bIdx, idx, normalized.Length));
+                        _detailedMatches.Add(new FlowSearchMatch(bIdx, offset, length));
                         if (!addedBlock && bIdx < Blocks.Count) { _searchMatches.Add(Blocks[bIdx]); addedBlock = true; }
-                        idx = text.IndexOf(normalized, idx + Math.Max(1, normalized.Length), StringComparison.OrdinalIgnoreCase);
                     }
                 }
             }
@@ -112,33 +114,36 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public override Task<SearchSummary> FindAsync(SearchQuery query, CancellationToken ct = default)
     {
-        RunSearch(query.Query);
+        RunSearch(query);
         return Task.FromResult(CurrentSearchSummary);
     }
 
     public override Task<int> ReplaceAsync(SearchQuery query, string replacement, bool replaceAll, CancellationToken ct = default)
     {
+        var effective = query with { UseRegex = false };
         ReplaceText = replacement ?? string.Empty;
-        if (replaceAll) return Task.FromResult(ReplaceAllMatches(query.Query));
-        if (_searchMatches.Count == 0) RunSearch(query.Query);
+        if (replaceAll) return Task.FromResult(ReplaceAllMatches(effective));
+        if (_searchMatches.Count == 0 || _lastSearchQuery != effective) RunSearch(effective);
         if (_searchMatches.Count == 0) return Task.FromResult(0);
-        ReplaceCurrentMatch(query.Query);
-        return Task.FromResult(1);
+        return Task.FromResult(ReplaceCurrentMatch(effective) ? 1 : 0);
     }
 
     [RelayCommand] private void ReplaceCurrent() => ReplaceCurrentMatch();
     [RelayCommand] private void ReplaceAll() => ReplaceAllMatches();
 
     public void ReplaceCurrentMatch(string? query = null)
+        => ReplaceCurrentMatch(string.IsNullOrWhiteSpace(query) ? _lastSearchQuery : new SearchQuery(query));
+
+    public bool ReplaceCurrentMatch(SearchQuery query)
     {
-        string q = string.IsNullOrWhiteSpace(query) ? FindQuery : query;
-        if (string.IsNullOrWhiteSpace(q)) return;
-        if (_searchMatches.Count == 0) { RunSearch(q); if (_searchMatches.Count == 0) return; }
+        var effective = query with { UseRegex = false };
+        if (string.IsNullOrWhiteSpace(effective.Query)) return false;
+        if (_searchMatches.Count == 0 || _lastSearchQuery != effective) { RunSearch(effective); if (_searchMatches.Count == 0) return false; }
 
         int mIdx = Math.Clamp(_activeMatchIndex, 0, _searchMatches.Count - 1);
         var target = _searchMatches[mIdx];
         int bIdx = Blocks.IndexOf(target);
-        if (bIdx < 0) return;
+        if (bIdx < 0) return false;
 
         bool replaced = false;
         RecordUndo(FlowTransactionKind.BulkReplace, Selection.Active, true);
@@ -148,7 +153,7 @@ public sealed partial class RichDocWorkspaceViewModel
             {
                 foreach (var cell in row.Cells)
                 {
-                    if (TextReplaceUtility.TryReplaceFirst(cell.Text, q, ReplaceText, out string updated))
+                    if (TextReplaceUtility.TryReplaceFirst(cell.Text, effective, ReplaceText, out string updated, out _))
                     {
                         cell.Text = updated;
                         replaced = true;
@@ -159,7 +164,7 @@ public sealed partial class RichDocWorkspaceViewModel
             }
         }
         else if (Document.Blocks[bIdx] is FlowParagraphBlock p &&
-                 TextReplaceUtility.TryReplaceFirst(p.PlainText, q, ReplaceText, out string updated))
+                 TextReplaceUtility.TryReplaceFirst(p.PlainText, effective, ReplaceText, out string updated, out _))
         {
             p.PlainText = updated;
             replaced = true;
@@ -169,14 +174,18 @@ public sealed partial class RichDocWorkspaceViewModel
         {
             SyncSingleBlockAdapter(bIdx);
             CommitMutation();
-            RunSearch(q);
+            RunSearch(effective);
         }
+        return replaced;
     }
 
     public int ReplaceAllMatches(string? query = null)
+        => ReplaceAllMatches(string.IsNullOrWhiteSpace(query) ? _lastSearchQuery : new SearchQuery(query));
+
+    public int ReplaceAllMatches(SearchQuery query)
     {
-        string q = string.IsNullOrWhiteSpace(query) ? FindQuery : query;
-        if (string.IsNullOrWhiteSpace(q)) return 0;
+        var effective = query with { UseRegex = false };
+        if (string.IsNullOrWhiteSpace(effective.Query)) return 0;
 
         int total = 0;
         bool pushed = false;
@@ -184,24 +193,26 @@ public sealed partial class RichDocWorkspaceViewModel
         {
             if (Document.Blocks[bIdx] is FlowTableBlock tbl)
             {
+                bool blockChanged = false;
                 foreach (var row in tbl.Rows)
                 {
                     foreach (var cell in row.Cells)
                     {
-                        string updated = TextReplaceUtility.ReplaceAll(cell.Text, q, ReplaceText, out int count);
+                        string updated = TextReplaceUtility.ReplaceAll(cell.Text, effective, ReplaceText, out int count, out _);
                         if (count > 0)
                         {
                             if (!pushed) { RecordUndo(FlowTransactionKind.BulkReplace, Selection.Active, true); pushed = true; }
                             cell.Text = updated;
                             total += count;
+                            blockChanged = true;
                         }
                     }
                 }
-                if (pushed) SyncSingleBlockAdapter(bIdx);
+                if (blockChanged) SyncSingleBlockAdapter(bIdx);
             }
             else if (Document.Blocks[bIdx] is FlowParagraphBlock p)
             {
-                string updated = TextReplaceUtility.ReplaceAll(p.PlainText, q, ReplaceText, out int count);
+                string updated = TextReplaceUtility.ReplaceAll(p.PlainText, effective, ReplaceText, out int count, out _);
                 if (count > 0)
                 {
                     if (!pushed) { RecordUndo(FlowTransactionKind.BulkReplace, Selection.Active, true); pushed = true; }
@@ -215,7 +226,7 @@ public sealed partial class RichDocWorkspaceViewModel
         if (total > 0)
         {
             CommitMutation();
-            RunSearch(q);
+            RunSearch(effective);
         }
         return total;
     }

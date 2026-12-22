@@ -55,6 +55,7 @@
     <KeyBinding Gesture="Ctrl+D9" Command="{Binding SelectTabByNumberCommand}" CommandParameter="9" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveDocumentCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveDocumentAsCommand}" />
+    <KeyBinding Gesture="Ctrl+P" Command="{Binding OpenPrintBackstageCommand}" />
     <KeyBinding Gesture="F12" Command="{Binding SaveDocumentAsCommand}" />
     <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
@@ -65,21 +66,24 @@
   </Window.KeyBindings>
 
   <!-- 6-Zone Desktop Office Shell -->
-  <Grid RowDefinitions="32,Auto,Auto,*,24">
+  <Grid RowDefinitions="32,Auto,Auto,Auto,*,24">
     <!-- Row 0: Title Bar + QAT (32px) -->
     <shell:TitleBarView Grid.Row="0" />
 
-    <!-- Row 1/2: Unified Shared Top Command Bar (Ribbon OR Classic Menu + Toolbar) -->
+    <!-- Row 1: Unified Shared Top Command Bar (Ribbon OR Classic Menu + Toolbar) -->
     <Panel Grid.Row="1">
       <shell:RibbonBarView />
       <shell:ClassicMenuBarView />
     </Panel>
 
-    <!-- Row 3: Flat Office Document Tab Strip (28px, visible when a document is open) -->
+    <!-- Row 2: Flat Office Document Tab Strip (28px, visible when a document is open) -->
     <shell:DocumentTabStripView Grid.Row="2" />
 
+    <!-- Row 3: Crash Recovery Banner (only visible when unrecovered drafts exist) -->
+    <shell:RecoveryBannerView Grid.Row="3" />
+
     <!-- Row 4: Resizable 3-Pane Workspace Desk -->
-    <Grid Grid.Row="3" ColumnDefinitions="Auto,Auto,*,Auto">
+    <Grid Grid.Row="4" ColumnDefinitions="Auto,Auto,*,Auto">
       <shell:NavigationPaneView Grid.Column="0"
                                 Width="{Binding LeftSidebarWidth}"
                                 MinWidth="180"
@@ -142,21 +146,23 @@
     </Grid>
 
     <!-- Row 5: Full-Width Docked Status Bar (24px) -->
-    <shell:StatusBarView x:Name="StatusBar" Grid.Row="4" />
+    <shell:StatusBarView x:Name="StatusBar" Grid.Row="5" />
 
-    <!-- Full-Window Backstage View (File tab, overlays rows 1-4 while keeping Title Bar accessible) -->
-    <shell:BackstageView Grid.Row="1" Grid.RowSpan="4" />
+    <!-- Full-Window Backstage View (File tab, overlays rows 1-5 while keeping Title Bar accessible) -->
+    <shell:BackstageView Grid.Row="1" Grid.RowSpan="5" />
 
     <!-- Modal & Popover Overlays -->
-    <dialogs:SignatureDialogView Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:PasswordDialogView Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:CommandPaletteDialogView x:Name="CommandPaletteDialog" Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:ThemePickerDialogView Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:UnsavedChangesDialogView Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:ErrorDialogView Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:SpellingDialogView Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:WordCountDialogView Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:NewTabMenuDialogView Grid.Row="0" Grid.RowSpan="5" />
-    <dialogs:AllTabsDropdownDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:SignatureDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:PasswordDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:CommandPaletteDialogView x:Name="CommandPaletteDialog" Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:ThemePickerDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:UnsavedChangesDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:AppExitUnsavedDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:GoToDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:ErrorDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:SpellingDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:WordCountDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:NewTabMenuDialogView Grid.Row="0" Grid.RowSpan="6" />
+    <dialogs:AllTabsDropdownDialogView Grid.Row="0" Grid.RowSpan="6" />
   </Grid>
 </Window>

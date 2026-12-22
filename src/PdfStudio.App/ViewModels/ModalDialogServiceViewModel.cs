@@ -52,6 +52,9 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
     private bool _isUnsavedChangesModalOpen;
 
     [ObservableProperty]
+    private bool _isAppExitModalOpen;
+
+    [ObservableProperty]
     private DocumentTabViewModel? _pendingCloseTab;
 
     [ObservableProperty]
@@ -73,6 +76,7 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
 
     public string? PendingLockedFilePath { get; set; }
     public bool PromptOnDirtyTabClose { get; set; }
+    public ObservableCollection<DocumentTabViewModel> DirtyTabsForExit { get; } = [];
     public ObservableCollection<CommandPaletteItem> FilteredCommands { get; } = [];
 
     partial void OnCommandSearchQueryChanged(string value) => RefreshFilteredCommands();
@@ -152,6 +156,22 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
         PendingCloseTab = null;
     }
 
+    public void BeginAppExitPrompt(IEnumerable<DocumentTabViewModel> dirtyTabs)
+    {
+        DirtyTabsForExit.Clear();
+        foreach (var tab in dirtyTabs)
+        {
+            DirtyTabsForExit.Add(tab);
+        }
+        IsAppExitModalOpen = DirtyTabsForExit.Count > 0;
+    }
+
+    public void CloseAppExitPrompt()
+    {
+        IsAppExitModalOpen = false;
+        DirtyTabsForExit.Clear();
+    }
+
     public void BeginOpenPasswordPrompt(string fullPath, string? attemptedPassword)
     {
         PendingLockedFilePath = fullPath;
@@ -204,6 +224,11 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
         if (IsErrorModalOpen)
         {
             IsErrorModalOpen = false;
+            return true;
+        }
+        if (IsAppExitModalOpen)
+        {
+            CloseAppExitPrompt();
             return true;
         }
         if (IsUnsavedChangesModalOpen)

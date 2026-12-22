@@ -7,12 +7,49 @@ namespace PdfStudio.App.Views.Editors;
 
 public partial class RichDocEditorView : UserControl
 {
+    private RichDocWorkspaceViewModel? _vm;
+
     public RichDocEditorView()
     {
         InitializeComponent();
         DocCanvas.ScrollToRectRequested += OnScrollToRectRequested;
         DocCanvas.LayoutUpdatedMetrics += SyncRulerOffsets;
         SizeChanged += (_, _) => SyncRulerOffsets();
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        if (_vm is not null)
+        {
+            _vm.RequestScrollToPage -= OnScrollToPageRequested;
+            _vm = null;
+        }
+        base.OnDataContextChanged(e);
+        if (DataContext is RichDocWorkspaceViewModel vm)
+        {
+            _vm = vm;
+            _vm.RequestScrollToPage += OnScrollToPageRequested;
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_vm is not null)
+        {
+            _vm.RequestScrollToPage -= OnScrollToPageRequested;
+            _vm = null;
+        }
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnScrollToPageRequested(int oneBasedPage)
+    {
+        if (DocCanvas.CurrentLayout is { Pages.Count: > 0 } layout)
+        {
+            int idx = Math.Clamp(oneBasedPage - 1, 0, layout.Pages.Count - 1);
+            double targetY = Math.Max(0, layout.Pages[idx].SheetRect.Y - 12);
+            DocumentScrollViewer.Offset = new Vector(DocumentScrollViewer.Offset.X, targetY);
+        }
     }
 
     private void OnDocumentScrollChanged(object? sender, ScrollChangedEventArgs e)

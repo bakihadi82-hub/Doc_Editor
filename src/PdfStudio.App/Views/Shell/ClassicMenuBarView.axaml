@@ -25,6 +25,7 @@
             <MenuItem Header="Save (Ctrl+S)" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}" />
             <MenuItem Header="Save As… (F12)" Command="{Binding SaveDocumentAsCommand}" IsEnabled="{Binding HasOpenDocument}" />
             <MenuItem Header="Export to PDF…" Command="{Binding ExportToPdfCommand}" IsEnabled="{Binding CanExportPdf}" />
+            <MenuItem Header="Print… (Ctrl+P)" Command="{Binding OpenPrintBackstageCommand}" IsEnabled="{Binding HasOpenDocument}" />
             <Separator />
             <MenuItem Header="Close Tab (Ctrl+W)" Command="{Binding CloseActiveTabCommand}" IsEnabled="{Binding HasOpenDocument}" />
             <MenuItem Header="Reopen Closed Tab (Ctrl+Shift+T)" Command="{Binding ReopenClosedTabCommand}" />

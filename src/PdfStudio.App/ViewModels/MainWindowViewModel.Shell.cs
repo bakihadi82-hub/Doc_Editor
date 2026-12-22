@@ -36,6 +36,7 @@ public enum BackstagePageKind
     Open,
     Info,
     SaveAs,
+    Print,
     Export,
     Options
 }
@@ -98,6 +99,7 @@ public sealed partial class MainWindowViewModel
     public bool IsBackstageOpenPage => ActiveBackstagePage == BackstagePageKind.Open;
     public bool IsBackstageInfo => ActiveBackstagePage == BackstagePageKind.Info;
     public bool IsBackstageSaveAs => ActiveBackstagePage == BackstagePageKind.SaveAs;
+    public bool IsBackstagePrint => ActiveBackstagePage == BackstagePageKind.Print;
     public bool IsBackstageExport => ActiveBackstagePage == BackstagePageKind.Export;
     public bool IsBackstageOptions => ActiveBackstagePage == BackstagePageKind.Options;
 
@@ -211,6 +213,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBackstageOpenPage));
         OnPropertyChanged(nameof(IsBackstageInfo));
         OnPropertyChanged(nameof(IsBackstageSaveAs));
+        OnPropertyChanged(nameof(IsBackstagePrint));
         OnPropertyChanged(nameof(IsBackstageExport));
         OnPropertyChanged(nameof(IsBackstageOptions));
     }
@@ -228,7 +231,11 @@ public sealed partial class MainWindowViewModel
         if (!_suppressSettingsPersist) SaveSettingsSnapshot();
     }
     partial void OnDefaultDocumentFontChanged(string value) { if (!_suppressSettingsPersist) SaveSettingsSnapshot(); }
-    partial void OnAutoSaveIntervalSecondsChanged(int value) { if (!_suppressSettingsPersist) SaveSettingsSnapshot(); }
+    partial void OnAutoSaveIntervalSecondsChanged(int value)
+    {
+        SyncAutoSaveTimerInterval();
+        if (!_suppressSettingsPersist) SaveSettingsSnapshot();
+    }
     partial void OnSpellCheckLanguageChanged(string value)
     {
         if (ActiveRichDocTab is not null) ActiveRichDocTab.SpellCheckLanguage = value;
@@ -247,6 +254,9 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsLeftNavVisible));
         OnPropertyChanged(nameof(IsRightInspectorVisible));
         OnPropertyChanged(nameof(CanReplaceActiveWorkspace));
+        OnPropertyChanged(nameof(CanUseRegexSearch));
+        OnPropertyChanged(nameof(CanGoToActiveWorkspace));
+        OnPropertyChanged(nameof(GoToPromptLabel));
         OnPropertyChanged(nameof(CanZoomActiveWorkspace));
         OnPropertyChanged(nameof(ShowStatusPageJump));
         OnPropertyChanged(nameof(NavigationOutlineTabLabel));
@@ -335,6 +345,20 @@ public sealed partial class MainWindowViewModel
         else if (parameter is string s && Enum.TryParse<BackstagePageKind>(s, ignoreCase: true, out var parsed)) ActiveBackstagePage = parsed;
         else ActiveBackstagePage = BackstagePageKind.Home;
         IsBackstageOpen = true;
+        if (ActiveBackstagePage == BackstagePageKind.Print)
+        {
+            _ = LoadPrintPreviewAsync();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenPrintBackstage()
+    {
+        if (!HasOpenDocument) return;
+        RefreshRecentFolders();
+        ActiveBackstagePage = BackstagePageKind.Print;
+        IsBackstageOpen = true;
+        _ = LoadPrintPreviewAsync();
     }
 
     [RelayCommand] private void CloseBackstage() => IsBackstageOpen = false;
@@ -344,6 +368,16 @@ public sealed partial class MainWindowViewModel
     {
         if (parameter is BackstagePageKind page) ActiveBackstagePage = page;
         else if (parameter is string s && Enum.TryParse<BackstagePageKind>(s, ignoreCase: true, out var parsed)) ActiveBackstagePage = parsed;
+        if (ActiveBackstagePage == BackstagePageKind.Print)
+        {
+            _ = LoadPrintPreviewAsync();
+        }
+    }
+
+    public Task LoadPrintPreviewAsync(CancellationToken ct = default)
+    {
+        int currentPageOneBased = ActiveTab?.StatusSnapshot.CurrentPage ?? 1;
+        return PrintPreview.LoadForWorkspaceAsync(ActiveTab, Math.Max(1, currentPageOneBased), ct);
     }
 
     [RelayCommand] private void SelectHeadingsNavTab() => ActiveNavigationTab = NavigationPaneTabKind.Headings;

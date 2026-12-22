@@ -168,6 +168,7 @@ public sealed partial class MainWindowViewModel
         bool wasLoadedPdf = tab is PdfWorkspaceViewModel closedPdf && _loadedPdfTabId == closedPdf.TabId;
 
         RecordClosedTab(tab);
+        _recoveryService.ClearTabSnapshot(tab.TabId);
         OpenTabs.RemoveAt(idx);
         await tab.DisposeAsync();
         RefreshFilteredOpenTabs();

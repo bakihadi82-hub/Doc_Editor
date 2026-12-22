@@ -98,4 +98,5 @@
   <StreamGeometry x:Key="IconHeaderFooter">M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm0 4h14M5 17h14</StreamGeometry>
   <StreamGeometry x:Key="IconOrientation">M4 6h10v14H4V6Zm10 4h6v10h-6</StreamGeometry>
   <StreamGeometry x:Key="IconMargins">M4 3h16v18H4V3Zm4 0v18m8-18v18M4 7h16M4 17h16</StreamGeometry>
+  <StreamGeometry x:Key="IconPrint">M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6v-8Z</StreamGeometry>
 </ResourceDictionary>

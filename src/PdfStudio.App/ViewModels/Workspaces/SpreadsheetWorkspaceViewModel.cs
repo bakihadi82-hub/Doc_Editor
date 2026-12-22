@@ -210,6 +210,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     private bool _syncingSearchQuery;
     private readonly List<SpreadsheetCellMatch> _searchMatches = [];
     private int _activeSearchMatchIndex = -1;
+    private SearchQuery _lastSearchQuery = new(string.Empty);
     private int _lastSortedColumn = -1;
     private bool _lastSortAscending;
 
@@ -574,9 +575,13 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         }
     }
 
-    public void RunSearch(string query)
+    public void RunSearch(string query) => RunSearch(new SearchQuery(query ?? string.Empty));
+
+    public void RunSearch(SearchQuery query)
     {
-        string normalized = query ?? string.Empty;
+        var effective = query with { UseRegex = false };
+        _lastSearchQuery = effective;
+        string normalized = effective.Query ?? string.Empty;
         if (!string.Equals(FindQuery, normalized, StringComparison.Ordinal))
         {
             _syncingSearchQuery = true;
@@ -603,7 +608,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
                     var row = sheet.Rows[r];
                     for (int c = 0; c < sheet.ColumnCount; c++)
                     {
-                        if (row[c].Contains(normalized, StringComparison.OrdinalIgnoreCase))
+                        if (TextReplaceUtility.FindAllMatches(row[c], effective, out _).Count > 0)
                         {
                             _searchMatches.Add(new SpreadsheetCellMatch(s, r, c));
                         }
@@ -652,22 +657,22 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
 
     public override Task<SearchSummary> FindAsync(SearchQuery query, CancellationToken ct = default)
     {
-        RunSearch(query.Query);
+        RunSearch(query);
         return Task.FromResult(CurrentSearchSummary);
     }
 
     public override Task<int> ReplaceAsync(SearchQuery query, string replacement, bool replaceAll, CancellationToken ct = default)
     {
+        var effective = query with { UseRegex = false };
         ReplaceText = replacement ?? string.Empty;
         if (replaceAll)
         {
-            return Task.FromResult(ReplaceAllMatches(query.Query));
+            return Task.FromResult(ReplaceAllMatches(effective));
         }
 
-        if (_searchMatches.Count == 0) RunSearch(query.Query);
+        if (_searchMatches.Count == 0 || _lastSearchQuery != effective) RunSearch(effective);
         if (_searchMatches.Count == 0) return Task.FromResult(0);
-        ReplaceCurrentMatch(query.Query);
-        return Task.FromResult(1);
+        return Task.FromResult(ReplaceCurrentMatch(effective) ? 1 : 0);
     }
 
     [RelayCommand]
@@ -677,27 +682,30 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     private void ReplaceAll() => ReplaceAllMatches();
 
     public void ReplaceCurrentMatch(string? query = null)
-    {
-        string effectiveQuery = string.IsNullOrWhiteSpace(query) ? FindQuery : query;
-        if (string.IsNullOrWhiteSpace(effectiveQuery)) return;
+        => ReplaceCurrentMatch(string.IsNullOrWhiteSpace(query) ? _lastSearchQuery : new SearchQuery(query));
 
-        if (_searchMatches.Count == 0)
+    public bool ReplaceCurrentMatch(SearchQuery query)
+    {
+        var effective = query with { UseRegex = false };
+        if (string.IsNullOrWhiteSpace(effective.Query)) return false;
+
+        if (_searchMatches.Count == 0 || _lastSearchQuery != effective)
         {
-            RunSearch(effectiveQuery);
-            if (_searchMatches.Count == 0) return;
+            RunSearch(effective);
+            if (_searchMatches.Count == 0) return false;
         }
 
         int matchIdx = Math.Clamp(_activeSearchMatchIndex, 0, _searchMatches.Count - 1);
         var match = _searchMatches[matchIdx];
-        if (match.SheetIndex < 0 || match.SheetIndex >= Sheets.Count) return;
+        if (match.SheetIndex < 0 || match.SheetIndex >= Sheets.Count) return false;
 
         var sheet = Sheets[match.SheetIndex];
-        if (match.RowIndex < 0 || match.RowIndex >= sheet.Rows.Count) return;
+        if (match.RowIndex < 0 || match.RowIndex >= sheet.Rows.Count) return false;
 
         var row = sheet.Rows[match.RowIndex];
-        if (!TextReplaceUtility.TryReplaceFirst(row[match.ColumnIndex], effectiveQuery, ReplaceText, out string updated))
+        if (!TextReplaceUtility.TryReplaceFirst(row[match.ColumnIndex], effective, ReplaceText, out string updated, out _))
         {
-            return;
+            return false;
         }
 
         PushUndoSnapshot();
@@ -714,13 +722,17 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         IsDirty = true;
         NotifyUndoRedo();
         UpdateMetadataBadges();
-        RunSearch(effectiveQuery);
+        RunSearch(effective);
+        return true;
     }
 
     public int ReplaceAllMatches(string? query = null)
+        => ReplaceAllMatches(string.IsNullOrWhiteSpace(query) ? _lastSearchQuery : new SearchQuery(query));
+
+    public int ReplaceAllMatches(SearchQuery query)
     {
-        string effectiveQuery = string.IsNullOrWhiteSpace(query) ? FindQuery : query;
-        if (string.IsNullOrWhiteSpace(effectiveQuery)) return 0;
+        var effective = query with { UseRegex = false };
+        if (string.IsNullOrWhiteSpace(effective.Query)) return 0;
 
         int totalReplaced = 0;
         bool pushedUndo = false;
@@ -734,7 +746,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
                     var row = sheet.Rows[r];
                     for (int c = 0; c < sheet.ColumnCount; c++)
                     {
-                        string updated = TextReplaceUtility.ReplaceAll(row[c], effectiveQuery, ReplaceText, out int count);
+                        string updated = TextReplaceUtility.ReplaceAll(row[c], effective, ReplaceText, out int count, out _);
                         if (count > 0)
                         {
                             if (!pushedUndo)
@@ -759,7 +771,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
             IsDirty = true;
             NotifyUndoRedo();
             UpdateMetadataBadges();
-            RunSearch(effectiveQuery);
+            RunSearch(effective);
         }
 
         return totalReplaced;
@@ -853,6 +865,14 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     public async Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
     {
         await PdfFormatExporter.ExportSpreadsheetAsync(BuildWorkbookData(), targetPdfPath, ct);
+    }
+
+    public override IPrintableDocument? GetPrintableDocument()
+    {
+        var workbook = BuildWorkbookData();
+        return new PdfStudio.App.Services.PdfExportBackedPrintableDocument(
+            DisplayName,
+            (path, ct) => PdfFormatExporter.ExportSpreadsheetAsync(workbook, path, ct));
     }
 
     public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)

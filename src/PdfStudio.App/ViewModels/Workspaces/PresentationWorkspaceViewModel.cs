@@ -44,6 +44,7 @@ public sealed partial class PresentationWorkspaceViewModel : DocumentTabViewMode
     [ObservableProperty] private string _searchStatusLabel = "0 of 0";
 
     public PptxPresentationData? Deck => _deck;
+    public IReadOnlyList<int> SearchMatches => _searchMatches;
     public int SlideCount => Slides.Count;
     public int CurrentSlideNumber => Slides.Count == 0 ? 0 : CurrentSlideIndex + 1;
     public string SlideCounterText => Slides.Count == 0 ? "No slides" : $"Slide {CurrentSlideNumber} of {SlideCount}";
@@ -169,9 +170,10 @@ public sealed partial class PresentationWorkspaceViewModel : DocumentTabViewMode
         _activeMatchIndex = -1;
         if (_deck is not null && !string.IsNullOrWhiteSpace(FindQuery))
         {
+            var effective = query with { UseRegex = false };
             for (int i = 0; i < _deck.Slides.Count; i++)
             {
-                if (_deck.Slides[i].ExtractAllText().Contains(FindQuery, StringComparison.OrdinalIgnoreCase))
+                if (TextReplaceUtility.FindAllMatches(_deck.Slides[i].ExtractAllText(), effective, out _).Count > 0)
                     _searchMatches.Add(i);
             }
         }
@@ -217,6 +219,11 @@ public sealed partial class PresentationWorkspaceViewModel : DocumentTabViewMode
             return Task.FromResult(new ExportResult(false, targetPath, "No presentation loaded."));
         return DocumentExportService.Default.ExportPresentationAsync(_deck, format, targetPath, CurrentSlideIndex, ct);
     }
+
+    public override IPrintableDocument? GetPrintableDocument()
+        => _deck is null || _deck.Slides.Count == 0
+            ? null
+            : new PdfStudio.App.Services.PresentationPrintableDocument(DisplayName, _deck);
 
     public void UpdateMetadataBadges()
     {

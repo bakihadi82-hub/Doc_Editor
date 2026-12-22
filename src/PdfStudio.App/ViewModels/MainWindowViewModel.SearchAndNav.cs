@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PdfStudio.Core.Documents;
 
@@ -6,11 +7,69 @@ namespace PdfStudio.App.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
+    [ObservableProperty] private bool _searchMatchCase;
+    [ObservableProperty] private bool _searchWholeWord;
+    [ObservableProperty] private bool _searchUseRegex;
+    [ObservableProperty] private string _searchValidationError = string.Empty;
+
+    public bool HasSearchValidationError => !string.IsNullOrWhiteSpace(SearchValidationError);
+    public bool CanUseRegexSearch => IsMarkdownWorkspaceActive;
+
+    public bool CanGoToActiveWorkspace =>
+        HasOpenDocument && (IsPdfWorkspaceActive || IsRichDocWorkspaceActive || IsPresentationWorkspaceActive || IsMarkdownWorkspaceActive);
+
+    public string GoToPromptLabel => ActiveTab switch
+    {
+        PresentationWorkspaceViewModel p => $"Go to Slide (1–{Math.Max(1, p.SlideCount)}):",
+        MarkdownTextWorkspaceViewModel m => $"Go to Line (1–{Math.Max(1, m.LineCount)}):",
+        RichDocWorkspaceViewModel r => $"Go to Page (1–{Math.Max(1, r.TotalPages)}):",
+        _ => $"Go to Page (1–{Math.Max(1, TotalPages)}):"
+    };
+
+    partial void OnSearchMatchCaseChanged(bool value)
+    {
+        if (!string.IsNullOrEmpty(SearchQuery)) _ = RunSearchAsync(SearchQuery);
+    }
+
+    partial void OnSearchWholeWordChanged(bool value)
+    {
+        if (!string.IsNullOrEmpty(SearchQuery)) _ = RunSearchAsync(SearchQuery);
+    }
+
+    partial void OnSearchUseRegexChanged(bool value)
+    {
+        if (!string.IsNullOrEmpty(SearchQuery)) _ = RunSearchAsync(SearchQuery);
+    }
+
+    partial void OnSearchValidationErrorChanged(string value)
+        => OnPropertyChanged(nameof(HasSearchValidationError));
+
+    private Core.Documents.SearchQuery BuildActiveSearchQuery(string raw)
+        => new(raw, SearchMatchCase, SearchWholeWord, SearchUseRegex && CanUseRegexSearch);
+
+    [RelayCommand] private void ToggleSearchMatchCase() => SearchMatchCase = !SearchMatchCase;
+    [RelayCommand] private void ToggleSearchWholeWord() => SearchWholeWord = !SearchWholeWord;
+    [RelayCommand] private void ToggleSearchUseRegex() => SearchUseRegex = !SearchUseRegex;
+
+    [RelayCommand]
+    private void ShowSearchResultsInNavPane()
+    {
+        IsLeftPanelOpen = true;
+        ActiveNavigationTab = NavigationPaneTabKind.Results;
+    }
+
     [RelayCommand]
     private void BeginPageJump()
     {
-        if (!HasOpenDocument) return;
-        PageJumpInput = CurrentPage.ToString(CultureInfo.InvariantCulture);
+        if (!CanGoToActiveWorkspace) return;
+        PageJumpInput = ActiveTab switch
+        {
+            PresentationWorkspaceViewModel p => Math.Max(1, p.CurrentSlideNumber).ToString(CultureInfo.InvariantCulture),
+            MarkdownTextWorkspaceViewModel m => Math.Max(1, m.CaretLine).ToString(CultureInfo.InvariantCulture),
+            RichDocWorkspaceViewModel r => Math.Max(1, r.CurrentPage).ToString(CultureInfo.InvariantCulture),
+            _ => Math.Max(1, CurrentPage).ToString(CultureInfo.InvariantCulture)
+        };
+        OnPropertyChanged(nameof(GoToPromptLabel));
         IsPageJumpEditing = true;
         RequestFocusPageJumpBox?.Invoke();
     }
@@ -19,12 +78,28 @@ public sealed partial class MainWindowViewModel
     private void CommitPageJump()
     {
         IsPageJumpEditing = false;
-        if (!HasOpenDocument) return;
-        if (int.TryParse(PageJumpInput?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int targetPage))
+        if (!CanGoToActiveWorkspace) return;
+        if (!int.TryParse(PageJumpInput?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int target))
+            return;
+
+        switch (ActiveTab)
         {
-            int clamped = Math.Clamp(targetPage, 1, TotalPages);
-            CurrentPage = clamped;
-            RequestScrollToPage?.Invoke(clamped - 1);
+            case PresentationWorkspaceViewModel p when p.SlideCount > 0:
+                p.SelectSlideIndex(Math.Clamp(target, 1, p.SlideCount) - 1);
+                break;
+            case MarkdownTextWorkspaceViewModel m:
+                m.ScrollToLine(Math.Clamp(target, 1, Math.Max(1, m.LineCount)));
+                break;
+            case RichDocWorkspaceViewModel r:
+                r.GoToPage(Math.Clamp(target, 1, Math.Max(1, r.TotalPages)));
+                break;
+            default:
+            {
+                int clamped = Math.Clamp(target, 1, Math.Max(1, TotalPages));
+                CurrentPage = clamped;
+                RequestScrollToPage?.Invoke(clamped - 1);
+                break;
+            }
         }
     }
 
@@ -193,7 +268,9 @@ public sealed partial class MainWindowViewModel
     private async Task ReplaceCurrentMatchAsync()
     {
         if (ActiveTab is null || !CanReplaceActiveWorkspace || string.IsNullOrEmpty(SearchQuery)) return;
-        int replaced = await ActiveTab.ReplaceAsync(new SearchQuery(SearchQuery), ReplaceQuery, replaceAll: false);
+        var q = BuildActiveSearchQuery(SearchQuery);
+        int replaced = await ActiveTab.ReplaceAsync(q, ReplaceQuery, replaceAll: false);
+        SyncSearchValidationError();
         ApplyWorkspaceSearchSummary(ActiveTab.CurrentSearchSummary);
         RebuildNonPdfSearchResults();
         HasUnsavedChanges = ActiveTab.IsDirty;
@@ -204,7 +281,9 @@ public sealed partial class MainWindowViewModel
     private async Task ReplaceAllMatchesAsync()
     {
         if (ActiveTab is null || !CanReplaceActiveWorkspace || string.IsNullOrEmpty(SearchQuery)) return;
-        int replaced = await ActiveTab.ReplaceAsync(new SearchQuery(SearchQuery), ReplaceQuery, replaceAll: true);
+        var q = BuildActiveSearchQuery(SearchQuery);
+        int replaced = await ActiveTab.ReplaceAsync(q, ReplaceQuery, replaceAll: true);
+        SyncSearchValidationError();
         ApplyWorkspaceSearchSummary(ActiveTab.CurrentSearchSummary);
         RebuildNonPdfSearchResults();
         HasUnsavedChanges = ActiveTab.IsDirty;
@@ -213,9 +292,13 @@ public sealed partial class MainWindowViewModel
 
     public async Task RunSearchAsync(string query)
     {
+        SearchValidationError = string.Empty;
+        var effectiveQuery = BuildActiveSearchQuery(query);
+
         if (ActiveTab is not null && ActiveTab is not PdfWorkspaceViewModel)
         {
-            var summary = await ActiveTab.FindAsync(new SearchQuery(query));
+            var summary = await ActiveTab.FindAsync(effectiveQuery);
+            SyncSearchValidationError();
             ApplyWorkspaceSearchSummary(summary);
             RebuildNonPdfSearchResults();
             return;
@@ -249,10 +332,24 @@ public sealed partial class MainWindowViewModel
                 ct.ThrowIfCancellationRequested();
                 var page = Pages[i];
                 if (page.IsBlankPage) continue;
-                var pageMatches = await _renderEngine.FindTextAsync(page.EffectiveSourcePageIndex, query, matchCase: false, ct);
-                foreach (var match in pageMatches)
+                var pageMatches = await _renderEngine.FindTextAsync(page.EffectiveSourcePageIndex, query, matchCase: SearchMatchCase, ct);
+                if (SearchWholeWord && pageMatches.Count > 0)
                 {
-                    found.Add(match with { PageIndex = page.PageIndex });
+                    string pageText = await _renderEngine.ExtractPageTextAsync(page.EffectiveSourcePageIndex, ct);
+                    foreach (var match in pageMatches)
+                    {
+                        if (TextReplaceUtility.IsWholeWordMatch(pageText, match.CharIndex, match.CharLength))
+                        {
+                            found.Add(match with { PageIndex = page.PageIndex });
+                        }
+                    }
+                }
+                else
+                {
+                    foreach (var match in pageMatches)
+                    {
+                        found.Add(match with { PageIndex = page.PageIndex });
+                    }
                 }
             }
 
@@ -283,6 +380,13 @@ public sealed partial class MainWindowViewModel
             Services.CrashLogger.LogException(ex, "MainWindowViewModel.RunSearchAsync");
             StatusMessage = "Search failed";
         }
+    }
+
+    private void SyncSearchValidationError()
+    {
+        SearchValidationError = ActiveTab is MarkdownTextWorkspaceViewModel md
+            ? md.SearchRegexError
+            : string.Empty;
     }
 
     private void RebuildNonPdfSearchResults()
@@ -324,6 +428,15 @@ public sealed partial class MainWindowViewModel
                 SearchResultItems.Add(new SearchResultItem(hit, $"Line {line}", i));
             }
         }
+        else if (ActiveTab is PresentationWorkspaceViewModel pres)
+        {
+            for (int i = 0; i < pres.SearchMatches.Count; i++)
+            {
+                int slideIdx = pres.SearchMatches[i];
+                string title = slideIdx >= 0 && slideIdx < pres.Slides.Count ? pres.Slides[slideIdx].Title : $"Slide {slideIdx + 1}";
+                SearchResultItems.Add(new SearchResultItem(title, $"Slide {slideIdx + 1}", i, slideIdx));
+            }
+        }
         OnPropertyChanged(nameof(HasSearchResultItems));
     }
 
@@ -345,6 +458,7 @@ public sealed partial class MainWindowViewModel
         _searchCts = null;
         _searchMatches.Clear();
         SearchResultItems.Clear();
+        SearchValidationError = string.Empty;
         OnPropertyChanged(nameof(HasSearchResultItems));
         ActiveSearchMatchIndex = -1;
         TotalSearchMatches = 0;

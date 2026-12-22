@@ -62,6 +62,12 @@
               <TextBlock Text="Save As" Foreground="#FFFFFF" />
             </StackPanel>
           </Button>
+          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstagePrint}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Print" IsEnabled="{Binding HasOpenDocument}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconPrint}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="Print" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
           <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageExport}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Export" IsEnabled="{Binding HasOpenDocument}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Path Classes="icon-stroke" Data="{StaticResource IconExportPdf}" Stroke="#FFFFFF" Width="14" Height="14" />
@@ -84,16 +90,21 @@
 
     <!-- Right Content Surface -->
     <Border Grid.Column="1" Background="{DynamicResource RibbonSurfaceBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1,0,0,0">
-      <ScrollViewer Padding="32,26">
-        <Grid MaxWidth="880" HorizontalAlignment="Left">
-          <bs:BackstageHomePageView IsVisible="{Binding IsBackstageHome}" />
-          <bs:BackstageNewPageView IsVisible="{Binding IsBackstageNew}" />
-          <bs:BackstageOpenPageView IsVisible="{Binding IsBackstageOpenPage}" />
-          <bs:BackstageInfoPageView IsVisible="{Binding IsBackstageInfo}" />
-          <bs:BackstageSaveExportPageView />
-          <bs:BackstageOptionsPageView IsVisible="{Binding IsBackstageOptions}" />
-        </Grid>
-      </ScrollViewer>
+      <Panel>
+        <ScrollViewer Padding="32,26" IsVisible="{Binding !IsBackstagePrint}">
+          <Grid MaxWidth="880" HorizontalAlignment="Left">
+            <bs:BackstageHomePageView IsVisible="{Binding IsBackstageHome}" />
+            <bs:BackstageNewPageView IsVisible="{Binding IsBackstageNew}" />
+            <bs:BackstageOpenPageView IsVisible="{Binding IsBackstageOpenPage}" />
+            <bs:BackstageInfoPageView IsVisible="{Binding IsBackstageInfo}" />
+            <bs:BackstageSaveExportPageView />
+            <bs:BackstageOptionsPageView IsVisible="{Binding IsBackstageOptions}" />
+          </Grid>
+        </ScrollViewer>
+        <Panel IsVisible="{Binding IsBackstagePrint}">
+          <bs:BackstagePrintPageView DataContext="{Binding PrintPreview}" />
+        </Panel>
+      </Panel>
     </Border>
   </Grid>
 </UserControl>

@@ -62,6 +62,18 @@
           <Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="14" Height="14" />
         </Button>
 
+        <Button Classes="qat-btn"
+                Command="{Binding OpenPrintBackstageCommand}"
+                IsEnabled="{Binding HasOpenDocument}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Print (Ctrl+P)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Open print preview and send to a printer." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <Path Classes="icon-stroke" Data="{StaticResource IconPrint}" Width="14" Height="14" />
+        </Button>
+
         <Button Classes="qat-btn" Width="18">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">

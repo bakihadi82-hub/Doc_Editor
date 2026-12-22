@@ -14,6 +14,7 @@ namespace PdfStudio.App.Views;
 public partial class MainWindow : Window
 {
     private MainWindowViewModel? _vm;
+    private bool _confirmedAppExit;
 
     public MainWindow()
     {
@@ -43,6 +44,7 @@ public partial class MainWindow : Window
             vm.RequestImportPngBytes += PickPngBytesAsync;
             vm.RequestInsertImageFile += PickInsertImageFileAsync;
             vm.RequestCopyToClipboard += CopyTextToClipboardAsync;
+            vm.RequestConfirmedWindowClose += OnConfirmedWindowClose;
         }
     }
 
@@ -62,13 +64,42 @@ public partial class MainWindow : Window
         _vm.RequestImportPngBytes -= PickPngBytesAsync;
         _vm.RequestInsertImageFile -= PickInsertImageFileAsync;
         _vm.RequestCopyToClipboard -= CopyTextToClipboardAsync;
+        _vm.RequestConfirmedWindowClose -= OnConfirmedWindowClose;
         _vm = null;
+    }
+
+    private void OnConfirmedWindowClose()
+    {
+        _confirmedAppExit = true;
+        Close();
     }
 
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        if (DataContext is MainWindowViewModel vm && vm.IsWindowMaximized)
+        if (DataContext is not MainWindowViewModel vm) return;
+
+        if (vm.WindowLeft is int left && vm.WindowTop is int top && Screens is not null)
+        {
+            var workingAreas = Screens.All.Select(s => s.WorkingArea).ToList();
+            if (workingAreas.Count > 0)
+            {
+                var desired = new PixelRect(
+                    left,
+                    top,
+                    Math.Max((int)MinWidth, (int)Math.Round(vm.WindowWidth)),
+                    Math.Max((int)MinHeight, (int)Math.Round(vm.WindowHeight)));
+                var clamped = WindowBoundsHelper.ValidateAndClampBounds(
+                    desired,
+                    workingAreas,
+                    new PixelSize((int)MinWidth, (int)MinHeight));
+                Position = clamped.Position;
+                Width = clamped.Width;
+                Height = clamped.Height;
+            }
+        }
+
+        if (vm.IsWindowMaximized)
         {
             WindowState = WindowState.Maximized;
         }
@@ -78,9 +109,17 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainWindowViewModel vm)
         {
+            if (!_confirmedAppExit && vm.TryPromptAppExit())
+            {
+                e.Cancel = true;
+                return;
+            }
+
             vm.IsWindowMaximized = WindowState == WindowState.Maximized;
             if (WindowState == WindowState.Normal)
             {
+                vm.WindowLeft = Position.X;
+                vm.WindowTop = Position.Y;
                 vm.WindowWidth = Width;
                 vm.WindowHeight = Height;
             }

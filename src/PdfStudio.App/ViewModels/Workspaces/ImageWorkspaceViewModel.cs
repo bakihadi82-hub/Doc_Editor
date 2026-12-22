@@ -416,6 +416,13 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
         await PdfFormatExporter.ExportImagesAsync(framesToExport, targetPdfPath, ct);
     }
 
+    public override IPrintableDocument? GetPrintableDocument()
+    {
+        if (CurrentBitmap is null) return null;
+        IReadOnlyList<SKBitmap> framesToPrint = _frames.Count > 1 ? _frames : [CurrentBitmap];
+        return new PdfStudio.App.Services.ImagePrintableDocument(DisplayName, framesToPrint);
+    }
+
     public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
     {
         if (CurrentBitmap is null) return null;

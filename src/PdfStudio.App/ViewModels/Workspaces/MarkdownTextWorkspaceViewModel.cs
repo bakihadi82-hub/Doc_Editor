@@ -22,6 +22,10 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     private readonly List<(int Offset, int Length)> _matches = [];
     private int _activeMatchIndex = -1;
     private int _cachedWordCount;
+    private SearchQuery _lastSearchQuery = new(string.Empty);
+
+    [ObservableProperty]
+    private string _searchRegexError = string.Empty;
 
     [ObservableProperty]
     private string _textContent = string.Empty;
@@ -279,20 +283,35 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         }
     }
 
-    public void RunSearch(string query)
+    public void RunSearch(string query) => RunSearch(new SearchQuery(query ?? string.Empty));
+
+    public void RunSearch(SearchQuery query)
     {
-        FindQuery = query ?? string.Empty;
+        _lastSearchQuery = query;
+        FindQuery = query.Query ?? string.Empty;
         _matches.Clear();
         _activeMatchIndex = -1;
+        SearchRegexError = string.Empty;
 
-        if (!string.IsNullOrEmpty(query) && !string.IsNullOrEmpty(TextContent))
+        if (!string.IsNullOrEmpty(FindQuery) && !string.IsNullOrEmpty(TextContent))
         {
-            int idx = 0;
-            while ((idx = TextContent.IndexOf(query, idx, StringComparison.OrdinalIgnoreCase)) >= 0)
+            var found = TextReplaceUtility.FindAllMatches(TextContent, query, out string? error);
+            if (!string.IsNullOrEmpty(error))
             {
-                _matches.Add((idx, query.Length));
-                idx += Math.Max(1, query.Length);
+                SearchRegexError = error;
             }
+            else
+            {
+                foreach (var hit in found)
+                {
+                    _matches.Add(hit);
+                }
+            }
+        }
+        else if (query.UseRegex && !string.IsNullOrEmpty(FindQuery))
+        {
+            TextReplaceUtility.TryBuildRegex(query, out _, out string? error);
+            SearchRegexError = error ?? string.Empty;
         }
 
         if (_matches.Count > 0)
@@ -312,6 +331,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     {
         _matches.Clear();
         _activeMatchIndex = -1;
+        SearchRegexError = string.Empty;
         SearchStatusLabel = "0 of 0";
         RequestRefreshSearchHighlights?.Invoke();
     }
@@ -336,7 +356,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
 
     public override Task<SearchSummary> FindAsync(SearchQuery query, CancellationToken ct = default)
     {
-        RunSearch(query.Query);
+        RunSearch(query);
         return Task.FromResult(CurrentSearchSummary);
     }
 
@@ -345,47 +365,46 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         ReplaceText = replacement ?? string.Empty;
         if (replaceAll)
         {
-            return Task.FromResult(ReplaceAllMatches(query.Query));
+            return Task.FromResult(ReplaceAllMatches(query));
         }
 
-        if (_matches.Count == 0) RunSearch(query.Query);
-        int before = _matches.Count;
-        if (before == 0) return Task.FromResult(0);
-        ReplaceCurrentMatch(query.Query);
-        return Task.FromResult(1);
+        if (_matches.Count == 0 || _lastSearchQuery != query) RunSearch(query);
+        if (_matches.Count == 0) return Task.FromResult(0);
+        bool replaced = ReplaceCurrentMatch(query);
+        return Task.FromResult(replaced ? 1 : 0);
     }
 
-    public void ReplaceCurrentMatch(string query)
+    public void ReplaceCurrentMatch(string query) => ReplaceCurrentMatch(new SearchQuery(query));
+
+    public bool ReplaceCurrentMatch(SearchQuery query)
     {
-        if (string.IsNullOrEmpty(query) || _matches.Count == 0) return;
+        if (string.IsNullOrEmpty(query.Query) || _matches.Count == 0) return false;
         if (_activeMatchIndex < 0 || _activeMatchIndex >= _matches.Count) _activeMatchIndex = 0;
         var (offset, length) = _matches[_activeMatchIndex];
-        if (offset < 0 || offset + length > TextContent.Length) return;
+        if (offset < 0 || offset + length > TextContent.Length) return false;
 
-        string replacement = ReplaceText ?? string.Empty;
-        string updated = TextContent[..offset] + replacement + TextContent[(offset + length)..];
+        string segment = TextContent.Substring(offset, length);
+        if (!TextReplaceUtility.TryReplaceFirst(segment, query, ReplaceText, out string replacedSegment, out string? error))
+        {
+            SearchRegexError = error ?? string.Empty;
+            return false;
+        }
+
+        string updated = TextContent[..offset] + replacedSegment + TextContent[(offset + length)..];
         UpdateTextFromEditor(updated);
         RunSearch(query);
+        return true;
     }
 
-    public int ReplaceAllMatches(string query)
+    public int ReplaceAllMatches(string query) => ReplaceAllMatches(new SearchQuery(query));
+
+    public int ReplaceAllMatches(SearchQuery query)
     {
-        if (string.IsNullOrEmpty(query) || string.IsNullOrEmpty(TextContent)) return 0;
-        string replacement = ReplaceText ?? string.Empty;
-        int count = 0;
-        var sb = new System.Text.StringBuilder();
-        int idx = 0;
-        int hit;
-        while ((hit = TextContent.IndexOf(query, idx, StringComparison.OrdinalIgnoreCase)) >= 0)
-        {
-            sb.Append(TextContent, idx, hit - idx);
-            sb.Append(replacement);
-            idx = hit + query.Length;
-            count++;
-        }
-        if (count == 0) return 0;
-        sb.Append(TextContent, idx, TextContent.Length - idx);
-        UpdateTextFromEditor(sb.ToString());
+        if (string.IsNullOrEmpty(query.Query) || string.IsNullOrEmpty(TextContent)) return 0;
+        string updated = TextReplaceUtility.ReplaceAll(TextContent, query, ReplaceText, out int count, out string? error);
+        SearchRegexError = error ?? string.Empty;
+        if (count == 0 || !string.IsNullOrEmpty(error)) return 0;
+        UpdateTextFromEditor(updated);
         RunSearch(query);
         return count;
     }
@@ -465,6 +484,19 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
                 ? PdfStudio.Core.Formats.Html.HtmlToFlowConverter.Convert(TextContent)
                 : FlowMarkdownConverter.FromMarkdown(TextContent),
             targetPdfPath, ct);
+
+    public override IPrintableDocument? GetPrintableDocument()
+    {
+        string snapshot = TextContent;
+        bool isHtml = IsHtmlFile;
+        return new PdfStudio.App.Services.PdfExportBackedPrintableDocument(
+            DisplayName,
+            (path, ct) => PdfFormatExporter.ExportFlowDocumentAsync(
+                isHtml
+                    ? PdfStudio.Core.Formats.Html.HtmlToFlowConverter.Convert(snapshot)
+                    : FlowMarkdownConverter.FromMarkdown(snapshot),
+                path, ct));
+    }
 
     public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
     {
