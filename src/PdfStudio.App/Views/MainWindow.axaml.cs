@@ -41,6 +41,7 @@ public partial class MainWindow : Window
             vm.RequestOpenMultipleFilePaths += PickMultiplePdfFilesAsync;
             vm.RequestSaveFilePath += PickSaveDocumentFileAsync;
             vm.RequestImportPngBytes += PickPngBytesAsync;
+            vm.RequestInsertImageFile += PickInsertImageFileAsync;
             vm.RequestCopyToClipboard += CopyTextToClipboardAsync;
         }
     }
@@ -59,6 +60,7 @@ public partial class MainWindow : Window
         _vm.RequestOpenMultipleFilePaths -= PickMultiplePdfFilesAsync;
         _vm.RequestSaveFilePath -= PickSaveDocumentFileAsync;
         _vm.RequestImportPngBytes -= PickPngBytesAsync;
+        _vm.RequestInsertImageFile -= PickInsertImageFileAsync;
         _vm.RequestCopyToClipboard -= CopyTextToClipboardAsync;
         _vm = null;
     }
@@ -115,7 +117,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        bool isTextBoxFocused = e.Source is TextBox || FocusManager?.GetFocusedElement() is TextBox;
+        bool isTextBoxFocused = e.Source is TextBox || FocusManager?.GetFocusedElement() is TextBox || FocusManager?.GetFocusedElement() is Controls.RichText.RichDocumentCanvasControl;
         if (ctrl && e.Key == Key.C && !isTextBoxFocused &&
             vm.IsPdfWorkspaceActive && vm.IsPdfSelectionPillVisible && !string.IsNullOrEmpty(vm.SelectedPdfText))
         {
@@ -278,6 +280,28 @@ public partial class MainWindow : Window
         string? path = files.FirstOrDefault()?.TryGetLocalPath();
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
         return await File.ReadAllBytesAsync(path);
+    }
+
+    private async Task<(byte[] Bytes, string MimeType, string FileName)?> PickInsertImageFileAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Insert Picture",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Images") { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.webp"] }]
+        });
+
+        string? path = files.FirstOrDefault()?.TryGetLocalPath();
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        string mime = ext switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".bmp" => "image/bmp",
+            ".webp" => "image/webp",
+            _ => "image/png"
+        };
+        return (await File.ReadAllBytesAsync(path), mime, Path.GetFileName(path));
     }
 
     private void OnFileDragOver(object? sender, DragEventArgs e)

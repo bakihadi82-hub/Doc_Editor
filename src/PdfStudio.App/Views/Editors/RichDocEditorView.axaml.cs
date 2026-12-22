@@ -1,6 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.LogicalTree;
+using PdfStudio.App.Controls.RichText;
 using PdfStudio.App.ViewModels;
 
 namespace PdfStudio.App.Views.Editors;
@@ -10,51 +10,50 @@ public partial class RichDocEditorView : UserControl
     public RichDocEditorView()
     {
         InitializeComponent();
+        DocCanvas.ScrollToRectRequested += OnScrollToRectRequested;
+        DocCanvas.LayoutUpdatedMetrics += SyncRulerOffsets;
+        SizeChanged += (_, _) => SyncRulerOffsets();
     }
 
-    private void OnBlockControlGotFocus(object? sender, FocusChangedEventArgs e)
+    private void OnDocumentScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
-        if (DataContext is not RichDocWorkspaceViewModel vm) return;
-        if (sender is Control { DataContext: RichDocBlockViewModel block })
+        SyncRulerOffsets();
+        if (DataContext is RichDocWorkspaceViewModel vm && DocCanvas.CurrentLayout is { } layout && layout.Pages.Count > 0)
         {
-            vm.SelectBlockCommand.Execute(block);
-            if (sender is TextBox tb)
-            {
-                UpdateBlockSelection(block, tb);
-            }
+            double midY = DocumentScrollViewer.Offset.Y + DocumentScrollViewer.Viewport.Height * 0.3;
+            var pg = layout.Pages.FirstOrDefault(p => p.SheetRect.Bottom >= midY) ?? layout.Pages[^1];
+            vm.UpdatePageCounts(pg.PageIndex + 1, layout.Pages.Count);
         }
     }
 
-    private void OnBlockTextSelectionUpdated(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void SyncRulerOffsets()
     {
-        if (sender is TextBox { DataContext: RichDocBlockViewModel block } tb)
+        HorizontalRuler.ScrollOffset = DocumentScrollViewer.Offset.X;
+        VerticalRuler.ScrollOffset = DocumentScrollViewer.Offset.Y;
+
+        if (DocCanvas.CurrentLayout is { Pages.Count: > 0 } layout)
         {
-            UpdateBlockSelection(block, tb);
+            HorizontalRuler.PageStartOffset = layout.Pages[0].SheetRect.X;
+            VerticalRuler.PageStartOffset = layout.Pages[0].SheetRect.Y;
+        }
+        else
+        {
+            HorizontalRuler.PageStartOffset = FlowLayoutEngine.CanvasPadDip;
+            VerticalRuler.PageStartOffset = FlowLayoutEngine.CanvasPadDip;
         }
     }
 
-    private static void UpdateBlockSelection(RichDocBlockViewModel block, TextBox tb)
+    private void OnScrollToRectRequested(Rect rect)
     {
-        int start = Math.Min(tb.SelectionStart, tb.SelectionEnd);
-        int end = Math.Max(tb.SelectionStart, tb.SelectionEnd);
-        block.SelectionStart = Math.Max(0, start);
-        block.SelectionLength = Math.Max(0, end - start);
-    }
-
-    private void OnTableCellGotFocus(object? sender, FocusChangedEventArgs e)
-    {
-        if (DataContext is not RichDocWorkspaceViewModel vm) return;
-        if (sender is Control ctrl)
+        double top = DocumentScrollViewer.Offset.Y;
+        double bottom = top + DocumentScrollViewer.Viewport.Height;
+        if (rect.Top < top)
         {
-            var block = ctrl.GetLogicalAncestors()
-                .OfType<Control>()
-                .Select(c => c.DataContext)
-                .OfType<RichDocBlockViewModel>()
-                .FirstOrDefault();
-            if (block is not null)
-            {
-                vm.SelectBlockCommand.Execute(block);
-            }
+            DocumentScrollViewer.Offset = new Vector(DocumentScrollViewer.Offset.X, Math.Max(0, rect.Top - 16));
+        }
+        else if (rect.Bottom > bottom && DocumentScrollViewer.Viewport.Height > 0)
+        {
+            DocumentScrollViewer.Offset = new Vector(DocumentScrollViewer.Offset.X, Math.Max(0, rect.Bottom - DocumentScrollViewer.Viewport.Height + 16));
         }
     }
 }

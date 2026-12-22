@@ -92,101 +92,11 @@ public static class PdfFormatExporter
         }, ct);
     }
 
+    public static Task ExportFlowDocumentAsync(PdfStudio.Core.Documents.Flow.FlowDocument document, string targetPdfPath, CancellationToken ct = default)
+        => FlowDocumentPdfExporter.ExportAsync(document, targetPdfPath, ct);
+
     public static Task ExportRichDocumentAsync(RichDocModel model, string targetPdfPath, CancellationToken ct = default)
-    {
-        return Task.Run(() =>
-        {
-            EncodingBootstrap.EnsureRegistered();
-            SavePdfAtomic(targetPdfPath, doc =>
-            {
-                const double pageW = 612;
-                const double pageH = 792;
-                const double margin = 54;
-                double usableW = pageW - margin * 2;
-
-                var page = doc.AddPage();
-                page.Width = pageW;
-                page.Height = pageH;
-                var gfx = XGraphics.FromPdfPage(page);
-                double y = margin;
-
-                void EnsureSpace(double needed)
-                {
-                    if (y + needed > pageH - margin)
-                    {
-                        gfx.Dispose();
-                        page = doc.AddPage();
-                        page.Width = pageW;
-                        page.Height = pageH;
-                        gfx = XGraphics.FromPdfPage(page);
-                        y = margin;
-                    }
-                }
-
-                int numCounter = 1;
-                foreach (var block in model.Blocks)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    if (block.Kind != RichDocBlockKind.NumberedItem) numCounter = 1;
-
-                    if (block.Kind == RichDocBlockKind.Table && block.TableRows.Count > 0)
-                    {
-                        int cols = Math.Max(1, block.TableRows.Max(r => r.Count));
-                        double colW = usableW / cols;
-                        var tblFont = new XFont("Arial", 10, XFontStyle.Regular);
-                        foreach (var row in block.TableRows)
-                        {
-                            EnsureSpace(24);
-                            for (int c = 0; c < cols; c++)
-                            {
-                                double x = margin + c * colW;
-                                gfx.DrawRectangle(new XPen(XColor.FromArgb(180, 185, 195), 0.75), x, y, colW, 22);
-                                string cell = c < row.Count ? row[c] : string.Empty;
-                                gfx.DrawString(cell, tblFont, XBrushes.Black, new XRect(x + 4, y + 2, colW - 8, 18), XStringFormats.CenterLeft);
-                            }
-                            y += 22;
-                        }
-                        y += 8;
-                        continue;
-                    }
-
-                    double fontSize = block.Kind switch
-                    {
-                        RichDocBlockKind.Heading1 => 20,
-                        RichDocBlockKind.Heading2 => 16,
-                        RichDocBlockKind.Heading3 => 13.5,
-                        _ => 11.5
-                    };
-                    var style = (block.IsBold || block.Kind is RichDocBlockKind.Heading1 or RichDocBlockKind.Heading2 or RichDocBlockKind.Heading3, block.IsItalic) switch
-                    {
-                        (true, true) => XFontStyle.BoldItalic,
-                        (true, false) => XFontStyle.Bold,
-                        (false, true) => XFontStyle.Italic,
-                        _ => XFontStyle.Regular
-                    };
-                    var font = new XFont("Arial", fontSize, style);
-
-                    string prefix = block.Kind switch
-                    {
-                        RichDocBlockKind.BulletItem => "•  ",
-                        RichDocBlockKind.NumberedItem => $"{numCounter++}.  ",
-                        _ => string.Empty
-                    };
-
-                    double indent = block.Kind is RichDocBlockKind.BulletItem or RichDocBlockKind.NumberedItem ? 18 : 0;
-                    foreach (string line in WrapText(gfx, prefix + block.Text, font, usableW - indent))
-                    {
-                        EnsureSpace(fontSize * 1.45);
-                        gfx.DrawString(line, font, XBrushes.Black, new XRect(margin + indent, y, usableW - indent, fontSize * 1.4), XStringFormats.TopLeft);
-                        y += fontSize * 1.45;
-                    }
-                    y += block.Kind is RichDocBlockKind.Heading1 or RichDocBlockKind.Heading2 ? 8 : 5;
-                }
-
-                gfx.Dispose();
-            });
-        }, ct);
-    }
+        => FlowDocumentPdfExporter.ExportAsync(PdfStudio.Core.Formats.Docx.FlowDocumentBridge.ToFlowDocument(model), targetPdfPath, ct);
 
     public static Task ExportTextAsync(string text, string targetPdfPath, bool monospace = false, CancellationToken ct = default)
     {

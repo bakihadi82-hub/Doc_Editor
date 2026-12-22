@@ -71,6 +71,17 @@
             <TextBlock Text="Inspector Pane" />
           </StackPanel>
         </Button>
+        <Panel IsVisible="{Binding IsRichDocWorkspaceActive}">
+          <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.ShowRulers}"
+                  Command="{Binding ActiveRichDocTab.ToggleRulersCommand}"
+                  HorizontalContentAlignment="Left"
+                  ToolTip.Tip="Ruler — Show or hide horizontal and vertical page rulers.">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Classes="icon-stroke" Data="{StaticResource IconRuler}" Width="13" Height="13" />
+              <TextBlock Text="Ruler" />
+            </StackPanel>
+          </Button>
+        </Panel>
       </StackPanel>
       <TextBlock Grid.Row="1" Text="Show" Classes="office-group-caption" />
     </Grid>

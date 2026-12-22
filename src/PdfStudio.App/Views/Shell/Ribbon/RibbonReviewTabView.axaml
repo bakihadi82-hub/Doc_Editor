@@ -24,6 +24,28 @@
       <TextBlock Grid.Row="1" Text="Search" Classes="office-group-caption" />
     </Grid>
 
+    <!-- RichDoc Proofing -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsRichDocWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveRichDocTab}">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-large" Command="{Binding OpenSpellingDialogCommand}" ToolTip.Tip="Spelling — Review misspelled words and suggestions offline.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconSpellCheck}" Width="22" Height="22" />
+              <TextBlock Text="Spelling" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-large" Command="{Binding OpenWordCountDialogCommand}" ToolTip.Tip="Word Count — View pages, words, characters, and paragraphs.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconWordCount}" Width="22" Height="22" />
+              <TextBlock Text="Word Count" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Proofing" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
     <!-- PDF Markup & Protect -->
     <StackPanel Orientation="Horizontal" IsVisible="{Binding IsPdfWorkspaceActive}">
       <Border Classes="ribbon-divider" />

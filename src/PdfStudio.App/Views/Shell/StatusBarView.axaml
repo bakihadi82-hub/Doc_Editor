@@ -45,6 +45,14 @@
                    IsVisible="{Binding HasStatusStats}"
                    VerticalAlignment="Center" />
 
+        <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" IsVisible="{Binding ShowStatusRichDocSpelling}" />
+        <Button Classes="status-btn"
+                IsVisible="{Binding ShowStatusRichDocSpelling}"
+                Command="{Binding ActiveRichDocTab.OpenSpellingDialogCommand}"
+                ToolTip.Tip="Click to open Spelling dialog">
+          <TextBlock Text="{Binding StatusRichDocSpellingText}" Classes="office-status" />
+        </Button>
+
         <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" IsVisible="{Binding HasOpenDocument}" />
         <TextBlock Text="{Binding StatusFormatText}"
                    Classes="office-status"

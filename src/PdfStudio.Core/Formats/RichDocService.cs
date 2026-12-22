@@ -462,6 +462,12 @@ public sealed class RichDocModel
 
 public static class RichDocService
 {
+    public static Task<Documents.Flow.FlowDocument> LoadFlowAsync(string filePath, CancellationToken ct = default)
+        => Docx.FlowDocxReader.LoadAsync(filePath, ct);
+
+    public static Task SaveFlowAtomicAsync(string targetFilePath, Documents.Flow.FlowDocument doc, CancellationToken ct = default)
+        => Docx.FlowDocxWriter.SaveAtomicAsync(targetFilePath, doc, ct);
+
     public static Task<RichDocModel> LoadAsync(string filePath, CancellationToken ct = default)
     {
         return Task.Run(() =>

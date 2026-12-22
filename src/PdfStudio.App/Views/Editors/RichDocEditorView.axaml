@@ -1,11 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:rt="using:PdfStudio.App.Controls.RichText"
              x:Class="PdfStudio.App.Views.Editors.RichDocEditorView"
              x:DataType="vm:RichDocWorkspaceViewModel"
              UseLayoutRounding="True"
              Background="{DynamicResource DeskCanvasBackgroundBrush}">
-  <Grid RowDefinitions="Auto,*">
+  <Grid RowDefinitions="Auto,Auto,*">
     <!-- Complex / Embedded Word Elements Notice Banner -->
     <Border Grid.Row="0"
             IsVisible="{Binding HasUnsupportedElementsWarning}"
@@ -24,115 +25,67 @@
                 Command="{Binding DismissUnsupportedWarningCommand}"
                 Classes="office-secondary"
                 MinHeight="22"
-                Padding="8,2"
-                ToolTip.Tip="Dismiss notice">
+                Padding="8,2">
           <TextBlock Text="Dismiss" FontSize="11.5" />
         </Button>
       </Grid>
     </Border>
 
-    <!-- Document Paper Desk (all formatting lives in the shared top Ribbon / Classic Toolbar) -->
-    <ScrollViewer Grid.Row="1"
-                  HorizontalScrollBarVisibility="Auto"
-                  VerticalScrollBarVisibility="Auto"
-                  Padding="24,20,24,28">
-      <Border Width="816"
-              MinHeight="1056"
-              HorizontalAlignment="Center"
-              Background="{DynamicResource PaperSurfaceBrush}"
-              BorderBrush="{DynamicResource PageBorderBrush}"
-              BorderThickness="1"
-              CornerRadius="0"
-              BoxShadow="{StaticResource PaperShadowBrush}"
-              Padding="72,64">
-        <ItemsControl ItemsSource="{Binding Blocks}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:RichDocBlockViewModel">
-              <Border Margin="{Binding BlockMargin}"
-                      Padding="4,2"
-                      BorderThickness="1"
-                      BorderBrush="Transparent"
-                      Classes.selected-block="{Binding IsSelected}">
-                <Grid>
-                  <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsTextBlock}">
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding ListPrefix}"
-                               FontFamily="{StaticResource DefaultDocFont}"
-                               FontSize="{Binding BlockFontSize}"
-                               FontWeight="SemiBold"
-                               Foreground="#1F1F1F"
-                               Margin="0,2,8,0"
-                               VerticalAlignment="Top"
-                               IsVisible="{Binding IsBullet}" />
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding ListPrefix}"
-                               FontFamily="{StaticResource DefaultDocFont}"
-                               FontSize="{Binding BlockFontSize}"
-                               FontWeight="SemiBold"
-                               Foreground="#1F1F1F"
-                               Margin="0,2,8,0"
-                               VerticalAlignment="Top"
-                               IsVisible="{Binding IsNumbered}" />
+    <!-- Collapsible Inline Header / Footer Editor Bar -->
+    <Border Grid.Row="1"
+            IsVisible="{Binding ShowHeaderFooterBar}"
+            Background="{DynamicResource PanelSurfaceBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="12,6">
+      <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Grid.Column="0" Text="Header:" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <TextBox Grid.Column="1" Text="{Binding HeaderText, Mode=TwoWay}" FontSize="12" MinHeight="24" Padding="6,2" />
+        <TextBlock Grid.Column="2" Text="Footer:" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <TextBox Grid.Column="3" Text="{Binding FooterText, Mode=TwoWay}" FontSize="12" MinHeight="24" Padding="6,2" />
+        <CheckBox Grid.Column="4" Content="Page Numbers" IsChecked="{Binding ShowPageNumbers, Mode=TwoWay}" FontSize="12" VerticalAlignment="Center" />
+        <Button Grid.Column="5" Classes="office-secondary" MinHeight="24" Padding="8,2" Command="{Binding ToggleHeaderFooterBarCommand}">
+          <TextBlock Text="Done" FontSize="11.5" />
+        </Button>
+      </Grid>
+    </Border>
 
-                    <TextBox Grid.Column="1"
-                             Text="{Binding Text, Mode=TwoWay}"
-                             FontFamily="{StaticResource DefaultDocFont}"
-                             FontSize="{Binding BlockFontSize}"
-                             FontWeight="{Binding BlockFontWeight}"
-                             FontStyle="{Binding BlockFontStyle}"
-                             Foreground="#1F1F1F"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Padding="2,2"
-                             AcceptsReturn="True"
-                             TextWrapping="Wrap"
-                             PlaceholderText="Type here…"
-                             GotFocus="OnBlockControlGotFocus"
-                             LostFocus="OnBlockTextSelectionUpdated"
-                             PointerReleased="OnBlockTextSelectionUpdated"
-                             KeyUp="OnBlockTextSelectionUpdated" />
-                  </Grid>
+    <!-- Paginated Canvas + Interactive Horizontal & Vertical Page Rulers -->
+    <Grid Grid.Row="2" RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
+      <Border Grid.Row="0" Grid.Column="0"
+              Width="22" Height="22"
+              IsVisible="{Binding ShowRulers}"
+              Background="{DynamicResource RulerBackgroundBrush}"
+              BorderBrush="{DynamicResource HairlineBorderBrush}"
+              BorderThickness="0,0,1,1" />
 
-                  <!-- Editable Table Block -->
-                  <Border IsVisible="{Binding IsTableBlock}"
-                          BorderBrush="#C6C6C6"
-                          BorderThickness="1"
-                          Padding="0"
-                          GotFocus="OnBlockControlGotFocus">
-                    <ItemsControl ItemsSource="{Binding TableRows}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:RichDocTableRowViewModel">
-                          <ItemsControl ItemsSource="{Binding Cells}">
-                            <ItemsControl.ItemsPanel>
-                              <ItemsPanelTemplate>
-                                <UniformGrid Rows="1" />
-                              </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:RichDocTableCellViewModel">
-                                <Border BorderBrush="#C6C6C6" BorderThickness="0.5" Padding="6,4">
-                                  <TextBox Text="{Binding Text, Mode=TwoWay}"
-                                           FontFamily="{StaticResource DefaultDocFont}"
-                                           FontSize="12"
-                                           Foreground="#1F1F1F"
-                                           Background="Transparent"
-                                           BorderThickness="0"
-                                           TextWrapping="Wrap"
-                                           GotFocus="OnTableCellGotFocus" />
-                                </Border>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </Border>
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </Border>
-    </ScrollViewer>
+      <rt:PageRulerControl x:Name="HorizontalRuler"
+                           Grid.Row="0" Grid.Column="1"
+                           Height="22"
+                           Orientation="Horizontal"
+                           IsVisible="{Binding ShowRulers}"
+                           Workspace="{Binding}"
+                           MeasurementUnits="{Binding MeasurementUnits}" />
+
+      <rt:PageRulerControl x:Name="VerticalRuler"
+                           Grid.Row="1" Grid.Column="0"
+                           Width="22"
+                           Orientation="Vertical"
+                           IsVisible="{Binding ShowRulers}"
+                           Workspace="{Binding}"
+                           MeasurementUnits="{Binding MeasurementUnits}" />
+
+      <ScrollViewer x:Name="DocumentScrollViewer"
+                    Grid.Row="1" Grid.Column="1"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto"
+                    Background="{DynamicResource DeskCanvasBackgroundBrush}"
+                    ScrollChanged="OnDocumentScrollChanged">
+        <rt:RichDocumentCanvasControl x:Name="DocCanvas"
+                                      Workspace="{Binding}"
+                                      HorizontalAlignment="Stretch"
+                                      VerticalAlignment="Top" />
+      </ScrollViewer>
+    </Grid>
   </Grid>
 </UserControl>

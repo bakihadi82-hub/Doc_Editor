@@ -24,15 +24,22 @@
 
         <!-- RichDoc inline compact -->
         <Panel IsVisible="{Binding IsRichDocWorkspaceActive}">
-          <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveRichDocTab}">
+          <StackPanel Orientation="Horizontal" Spacing="2">
             <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsHeadingActive}" Command="{Binding CycleHeadingCommand}" MinWidth="44"><TextBlock Text="{Binding HeadingLabel}" FontWeight="SemiBold" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" Width="24"><TextBlock Text="B" FontWeight="Bold" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" Width="24"><TextBlock Text="I" FontStyle="Italic" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" Width="24"><TextBlock Text="U" TextDecorations="Underline" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}" ToolTip.Tip="Bullet List"><Path Classes="icon-stroke" Data="{StaticResource IconBulletList}" Width="13" Height="13" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}" ToolTip.Tip="Numbered List"><Path Classes="icon-stroke" Data="{StaticResource IconNumberList}" Width="13" Height="13" /></Button>
-            <Button Classes="ribbon-btn" Command="{Binding InsertTableCommand}" ToolTip.Tip="Insert Table"><Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsHeadingActive}" Command="{Binding ActiveRichDocTab.CycleHeadingCommand}" MinWidth="44"><TextBlock Text="{Binding ActiveRichDocTab.HeadingLabel}" FontWeight="SemiBold" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsBoldActive}" Command="{Binding ActiveRichDocTab.ToggleBoldCommand}" Width="24"><TextBlock Text="B" FontWeight="Bold" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsItalicActive}" Command="{Binding ActiveRichDocTab.ToggleItalicCommand}" Width="24"><TextBlock Text="I" FontStyle="Italic" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsUnderlineActive}" Command="{Binding ActiveRichDocTab.ToggleUnderlineCommand}" Width="24"><TextBlock Text="U" TextDecorations="Underline" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsStrikethroughActive}" Command="{Binding ActiveRichDocTab.ToggleStrikethroughCommand}" Width="24" ToolTip.Tip="Strikethrough"><TextBlock Text="ab" TextDecorations="Strikethrough" FontSize="11" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsAlignLeft}" Command="{Binding ActiveRichDocTab.SetAlignmentCommand}" CommandParameter="Left" ToolTip.Tip="Align Left"><Path Classes="icon-stroke" Data="{StaticResource IconAlignLeft}" Width="12" Height="12" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsAlignCenter}" Command="{Binding ActiveRichDocTab.SetAlignmentCommand}" CommandParameter="Center" ToolTip.Tip="Center"><Path Classes="icon-stroke" Data="{StaticResource IconAlignCenter}" Width="12" Height="12" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsAlignRight}" Command="{Binding ActiveRichDocTab.SetAlignmentCommand}" CommandParameter="Right" ToolTip.Tip="Align Right"><Path Classes="icon-stroke" Data="{StaticResource IconAlignRight}" Width="12" Height="12" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsBulletActive}" Command="{Binding ActiveRichDocTab.ToggleBulletListCommand}" ToolTip.Tip="Bullet List"><Path Classes="icon-stroke" Data="{StaticResource IconBulletList}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.IsNumberedActive}" Command="{Binding ActiveRichDocTab.ToggleNumberedListCommand}" ToolTip.Tip="Numbered List"><Path Classes="icon-stroke" Data="{StaticResource IconNumberList}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding InsertRichDocImageCommand}" ToolTip.Tip="Insert Picture"><Path Classes="icon-stroke" Data="{StaticResource IconImage}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding ActiveRichDocTab.InsertTableCommand}" ToolTip.Tip="Insert Table"><Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding ActiveRichDocTab.ShowRulers}" Command="{Binding ActiveRichDocTab.ToggleRulersCommand}" ToolTip.Tip="Toggle Ruler"><Path Classes="icon-stroke" Data="{StaticResource IconRuler}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding ActiveRichDocTab.OpenSpellingDialogCommand}" ToolTip.Tip="Spelling"><Path Classes="icon-stroke" Data="{StaticResource IconSpellCheck}" Width="13" Height="13" /></Button>
           </StackPanel>
         </Panel>
 

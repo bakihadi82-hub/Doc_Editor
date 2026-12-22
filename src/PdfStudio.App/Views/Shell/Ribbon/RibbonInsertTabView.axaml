@@ -39,22 +39,42 @@
     <!-- RichDoc Insert Group -->
     <StackPanel Orientation="Horizontal" IsVisible="{Binding IsRichDocWorkspaceActive}">
       <Border Classes="ribbon-divider" />
-      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveRichDocTab}">
+      <Grid RowDefinitions="*,14">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-          <Button Classes="ribbon-large" Command="{Binding AddParagraphAfterCommand}" ToolTip.Tip="Add Paragraph — Insert a new paragraph block below the selection.">
+          <Button Classes="ribbon-large" Command="{Binding InsertRichDocImageCommand}" ToolTip.Tip="Insert Picture — Embed an image file into the document.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconFilePlus}" Width="22" Height="22" />
-              <TextBlock Text="Paragraph" FontSize="11" HorizontalAlignment="Center" />
+              <Path Classes="icon-stroke" Data="{StaticResource IconImage}" Width="22" Height="22" />
+              <TextBlock Text="Picture" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button Classes="ribbon-large" Command="{Binding InsertTableCommand}" ToolTip.Tip="Insert Table — Insert a 3-column table below the selection.">
+          <Button Classes="ribbon-large" Command="{Binding ActiveRichDocTab.InsertTableCommand}" ToolTip.Tip="Insert Table — Insert a 3-column styled table.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
               <Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="22" Height="22" />
               <TextBlock Text="Table" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-btn" Command="{Binding ActiveRichDocTab.InsertPageBreakCmdCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Page Break (Ctrl+Enter)">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Path Classes="icon-stroke" Data="{StaticResource IconPageBreak}" Width="13" Height="13" />
+                <TextBlock Text="Page Break" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding ActiveRichDocTab.InsertHorizontalRuleCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Horizontal Line">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Path Classes="icon-stroke" Data="{StaticResource IconHorizontalRule}" Width="13" Height="13" />
+                <TextBlock Text="Horizontal Line" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <Button Classes="ribbon-large" Command="{Binding ActiveRichDocTab.ToggleHeaderFooterBarCommand}" ToolTip.Tip="Header &amp; Footer — Edit header, footer, and page numbering.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconHeaderFooter}" Width="22" Height="22" />
+              <TextBlock Text="Header/Footer" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
-        <TextBlock Grid.Row="1" Text="Blocks" Classes="office-group-caption" />
+        <TextBlock Grid.Row="1" Text="Pages, Tables &amp; Media" Classes="office-group-caption" />
       </Grid>
     </StackPanel>
 

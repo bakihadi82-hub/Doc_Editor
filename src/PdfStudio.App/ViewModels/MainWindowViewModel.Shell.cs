@@ -131,7 +131,7 @@ public sealed partial class MainWindowViewModel
             SpreadsheetWorkspaceViewModel => ActiveStatusSnapshot.SelectionOrPositionLabel ?? "Sheet1",
             MarkdownTextWorkspaceViewModel => ActiveStatusSnapshot.SelectionOrPositionLabel ?? "Ln 1, Col 1",
             ImageWorkspaceViewModel => ActiveStatusSnapshot.SelectionOrPositionLabel ?? "Image",
-            RichDocWorkspaceViewModel r => $"{r.Blocks.Count} blocks",
+            RichDocWorkspaceViewModel r => $"Page {r.CurrentPage} of {r.TotalPages}",
             _ => ActiveStatusSnapshot.SummaryText
         };
 
@@ -215,13 +215,22 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsResultsNavTabActive));
     }
 
-    partial void OnMeasurementUnitsChanged(string value) { if (!_suppressSettingsPersist) SaveSettingsSnapshot(); }
+    partial void OnMeasurementUnitsChanged(string value)
+    {
+        if (ActiveRichDocTab is not null) ActiveRichDocTab.MeasurementUnits = value;
+        if (!_suppressSettingsPersist) SaveSettingsSnapshot();
+    }
     partial void OnDefaultDocumentFontChanged(string value) { if (!_suppressSettingsPersist) SaveSettingsSnapshot(); }
     partial void OnAutoSaveIntervalSecondsChanged(int value) { if (!_suppressSettingsPersist) SaveSettingsSnapshot(); }
-    partial void OnSpellCheckLanguageChanged(string value) { if (!_suppressSettingsPersist) SaveSettingsSnapshot(); }
+    partial void OnSpellCheckLanguageChanged(string value)
+    {
+        if (ActiveRichDocTab is not null) ActiveRichDocTab.SpellCheckLanguage = value;
+        if (!_suppressSettingsPersist) SaveSettingsSnapshot();
+    }
 
     private void NotifyShellStateChanged()
     {
+        SyncRichDocSubscriptions(ActiveTab);
         OnPropertyChanged(nameof(ShowPdfToolsTab));
         OnPropertyChanged(nameof(ShowSpreadsheetTab));
         OnPropertyChanged(nameof(ShowTableDesignTab));
@@ -409,9 +418,9 @@ public sealed partial class MainWindowViewModel
         };
         string name = $"{label}-{_untitledCounter++}.docx";
         string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), name);
-        var model = DocumentTemplateFactory.BuildRichDocTemplate(id);
+        var flow = DocumentTemplateFactory.BuildFlowTemplate(id, DefaultDocumentFont);
         var tab = new RichDocWorkspaceViewModel(path);
-        tab.LoadFromModel(model);
+        tab.LoadFromFlowDocument(flow);
         tab.IsLoaded = true;
         tab.IsDirty = id != "blank";
         OpenTabs.Add(tab);

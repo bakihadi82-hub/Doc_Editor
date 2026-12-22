@@ -44,6 +44,7 @@
             <Separator />
             <MenuItem Header="Navigation Pane ([)" Command="{Binding ToggleLeftPanelCommand}" IsEnabled="{Binding HasOpenDocument}" />
             <MenuItem Header="Inspector Pane (])" Command="{Binding ToggleRightPanelCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <MenuItem Header="Page Rulers" Command="{Binding ActiveRichDocTab.ToggleRulersCommand}" IsVisible="{Binding IsRichDocWorkspaceActive}" />
             <Separator />
             <MenuItem Header="Zoom In (Ctrl+=)" Command="{Binding ZoomInCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" />
             <MenuItem Header="Zoom Out (Ctrl+-)" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" />
@@ -60,6 +61,12 @@
             <MenuItem Header="New Workbook" Command="{Binding NewSpreadsheetDocumentCommand}" />
             <MenuItem Header="New Markdown" Command="{Binding NewMarkdownDocumentCommand}" />
             <MenuItem Header="New Blank PDF" Command="{Binding NewBlankPdfDocumentCommand}" />
+            <Separator IsVisible="{Binding IsRichDocWorkspaceActive}" />
+            <MenuItem Header="Picture…" Command="{Binding InsertRichDocImageCommand}" IsVisible="{Binding IsRichDocWorkspaceActive}" />
+            <MenuItem Header="Table" Command="{Binding ActiveRichDocTab.InsertTableCommand}" IsVisible="{Binding IsRichDocWorkspaceActive}" />
+            <MenuItem Header="Page Break" Command="{Binding ActiveRichDocTab.InsertPageBreakCmdCommand}" IsVisible="{Binding IsRichDocWorkspaceActive}" />
+            <MenuItem Header="Horizontal Line" Command="{Binding ActiveRichDocTab.InsertHorizontalRuleCommand}" IsVisible="{Binding IsRichDocWorkspaceActive}" />
+            <MenuItem Header="Header &amp; Footer…" Command="{Binding ActiveRichDocTab.ToggleHeaderFooterBarCommand}" IsVisible="{Binding IsRichDocWorkspaceActive}" />
             <Separator IsVisible="{Binding IsPdfWorkspaceActive}" />
             <MenuItem Header="Insert Blank PDF Page After" Command="{Binding InsertBlankPageAfterCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
             <MenuItem Header="Insert PDF Pages After…" Command="{Binding InsertPdfAfterCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
@@ -67,12 +74,24 @@
           </MenuItem>
 
           <MenuItem Header="F_ormat">
+            <MenuItem Header="Bold (Ctrl+B)" IsVisible="{Binding IsRichDocWorkspaceActive}" Command="{Binding ActiveRichDocTab.ToggleBoldCommand}" />
+            <MenuItem Header="Italic (Ctrl+I)" IsVisible="{Binding IsRichDocWorkspaceActive}" Command="{Binding ActiveRichDocTab.ToggleItalicCommand}" />
+            <MenuItem Header="Underline (Ctrl+U)" IsVisible="{Binding IsRichDocWorkspaceActive}" Command="{Binding ActiveRichDocTab.ToggleUnderlineCommand}" />
+            <MenuItem Header="Strikethrough" IsVisible="{Binding IsRichDocWorkspaceActive}" Command="{Binding ActiveRichDocTab.ToggleStrikethroughCommand}" />
+            <Separator IsVisible="{Binding IsRichDocWorkspaceActive}" />
+            <MenuItem Header="Align Left" IsVisible="{Binding IsRichDocWorkspaceActive}" Command="{Binding ActiveRichDocTab.SetAlignmentCommand}" CommandParameter="Left" />
+            <MenuItem Header="Center" IsVisible="{Binding IsRichDocWorkspaceActive}" Command="{Binding ActiveRichDocTab.SetAlignmentCommand}" CommandParameter="Center" />
+            <MenuItem Header="Align Right" IsVisible="{Binding IsRichDocWorkspaceActive}" Command="{Binding ActiveRichDocTab.SetAlignmentCommand}" CommandParameter="Right" />
+            <MenuItem Header="Justify" IsVisible="{Binding IsRichDocWorkspaceActive}" Command="{Binding ActiveRichDocTab.SetAlignmentCommand}" CommandParameter="Justify" />
             <MenuItem Header="Word Wrap" IsVisible="{Binding IsMarkdownWorkspaceActive}"
                       Command="{Binding ActiveMarkdownTab.ToggleWordWrapCommand}" />
             <MenuItem Header="Document Options…" Command="{Binding OpenBackstageCommand}" CommandParameter="Options" />
           </MenuItem>
 
           <MenuItem Header="_Tools">
+            <MenuItem Header="Spelling…" Command="{Binding ActiveRichDocTab.OpenSpellingDialogCommand}" IsVisible="{Binding IsRichDocWorkspaceActive}" />
+            <MenuItem Header="Word Count…" Command="{Binding ActiveRichDocTab.OpenWordCountDialogCommand}" IsVisible="{Binding IsRichDocWorkspaceActive}" />
+            <Separator IsVisible="{Binding IsRichDocWorkspaceActive}" />
             <MenuItem Header="Command Palette… (Ctrl+K)" Command="{Binding ToggleCommandPaletteCommand}" />
             <MenuItem Header="Open Containing Folder" Command="{Binding RevealInExplorerCommand}" IsEnabled="{Binding HasOpenDocument}" />
             <Separator IsVisible="{Binding IsPdfWorkspaceActive}" />

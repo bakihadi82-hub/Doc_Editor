@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.SpellingDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsRichDocSpellingDialogOpen}">
+  <Border Background="{DynamicResource ModalScrimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+    <Border Width="420"
+            Background="{DynamicResource RibbonSurfaceBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="6"
+            BoxShadow="{DynamicResource ModalDialogShadow}"
+            Padding="18"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            DataContext="{Binding ActiveRichDocTab}">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0" Text="Spelling" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock Grid.Column="1" Text="{Binding SpellCheckStatusText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+        </Grid>
+
+        <Border IsVisible="{Binding !HasSpellingErrors}"
+                Background="{DynamicResource PanelSurfaceBrush}"
+                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="3"
+                Padding="14">
+          <TextBlock Text="No spelling issues found in this document." FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
+        </Border>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasSpellingErrors}">
+          <TextBlock Text="Not in Dictionary:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <TextBox Text="{Binding CurrentMisspelledWord, Mode=OneWay}" IsReadOnly="True" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" />
+
+          <TextBlock Text="Change To:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <TextBox Text="{Binding SpellingReplacementText, Mode=TwoWay}" FontSize="12.5" />
+
+          <TextBlock Text="Suggestions:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <ListBox ItemsSource="{Binding CurrentSpellingSuggestions}"
+                   SelectedItem="{Binding SpellingReplacementText, Mode=TwoWay}"
+                   Height="110"
+                   BorderBrush="{DynamicResource HairlineBorderBrush}"
+                   BorderThickness="1" />
+
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Button Grid.Column="0" Classes="office-primary" Command="{Binding ChangeSpellingCommand}" CommandParameter="{Binding SpellingReplacementText}">
+              <TextBlock Text="Change" />
+            </Button>
+            <Button Grid.Column="1" Classes="office-secondary" Command="{Binding IgnoreOnceSpellingCommand}">
+              <TextBlock Text="Ignore Once" />
+            </Button>
+            <Button Grid.Column="2" Classes="office-secondary" Command="{Binding IgnoreAllSpellingCommand}">
+              <TextBlock Text="Ignore All" />
+            </Button>
+          </Grid>
+          <Button Classes="office-secondary" HorizontalAlignment="Stretch" Command="{Binding AddCurrentWordToDictionaryCommand}">
+            <TextBlock Text="Add to Dictionary" />
+          </Button>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Classes="office-secondary" MinWidth="78" Command="{Binding CloseSpellingDialogCommand}">
+            <TextBlock Text="Close" />
+          </Button>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Border>
+</UserControl>

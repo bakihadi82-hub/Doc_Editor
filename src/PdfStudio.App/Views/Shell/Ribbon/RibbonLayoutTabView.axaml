@@ -47,30 +47,56 @@
       <Border Classes="ribbon-divider" />
     </StackPanel>
 
-    <!-- RichDoc Structure Layout -->
+    <!-- RichDoc Page Setup Layout -->
     <StackPanel Orientation="Horizontal" IsVisible="{Binding IsRichDocWorkspaceActive}">
       <Grid RowDefinitions="*,14" DataContext="{Binding ActiveRichDocTab}">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-          <Button Classes="ribbon-large" Command="{Binding AddParagraphAfterCommand}" ToolTip.Tip="Add Paragraph — Insert a paragraph block after the current block.">
+          <Button Classes="ribbon-large" ToolTip.Tip="Margins — Choose document page margin presets.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconFilePlus}" Width="22" Height="22" />
-              <TextBlock Text="Paragraph" FontSize="11" HorizontalAlignment="Center" />
+              <Path Classes="icon-stroke" Data="{StaticResource IconMargins}" Width="20" Height="20" />
+              <TextBlock Text="Margins" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="Normal (1&quot;)" Command="{Binding SetMarginPresetCommand}" CommandParameter="Normal" />
+                <MenuItem Header="Narrow (0.5&quot;)" Command="{Binding SetMarginPresetCommand}" CommandParameter="Narrow" />
+                <MenuItem Header="Wide (1&quot; T/B, 1.5&quot; L/R)" Command="{Binding SetMarginPresetCommand}" CommandParameter="Wide" />
+              </MenuFlyout>
+            </Button.Flyout>
           </Button>
-          <Button Classes="ribbon-large" Command="{Binding CycleHeadingCommand}" ToolTip.Tip="Cycle Heading — Switch paragraph style between Body, H1, H2, and H3.">
+          <Button Classes="ribbon-large" ToolTip.Tip="Orientation — Switch between Portrait and Landscape.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconType}" Width="22" Height="22" />
-              <TextBlock Text="{Binding HeadingLabel}" FontSize="11" HorizontalAlignment="Center" />
+              <Path Classes="icon-stroke" Data="{StaticResource IconOrientation}" Width="20" Height="20" />
+              <TextBlock Text="Orientation" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="Portrait" Command="{Binding SetPageOrientationCommand}" CommandParameter="Portrait" />
+                <MenuItem Header="Landscape" Command="{Binding SetPageOrientationCommand}" CommandParameter="Landscape" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="ribbon-large" ToolTip.Tip="Page Size — Choose Letter, A4, or Legal paper.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFileText}" Width="20" Height="20" />
+              <TextBlock Text="Size" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="US Letter (8.5 × 11&quot;)" Command="{Binding SetPageSizeCommand}" CommandParameter="Letter" />
+                <MenuItem Header="A4 (210 × 297 mm)" Command="{Binding SetPageSizeCommand}" CommandParameter="A4" />
+                <MenuItem Header="Legal (8.5 × 14&quot;)" Command="{Binding SetPageSizeCommand}" CommandParameter="Legal" />
+              </MenuFlyout>
+            </Button.Flyout>
           </Button>
           <Button Classes="ribbon-large" Command="{Binding DeleteSelectedBlockCommand}" ToolTip.Tip="Remove Block — Delete the currently selected block.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconTrash}" Width="22" Height="22" Stroke="{DynamicResource DangerBrush}" />
+              <Path Classes="icon-stroke" Data="{StaticResource IconTrash}" Width="20" Height="20" Stroke="{DynamicResource DangerBrush}" />
               <TextBlock Text="Remove" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
         </StackPanel>
-        <TextBlock Grid.Row="1" Text="Document Structure" Classes="office-group-caption" />
+        <TextBlock Grid.Row="1" Text="Page Setup" Classes="office-group-caption" />
       </Grid>
       <Border Classes="ribbon-divider" />
     </StackPanel>

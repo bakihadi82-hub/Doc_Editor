@@ -81,4 +81,21 @@
   <StreamGeometry x:Key="IconSpreadsheetDoc">M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 12h8v6H8v-6Zm4 0v6m-4-3h8</StreamGeometry>
   <StreamGeometry x:Key="IconMarkdownDoc">M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 14h2m2 0h4m-8 3h8</StreamGeometry>
   <StreamGeometry x:Key="IconImageDoc">M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 17l2.5-3 2 2.5L15 13l2 4H8Z</StreamGeometry>
+
+  <!-- Rich-Text Word Processor Icons -->
+  <StreamGeometry x:Key="IconAlignLeft">M3 6h18M3 10h12M3 14h18M3 18h10</StreamGeometry>
+  <StreamGeometry x:Key="IconAlignCenter">M3 6h18M6 10h12M3 14h18M7 18h10</StreamGeometry>
+  <StreamGeometry x:Key="IconAlignRight">M3 6h18M9 10h12M3 14h18M11 18h10</StreamGeometry>
+  <StreamGeometry x:Key="IconAlignJustify">M3 6h18M3 10h18M3 14h18M3 18h18</StreamGeometry>
+  <StreamGeometry x:Key="IconIndentInc">M3 6h18M9 10h12M9 14h12M3 18h18M3 9.5l3 2.5-3 2.5</StreamGeometry>
+  <StreamGeometry x:Key="IconIndentDec">M3 6h18M9 10h12M9 14h12M3 18h18M6 9.5 3 12l3 2.5</StreamGeometry>
+  <StreamGeometry x:Key="IconLineSpacing">M10 6h11M10 12h11M10 18h11M5 4v16m0-16-2 2m2-2 2 2M5 20l-2-2m2 2 2-2</StreamGeometry>
+  <StreamGeometry x:Key="IconPageBreak">M4 3h16v6H4V3Zm0 12h16v6H4v-6ZM2 12h4m4 0h4m4 0h4</StreamGeometry>
+  <StreamGeometry x:Key="IconHorizontalRule">M3 12h18</StreamGeometry>
+  <StreamGeometry x:Key="IconRuler">M3 7h18v10H3V7Zm4 0v4m4-4v3m4-3v4m4-4v3</StreamGeometry>
+  <StreamGeometry x:Key="IconSpellCheck">m4 14 3.5-9L11 14m-5.7-3h4.4M13 17l2.5 2.5L21 14</StreamGeometry>
+  <StreamGeometry x:Key="IconWordCount">M4 5h16M4 10h10M4 15h14M16 14l2 2 4-4</StreamGeometry>
+  <StreamGeometry x:Key="IconHeaderFooter">M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm0 4h14M5 17h14</StreamGeometry>
+  <StreamGeometry x:Key="IconOrientation">M4 6h10v14H4V6Zm10 4h6v10h-6</StreamGeometry>
+  <StreamGeometry x:Key="IconMargins">M4 3h16v18H4V3Zm4 0v18m8-18v18M4 7h16M4 17h16</StreamGeometry>
 </ResourceDictionary>

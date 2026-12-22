@@ -79,27 +79,34 @@
     <Panel IsVisible="{Binding IsRibbonTableDesignTab}">
       <StackPanel Orientation="Horizontal" Margin="8,4,8,2" DataContext="{Binding ActiveRichDocTab}">
         <Grid RowDefinitions="*,14">
-          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-            <Button Classes="ribbon-large" Command="{Binding AddTableRowCommand}" ToolTip.Tip="Add Row — Append a new row to the selected table.">
-              <StackPanel Spacing="3" HorizontalAlignment="Center">
-                <Path Classes="icon-stroke" Data="{StaticResource IconRowAdd}" Width="22" Height="22" />
-                <TextBlock Text="Add Row" FontSize="11" HorizontalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <Button Classes="ribbon-large" Command="{Binding AddTableColumnCommand}" ToolTip.Tip="Add Column — Append a new column to the selected table.">
-              <StackPanel Spacing="3" HorizontalAlignment="Center">
-                <Path Classes="icon-stroke" Data="{StaticResource IconColAdd}" Width="22" Height="22" />
-                <TextBlock Text="Add Column" FontSize="11" HorizontalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <Button Classes="ribbon-large" Command="{Binding DeleteSelectedBlockCommand}" ToolTip.Tip="Delete Table — Remove the selected table block.">
-              <StackPanel Spacing="3" HorizontalAlignment="Center">
-                <Path Classes="icon-stroke" Data="{StaticResource IconTrash}" Width="22" Height="22" Stroke="{DynamicResource DangerBrush}" />
-                <TextBlock Text="Delete" FontSize="11" HorizontalAlignment="Center" />
-              </StackPanel>
-            </Button>
+          <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="ribbon-btn" Command="{Binding AddTableRowCommand}" ToolTip.Tip="Add Row">
+                <TextBlock Text="+ Row" />
+              </Button>
+              <Button Classes="ribbon-btn" Command="{Binding DeleteTableRowCommand}" ToolTip.Tip="Delete Row">
+                <TextBlock Text="− Row" />
+              </Button>
+              <Button Classes="ribbon-btn" Command="{Binding AddTableColumnCommand}" ToolTip.Tip="Add Column">
+                <TextBlock Text="+ Col" />
+              </Button>
+              <Button Classes="ribbon-btn" Command="{Binding DeleteTableColumnCommand}" ToolTip.Tip="Delete Column">
+                <TextBlock Text="− Col" />
+              </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="3">
+              <TextBlock Text="Shading:" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+              <Button Classes="ribbon-btn" Width="18" Height="18" Padding="0" Background="#FFFFFF" BorderBrush="#C6C6C6" Command="{Binding SetTableCellShadingCommand}" CommandParameter="NONE" ToolTip.Tip="No Fill" />
+              <Button Classes="ribbon-btn" Width="18" Height="18" Padding="0" Background="#F3F4F6" Command="{Binding SetTableCellShadingCommand}" CommandParameter="#F3F4F6" ToolTip.Tip="Light Gray" />
+              <Button Classes="ribbon-btn" Width="18" Height="18" Padding="0" Background="#DBEAFE" Command="{Binding SetTableCellShadingCommand}" CommandParameter="#DBEAFE" ToolTip.Tip="Soft Blue" />
+              <Button Classes="ribbon-btn" Width="18" Height="18" Padding="0" Background="#DCFCE7" Command="{Binding SetTableCellShadingCommand}" CommandParameter="#DCFCE7" ToolTip.Tip="Soft Green" />
+              <Button Classes="ribbon-btn" Width="18" Height="18" Padding="0" Background="#FEF3C7" Command="{Binding SetTableCellShadingCommand}" CommandParameter="#FEF3C7" ToolTip.Tip="Soft Amber" />
+              <Button Classes="ribbon-btn" Command="{Binding DeleteSelectedBlockCommand}" Margin="8,0,0,0" ToolTip.Tip="Delete Table">
+                <TextBlock Text="Delete Table" Foreground="{DynamicResource DangerBrush}" FontSize="11" />
+              </Button>
+            </StackPanel>
           </StackPanel>
-          <TextBlock Grid.Row="1" Text="Rows &amp; Columns" Classes="office-group-caption" />
+          <TextBlock Grid.Row="1" Text="Rows, Columns &amp; Shading" Classes="office-group-caption" />
         </Grid>
       </StackPanel>
     </Panel>

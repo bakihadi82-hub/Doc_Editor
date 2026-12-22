@@ -151,6 +151,8 @@
     <dialogs:ThemePickerDialogView Grid.Row="0" Grid.RowSpan="5" />
     <dialogs:UnsavedChangesDialogView Grid.Row="0" Grid.RowSpan="5" />
     <dialogs:ErrorDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:SpellingDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:WordCountDialogView Grid.Row="0" Grid.RowSpan="5" />
     <dialogs:NewTabMenuDialogView Grid.Row="0" Grid.RowSpan="5" />
     <dialogs:AllTabsDropdownDialogView Grid.Row="0" Grid.RowSpan="5" />
   </Grid>

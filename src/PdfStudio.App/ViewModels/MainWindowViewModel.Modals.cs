@@ -355,6 +355,16 @@ public sealed partial class MainWindowViewModel
             IsPageJumpEditing = false;
             return;
         }
+        if (ActiveRichDocTab?.IsSpellingDialogOpen == true)
+        {
+            ActiveRichDocTab.CloseSpellingDialogCommand.Execute(null);
+            return;
+        }
+        if (ActiveRichDocTab?.IsWordCountDialogOpen == true)
+        {
+            ActiveRichDocTab.CloseWordCountDialogCommand.Execute(null);
+            return;
+        }
         if (Modals.TryDismissTopModal())
         {
             return;

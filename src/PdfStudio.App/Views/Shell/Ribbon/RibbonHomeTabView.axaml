@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:ribbon="using:PdfStudio.App.Views.Shell.Ribbon"
              x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonHomeTabView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True">
@@ -98,45 +99,7 @@
     <!-- RichDoc Formatting (Contextual inside Home) -->
     <StackPanel Orientation="Horizontal" IsVisible="{Binding IsRichDocWorkspaceActive}">
       <Border Classes="ribbon-divider" />
-      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveRichDocTab}">
-        <StackPanel Grid.Row="0" Spacing="3" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsHeadingActive}" Command="{Binding CycleHeadingCommand}" MinWidth="56"
-                    ToolTip.Tip="Heading Style — Cycle Body, H1, H2, and H3 styles.">
-              <TextBlock Text="{Binding HeadingLabel}" FontWeight="SemiBold" />
-            </Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" Width="26"
-                    ToolTip.Tip="Bold (Ctrl+B) — Toggle bold formatting.">
-              <TextBlock Text="B" FontWeight="Bold" />
-            </Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" Width="26"
-                    ToolTip.Tip="Italic (Ctrl+I) — Toggle italic formatting.">
-              <TextBlock Text="I" FontStyle="Italic" />
-            </Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" Width="26"
-                    ToolTip.Tip="Underline (Ctrl+U) — Toggle underline formatting.">
-              <TextBlock Text="U" TextDecorations="Underline" />
-            </Button>
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}"
-                    ToolTip.Tip="Bullet List — Format the current paragraph as a bulleted item.">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconBulletList}" Width="13" Height="13" />
-                <TextBlock Text="Bullets" />
-              </StackPanel>
-            </Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}"
-                    ToolTip.Tip="Numbered List — Format the current paragraph as a numbered item.">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconNumberList}" Width="13" Height="13" />
-                <TextBlock Text="Numbering" />
-              </StackPanel>
-            </Button>
-          </StackPanel>
-        </StackPanel>
-        <TextBlock Grid.Row="1" Text="Font &amp; Paragraph" Classes="office-group-caption" />
-      </Grid>
+      <ribbon:RibbonRichDocHomeGroupView DataContext="{Binding ActiveRichDocTab}" />
     </StackPanel>
 
     <!-- PDF Quick Tools (inside Home) -->
