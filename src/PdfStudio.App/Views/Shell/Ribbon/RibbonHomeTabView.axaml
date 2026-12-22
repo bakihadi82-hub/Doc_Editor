@@ -1,0 +1,341 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonHomeTabView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Orientation="Horizontal" Margin="8,4,8,2">
+    <!-- File Group -->
+    <Grid RowDefinitions="*,14" Margin="0,0,2,0">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-large" Command="{Binding OpenDocumentCommand}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Open (Ctrl+O)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Open one or more supported documents in tabs." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Width="22" Height="22" />
+            <TextBlock Text="Open" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Save (Ctrl+S)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Save the active document atomically." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconSave}" Width="22" Height="22" />
+            <TextBlock Text="Save" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-btn" Command="{Binding SaveDocumentAsCommand}" IsEnabled="{Binding HasOpenDocument}" HorizontalContentAlignment="Left">
+            <ToolTip.Tip>
+              <StackPanel Spacing="2" MaxWidth="220">
+                <TextBlock Text="Save As (F12)" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="Save a copy of the active document to a new path." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+            </ToolTip.Tip>
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Classes="icon-stroke" Data="{StaticResource IconSaveAs}" Width="13" Height="13" />
+              <TextBlock Text="Save As" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-btn" Command="{Binding ExportToPdfCommand}" IsEnabled="{Binding CanExportPdf}" HorizontalContentAlignment="Left">
+            <ToolTip.Tip>
+              <StackPanel Spacing="2" MaxWidth="220">
+                <TextBlock Text="Export PDF" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="Export the current document to a PDF file." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+            </ToolTip.Tip>
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Classes="icon-stroke" Data="{StaticResource IconExportPdf}" Width="13" Height="13" />
+              <TextBlock Text="Export PDF" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="File" Classes="office-group-caption" />
+    </Grid>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- History Group -->
+    <Grid RowDefinitions="*,14" Margin="0,0,2,0">
+      <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-btn" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" HorizontalContentAlignment="Left">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Undo (Ctrl+Z)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Undo the last change in the active document." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconUndo}" Width="13" Height="13" />
+            <TextBlock Text="Undo" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-btn" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" HorizontalContentAlignment="Left">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Redo (Ctrl+Y)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Reapply the last undone change." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="13" Height="13" />
+            <TextBlock Text="Redo" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="History" Classes="office-group-caption" />
+    </Grid>
+
+    <!-- RichDoc Formatting (Contextual inside Home) -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsRichDocWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveRichDocTab}">
+        <StackPanel Grid.Row="0" Spacing="3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsHeadingActive}" Command="{Binding CycleHeadingCommand}" MinWidth="56"
+                    ToolTip.Tip="Heading Style — Cycle Body, H1, H2, and H3 styles.">
+              <TextBlock Text="{Binding HeadingLabel}" FontWeight="SemiBold" />
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" Width="26"
+                    ToolTip.Tip="Bold (Ctrl+B) — Toggle bold formatting.">
+              <TextBlock Text="B" FontWeight="Bold" />
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" Width="26"
+                    ToolTip.Tip="Italic (Ctrl+I) — Toggle italic formatting.">
+              <TextBlock Text="I" FontStyle="Italic" />
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" Width="26"
+                    ToolTip.Tip="Underline (Ctrl+U) — Toggle underline formatting.">
+              <TextBlock Text="U" TextDecorations="Underline" />
+            </Button>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}"
+                    ToolTip.Tip="Bullet List — Format the current paragraph as a bulleted item.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconBulletList}" Width="13" Height="13" />
+                <TextBlock Text="Bullets" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}"
+                    ToolTip.Tip="Numbered List — Format the current paragraph as a numbered item.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconNumberList}" Width="13" Height="13" />
+                <TextBlock Text="Numbering" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Font &amp; Paragraph" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <!-- PDF Quick Tools (inside Home) -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsPdfWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14">
+        <StackPanel Grid.Row="0" Spacing="3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsSelectTool}" Command="{Binding SetSelectToolCommand}"
+                    ToolTip.Tip="Select Text (V) — Select and copy text in the PDF.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconPointer}" Width="13" Height="13" />
+                <TextBlock Text="Select" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsHandTool}" Command="{Binding SetHandToolCommand}"
+                    ToolTip.Tip="Hand Pan (H) — Drag to scroll the document viewport.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconHand}" Width="13" Height="13" />
+                <TextBlock Text="Hand" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsEditTextTool}" Command="{Binding SetEditTextToolCommand}"
+                    ToolTip.Tip="Edit PDF Text (E) — Edit existing text lines inline.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconEditText}" Width="13" Height="13" />
+                <TextBlock Text="Edit Text" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsHighlightTool}" Command="{Binding SetHighlightToolCommand}"
+                    ToolTip.Tip="Highlight (U) — Highlight text passages in the PDF.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconHighlight}" Width="13" Height="13" />
+                <TextBlock Text="Highlight" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsDrawTool}" Command="{Binding SetDrawToolCommand}"
+                    ToolTip.Tip="Draw (P) — Sketch freehand ink annotations.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconPen}" Width="13" Height="13" />
+                <TextBlock Text="Draw" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding OpenSignatureModalCommand}"
+                    ToolTip.Tip="Sign — Place a drawn or PNG signature stamp.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconSignature}" Width="13" Height="13" />
+                <TextBlock Text="Sign" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="PDF Tools" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Spreadsheet Quick Tools (inside Home) -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveSpreadsheetTab}">
+        <StackPanel Grid.Row="0" Spacing="3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Command="{Binding BeginCellEditCommand}" ToolTip.Tip="Edit Cell (F2) — Begin editing the active cell.">
+              <TextBlock Text="Edit Cell" />
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding SortAscendingCommand}" ToolTip.Tip="Sort A to Z — Sort active column ascending.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconSortAsc}" Width="13" Height="13" />
+                <TextBlock Text="Sort A→Z" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding SortDescendingCommand}" ToolTip.Tip="Sort Z to A — Sort active column descending.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconSortDesc}" Width="13" Height="13" />
+                <TextBlock Text="Sort Z→A" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Command="{Binding InsertRowBelowCommand}" ToolTip.Tip="Insert Row — Insert a blank row below the selected cell.">
+              <TextBlock Text="+ Row" />
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding InsertColumnRightCommand}" ToolTip.Tip="Insert Column — Insert a blank column to the right.">
+              <TextBlock Text="+ Col" />
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding DeleteSelectedRowCommand}" ToolTip.Tip="Delete Row — Delete the selected row.">
+              <TextBlock Text="− Row" />
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding DeleteSelectedColumnCommand}" ToolTip.Tip="Delete Column — Delete the selected column.">
+              <TextBlock Text="− Col" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Cells" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Markdown / Text Quick Tools (inside Home) -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsMarkdownWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveMarkdownTab}">
+        <StackPanel Grid.Row="0" Spacing="3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsMarkdownFile}">
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsEditorMode}" Command="{Binding SetEditorModeCommand}"
+                    ToolTip.Tip="Editor Mode — Show source text only.">
+              <TextBlock Text="Editor" />
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}"
+                    ToolTip.Tip="Split Preview — Edit Markdown alongside a live preview.">
+              <TextBlock Text="Split" />
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}"
+                    ToolTip.Tip="Reader Mode — Read rendered Markdown full-width.">
+              <TextBlock Text="Reader" />
+            </Button>
+          </StackPanel>
+          <Button Classes="ribbon-btn" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" HorizontalContentAlignment="Left"
+                  ToolTip.Tip="Word Wrap — Toggle soft line wrapping in the editor.">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon-stroke" Data="{StaticResource IconWrap}" Width="13" Height="13" />
+              <TextBlock Text="Word Wrap" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Text &amp; Preview" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Image Quick Tools (inside Home) -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsImageWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveImageTab}">
+        <StackPanel Grid.Row="0" Spacing="3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left — Rotate image 90° counter-clockwise.">
+              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="13" Height="13" />
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right — Rotate image 90° clockwise.">
+              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="13" Height="13" />
+            </Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop Image — Toggle interactive crop region.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="13" Height="13" />
+                <TextBlock Text="Crop" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Command="{Binding FlipHorizontalCommand}" ToolTip.Tip="Flip Horizontal — Mirror image horizontally.">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFlipH}" Width="13" Height="13" />
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding FlipVerticalCommand}" ToolTip.Tip="Flip Vertical — Mirror image vertically.">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFlipV}" Width="13" Height="13" />
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize Image — Scale image pixel dimensions.">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="icon-stroke" Data="{StaticResource IconResize}" Width="13" Height="13" />
+                <TextBlock Text="Resize" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Transform" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Editing (Find & Replace) Group -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-btn" Command="{Binding OpenSearchBarCommand}" IsEnabled="{Binding HasOpenDocument}" HorizontalContentAlignment="Left">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Find (Ctrl+F)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Search text in the active document." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="13" Height="13" />
+            <TextBlock Text="Find" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-btn" Command="{Binding OpenReplaceBarCommand}" IsEnabled="{Binding CanReplaceActiveWorkspace}" HorizontalContentAlignment="Left">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Replace (Ctrl+H)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Find and replace matching text in editable documents." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconReplace}" Width="13" Height="13" />
+            <TextBlock Text="Replace" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Editing" Classes="office-group-caption" />
+    </Grid>
+  </StackPanel>
+</UserControl>

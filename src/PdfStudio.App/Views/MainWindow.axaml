@@ -7,7 +7,7 @@
         xmlns:dialogs="using:PdfStudio.App.Views.Dialogs"
         x:Class="PdfStudio.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="Document Studio"
+        Title="{Binding WindowHeaderTitle}"
         Icon="avares://PdfStudio/Assets/app.ico"
         Width="{Binding WindowWidth, Mode=TwoWay}"
         Height="{Binding WindowHeight, Mode=TwoWay}"
@@ -16,13 +16,15 @@
         WindowStartupLocation="CenterScreen"
         WindowDecorations="BorderOnly"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="40"
+        ExtendClientAreaTitleBarHeightHint="32"
         UseLayoutRounding="True"
         DragDrop.AllowDrop="True"
-        Background="{DynamicResource CanvasBackgroundBrush}">
+        Background="{DynamicResource DeskCanvasBackgroundBrush}">
 
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+F" Command="{Binding OpenSearchBarCommand}" />
+    <KeyBinding Gesture="Ctrl+H" Command="{Binding OpenReplaceBarCommand}" />
+    <KeyBinding Gesture="Ctrl+G" Command="{Binding BeginPageJumpCommand}" />
     <KeyBinding Gesture="F3" Command="{Binding NextSearchMatchCommand}" />
     <KeyBinding Gesture="Shift+F3" Command="{Binding PreviousSearchMatchCommand}" />
     <KeyBinding Gesture="Escape" Command="{Binding HandleEscapeCommand}" />
@@ -33,6 +35,8 @@
     <KeyBinding Gesture="Ctrl+D0" Command="{Binding ResetZoomCommand}" />
     <KeyBinding Gesture="Alt+D1" Command="{Binding FitToWidthCommand}" />
     <KeyBinding Gesture="Alt+D2" Command="{Binding FitToPageCommand}" />
+    <KeyBinding Gesture="Alt+F" Command="{Binding OpenBackstageCommand}" CommandParameter="Home" />
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding NewRichDocumentCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenDocumentCommand}" />
     <KeyBinding Gesture="Ctrl+T" Command="{Binding ToggleNewTabMenuCommand}" />
     <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseActiveTabCommand}" />
@@ -51,6 +55,7 @@
     <KeyBinding Gesture="Ctrl+D9" Command="{Binding SelectTabByNumberCommand}" CommandParameter="9" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveDocumentCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveDocumentAsCommand}" />
+    <KeyBinding Gesture="F12" Command="{Binding SaveDocumentAsCommand}" />
     <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
@@ -59,16 +64,35 @@
     <KeyBinding Gesture="Ctrl+Alt+T" Command="{Binding ToggleThemePickerCommand}" />
   </Window.KeyBindings>
 
-  <Grid RowDefinitions="40,Auto,*">
+  <!-- 6-Zone Desktop Office Shell -->
+  <Grid RowDefinitions="32,Auto,Auto,*,24">
+    <!-- Row 0: Title Bar + QAT (32px) -->
     <shell:TitleBarView Grid.Row="0" />
-    <shell:ContextStripView Grid.Row="1" />
 
-    <!-- 3-Pane Workspace -->
-    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto">
-      <shell:NavigationPaneView Grid.Column="0" />
+    <!-- Row 1/2: Unified Shared Top Command Bar (Ribbon OR Classic Menu + Toolbar) -->
+    <Panel Grid.Row="1">
+      <shell:RibbonBarView />
+      <shell:ClassicMenuBarView />
+    </Panel>
 
-      <Grid Grid.Column="1"
-            Background="{DynamicResource CanvasBackgroundBrush}"
+    <!-- Row 3: Flat Office Document Tab Strip (28px, visible when a document is open) -->
+    <shell:DocumentTabStripView Grid.Row="2" />
+
+    <!-- Row 4: Resizable 3-Pane Workspace Desk -->
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,Auto,*,Auto">
+      <shell:NavigationPaneView Grid.Column="0"
+                                Width="{Binding LeftSidebarWidth}"
+                                MinWidth="180"
+                                MaxWidth="360" />
+
+      <GridSplitter Grid.Column="1"
+                    Width="4"
+                    ResizeDirection="Columns"
+                    Background="Transparent"
+                    IsVisible="{Binding IsLeftNavVisible}" />
+
+      <Grid Grid.Column="2"
+            Background="{DynamicResource DeskCanvasBackgroundBrush}"
             PointerMoved="Canvas_OnPointerMoved">
         <shell:StartWorkspaceView />
 
@@ -109,20 +133,25 @@
 
         <shell:PdfCanvasOverlayView x:Name="PdfOverlayView" />
         <dialogs:FindReplaceBarView />
-        <shell:StatusBarView x:Name="StatusBar" />
       </Grid>
 
-      <shell:InspectorPaneView Grid.Column="2" />
+      <shell:InspectorPaneView Grid.Column="3" />
     </Grid>
 
+    <!-- Row 5: Full-Width Docked Status Bar (24px) -->
+    <shell:StatusBarView x:Name="StatusBar" Grid.Row="4" />
+
+    <!-- Full-Window Backstage View (File tab, overlays rows 1-4 while keeping Title Bar accessible) -->
+    <shell:BackstageView Grid.Row="1" Grid.RowSpan="4" />
+
     <!-- Modal & Popover Overlays -->
-    <dialogs:SignatureDialogView Grid.Row="0" Grid.RowSpan="3" />
-    <dialogs:PasswordDialogView Grid.Row="0" Grid.RowSpan="3" />
-    <dialogs:CommandPaletteDialogView x:Name="CommandPaletteDialog" Grid.Row="0" Grid.RowSpan="3" />
-    <dialogs:ThemePickerDialogView Grid.Row="0" Grid.RowSpan="3" />
-    <dialogs:UnsavedChangesDialogView Grid.Row="0" Grid.RowSpan="3" />
-    <dialogs:ErrorDialogView Grid.Row="0" Grid.RowSpan="3" />
-    <dialogs:NewTabMenuDialogView Grid.Row="0" Grid.RowSpan="3" />
-    <dialogs:AllTabsDropdownDialogView Grid.Row="0" Grid.RowSpan="3" />
+    <dialogs:SignatureDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:PasswordDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:CommandPaletteDialogView x:Name="CommandPaletteDialog" Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:ThemePickerDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:UnsavedChangesDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:ErrorDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:NewTabMenuDialogView Grid.Row="0" Grid.RowSpan="5" />
+    <dialogs:AllTabsDropdownDialogView Grid.Row="0" Grid.RowSpan="5" />
   </Grid>
 </Window>

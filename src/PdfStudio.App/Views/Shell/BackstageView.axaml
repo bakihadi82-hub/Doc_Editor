@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:bs="using:PdfStudio.App.Views.Shell.Backstage"
+             x:Class="PdfStudio.App.Views.Shell.BackstageView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsBackstageOpen}"
+             IsHitTestVisible="{Binding IsBackstageOpen}">
+  <Grid ColumnDefinitions="200,*">
+    <!-- Left Rail (200px) -->
+    <Border Grid.Column="0" Background="{DynamicResource BackstageRailBrush}">
+      <Grid RowDefinitions="Auto,*,Auto" Margin="0,12,0,12">
+        <Button Grid.Row="0"
+                Classes="backstage-nav-btn"
+                Command="{Binding CloseBackstageCommand}"
+                Margin="0,0,0,10"
+                ToolTip.Tip="Back to Document (Esc)">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="icon-stroke" Data="{StaticResource IconArrowLeft}" Stroke="#FFFFFF" Width="15" Height="15" />
+            <TextBlock Text="Back" Foreground="#FFFFFF" />
+          </StackPanel>
+        </Button>
+
+        <StackPanel Grid.Row="1" Spacing="2">
+          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageHome}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Home">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconHome}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="Home" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
+          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageNew}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="New">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFilePlus}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="New" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
+          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageOpenPage}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Open">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="Open" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
+
+          <Border Height="1" Background="#33FFFFFF" Margin="18,8" />
+
+          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageInfo}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Info" IsEnabled="{Binding HasOpenDocument}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconInfo}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="Info" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
+          <Button Classes="backstage-nav-btn" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconSave}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="Save" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
+          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageSaveAs}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="SaveAs" IsEnabled="{Binding HasOpenDocument}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconSaveAs}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="Save As" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
+          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageExport}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Export" IsEnabled="{Binding HasOpenDocument}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconExportPdf}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="Export" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Spacing="2">
+          <Border Height="1" Background="#33FFFFFF" Margin="18,0,18,8" />
+          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageOptions}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Options">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon-stroke" Data="{StaticResource IconSettings}" Stroke="#FFFFFF" Width="14" Height="14" />
+              <TextBlock Text="Options" Foreground="#FFFFFF" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Right Content Surface -->
+    <Border Grid.Column="1" Background="{DynamicResource RibbonSurfaceBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1,0,0,0">
+      <ScrollViewer Padding="32,26">
+        <Grid MaxWidth="880" HorizontalAlignment="Left">
+          <bs:BackstageHomePageView IsVisible="{Binding IsBackstageHome}" />
+          <bs:BackstageNewPageView IsVisible="{Binding IsBackstageNew}" />
+          <bs:BackstageOpenPageView IsVisible="{Binding IsBackstageOpenPage}" />
+          <bs:BackstageInfoPageView IsVisible="{Binding IsBackstageInfo}" />
+          <bs:BackstageSaveExportPageView />
+          <bs:BackstageOptionsPageView IsVisible="{Binding IsBackstageOptions}" />
+        </Grid>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

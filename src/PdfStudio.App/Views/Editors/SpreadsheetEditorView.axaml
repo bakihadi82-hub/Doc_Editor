@@ -3,51 +3,12 @@
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Editors.SpreadsheetEditorView"
              x:DataType="vm:SpreadsheetWorkspaceViewModel"
-             Background="{DynamicResource CanvasBackgroundBrush}">
-  <Grid RowDefinitions="40,*,36">
-    <!-- Quick Find & Replace Toolbar -->
-    <Border Grid.Row="0"
-            Background="{DynamicResource PanelBackgroundBrush}"
-            BorderBrush="{DynamicResource HairlineBorderBrush}"
-            BorderThickness="0,0,0,1"
-            Padding="14,0">
-      <StackPanel Orientation="Horizontal"
-                  Spacing="6"
-                  VerticalAlignment="Center">
-        <TextBox x:Name="FindBox"
-                 Text="{Binding FindQuery, Mode=TwoWay}"
-                 Width="160"
-                 Height="26"
-                 FontSize="11.5"
-                 PlaceholderText="Find in workbook…"
-                 KeyDown="OnFindBoxKeyDown" />
-        <TextBox Text="{Binding ReplaceText, Mode=TwoWay}"
-                 Width="145"
-                 Height="26"
-                 FontSize="11.5"
-                 PlaceholderText="Replace with…" />
-        <Button Content="Replace"
-                Classes="linear-ghost"
-                Height="26"
-                Padding="8,0"
-                FontSize="11.5"
-                Click="OnReplaceClick" />
-        <Button Content="All"
-                Classes="linear-ghost"
-                Height="26"
-                Padding="8,0"
-                FontSize="11.5"
-                Click="OnReplaceAllClick" />
-        <TextBlock Text="{Binding SearchStatusLabel}"
-                   FontSize="11"
-                   Foreground="{DynamicResource TextSecondaryBrush}"
-                   VerticalAlignment="Center" />
-      </StackPanel>
-    </Border>
-
-    <!-- Virtualized high-speed DataGrid -->
+             UseLayoutRounding="True"
+             Background="{DynamicResource DeskCanvasBackgroundBrush}">
+  <Grid RowDefinitions="*,28">
+    <!-- Virtualized DataGrid (all edit/sort/find tools live in the shared top Ribbon / Classic Toolbar) -->
     <DataGrid x:Name="SheetGrid"
-              Grid.Row="1"
+              Grid.Row="0"
               ItemsSource="{Binding ActiveSheet.Rows}"
               SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
               AutoGenerateColumns="False"
@@ -58,39 +19,39 @@
               SelectionMode="Single"
               HeadersVisibility="All"
               GridLinesVisibility="All"
-              RowHeight="28"
-              ColumnHeaderHeight="30"
-              Background="{DynamicResource FloatingToolbarBrush}"
+              RowHeight="24"
+              ColumnHeaderHeight="26"
+              Background="{DynamicResource RibbonSurfaceBrush}"
               Foreground="{DynamicResource TextPrimaryBrush}"
               BorderThickness="0"
-              FontSize="12.5" />
+              FontSize="12" />
 
     <!-- Bottom Worksheet Strip -->
-    <Border Grid.Row="2"
-            Background="{DynamicResource PanelBackgroundBrush}"
+    <Border Grid.Row="1"
+            Background="{DynamicResource AppChromeBackgroundBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="0,1,0,0"
-            Padding="10,0">
+            Padding="8,0">
       <Grid ColumnDefinitions="*,Auto">
         <ScrollViewer Grid.Column="0"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled">
-          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
             <ItemsControl ItemsSource="{Binding Sheets}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="4" />
+                  <StackPanel Orientation="Horizontal" Spacing="2" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SpreadsheetSheetViewModel">
                   <Button Command="{Binding $parent[UserControl].((vm:SpreadsheetWorkspaceViewModel)DataContext).SelectSheetCommand}"
                           CommandParameter="{Binding}"
-                          Classes="linear-ghost"
+                          Classes="ribbon-btn"
                           Classes.active="{Binding IsActive}"
-                          Height="26"
+                          Height="22"
                           Padding="10,0">
-                    <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" FontSize="11.5" VerticalAlignment="Center" />
                   </Button>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -98,21 +59,19 @@
 
             <Button Command="{Binding AddSheetCommand}"
                     ToolTip.Tip="Add Worksheet"
-                    Classes="linear-ghost"
-                    Width="26"
-                    Height="26"
-                    Padding="0">
-              <TextBlock Text="+" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    Classes="qat-btn"
+                    Width="22"
+                    Height="22">
+              <Path Classes="icon-stroke" Data="{StaticResource IconPlus}" Width="11" Height="11" />
             </Button>
           </StackPanel>
         </ScrollViewer>
 
         <TextBlock Grid.Column="1"
                    Text="{Binding ContextStatusText}"
-                   FontSize="11.5"
-                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   Classes="office-status"
                    VerticalAlignment="Center"
-                   Margin="12,0,4,0" />
+                   Margin="10,0,2,0" />
       </Grid>
     </Border>
   </Grid>

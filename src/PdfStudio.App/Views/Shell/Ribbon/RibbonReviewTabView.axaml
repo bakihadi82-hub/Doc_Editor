@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonReviewTabView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Orientation="Horizontal" Margin="8,4,8,2">
+    <!-- Find & Navigate -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-large" Command="{Binding OpenSearchBarCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Find (Ctrl+F) — Search the active document and list results.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="22" Height="22" />
+            <TextBlock Text="Find" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Command="{Binding OpenReplaceBarCommand}" IsEnabled="{Binding CanReplaceActiveWorkspace}" ToolTip.Tip="Replace (Ctrl+H) — Find and replace text across the document.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconReplace}" Width="22" Height="22" />
+            <TextBlock Text="Replace" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Search" Classes="office-group-caption" />
+    </Grid>
+
+    <!-- PDF Markup & Protect -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsPdfWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-large" Classes.active="{Binding IsHighlightTool}" Command="{Binding SetHighlightToolCommand}" ToolTip.Tip="Highlight (U) — Mark passages with a highlight color.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconHighlight}" Width="22" Height="22" />
+              <TextBlock Text="Highlight" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-large" Classes.active="{Binding IsNoteTool}" Command="{Binding SetNoteToolCommand}" ToolTip.Tip="Sticky Note (N) — Attach a review comment on the page.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconNote}" Width="22" Height="22" />
+              <TextBlock Text="Comment" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-large" Classes.active="{Binding IsRedactTool}" Command="{Binding SetRedactToolCommand}" ToolTip.Tip="Redact (R) — Mark sensitive regions for permanent removal.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconRedact}" Width="22" Height="22" Stroke="{DynamicResource DangerBrush}" />
+              <TextBlock Text="Redact" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-large" Command="{Binding OpenPasswordModalCommand}" ToolTip.Tip="Protect PDF — Apply AES-256 password encryption on save.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconLock}" Width="22" Height="22" />
+              <TextBlock Text="Protect" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-large" Command="{Binding ApplyRedactionsAndSaveCommand}" IsVisible="{Binding HasPendingRedactions}"
+                  ToolTip.Tip="Apply Redactions — Permanently burn pending redactions and save.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconCheck}" Width="22" Height="22" Stroke="{DynamicResource DangerBrush}" />
+              <TextBlock Text="Apply" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Markup &amp; Security" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Document Info -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-btn" Command="{Binding OpenBackstageCommand}" CommandParameter="Info" HorizontalContentAlignment="Left"
+                ToolTip.Tip="Document Info — View metadata, size, path, and security details.">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconInfo}" Width="13" Height="13" />
+            <TextBlock Text="Document Info" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-btn" Command="{Binding RevealInExplorerCommand}" IsEnabled="{Binding HasOpenDocument}" HorizontalContentAlignment="Left"
+                ToolTip.Tip="Open Folder — Show the active document in the file manager.">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Width="13" Height="13" />
+            <TextBlock Text="Open Folder" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Properties" Classes="office-group-caption" />
+    </Grid>
+  </StackPanel>
+</UserControl>

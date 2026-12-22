@@ -34,21 +34,20 @@ public sealed class MainWindowHeadlessTests
             window.Show();
 
             Assert.True(window.IsVisible);
-            Assert.Equal("Obsidian", vm.SelectedTheme.Name);
-            Assert.Equal(ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
+            Assert.Equal("Office Light", vm.SelectedTheme.Name);
+            Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
+            Assert.True(vm.IsLeftPanelOpen);
+            Assert.False(vm.IsRightPanelOpen);
 
-            // Verify default Obsidian 4-layer elevation colors
-            AssertThemeBrushes(window, ThemeManager.Obsidian);
+            // Verify default Office Light tokens
+            AssertThemeBrushes(window, ThemeManager.OfficeLight);
 
-            // Verify all 6 curated VS Code-style presets
+            // Verify all 3 authentic Office presets
             ThemePreset[] presets =
             [
-                ThemeManager.StudioLight,
-                ThemeManager.WarmPaper,
-                ThemeManager.MidnightNord,
-                ThemeManager.TokyoNight,
-                ThemeManager.MonokaiDimmed,
-                ThemeManager.Obsidian
+                ThemeManager.OfficeLight,
+                ThemeManager.OfficeClassicGray,
+                ThemeManager.OfficeDarkGray
             ];
 
             foreach (var preset in presets)
@@ -59,20 +58,20 @@ public sealed class MainWindowHeadlessTests
                 AssertThemeBrushes(window, preset);
             }
 
-            // Persist Warm Paper and verify restoration in a fresh ViewModel instance
-            vm.SelectThemeCommand.Execute(ThemeManager.TokyoNight);
+            // Persist Office Dark Gray and verify restoration in a fresh ViewModel instance
+            vm.SelectThemeCommand.Execute(ThemeManager.OfficeDarkGray);
             Assert.True(File.Exists(settingsPath));
 
             await using var engine2 = new PdfiumRenderEngine();
             var restoredVm = new MainWindowViewModel(engine2, settingsFilePath: settingsPath);
-            Assert.Equal(ThemeManager.TokyoNight.Id, restoredVm.SelectedTheme.Id);
-            AssertThemeBrushes(window, ThemeManager.TokyoNight);
+            Assert.Equal(ThemeManager.OfficeDarkGray.Id, restoredVm.SelectedTheme.Id);
+            AssertThemeBrushes(window, ThemeManager.OfficeDarkGray);
 
             // Toggle sidebars & command palette & zoom
             restoredVm.ToggleLeftPanelCommand.Execute(null);
             Assert.False(restoredVm.IsLeftPanelOpen);
             restoredVm.ToggleRightPanelCommand.Execute(null);
-            Assert.False(restoredVm.IsRightPanelOpen);
+            Assert.True(restoredVm.IsRightPanelOpen);
 
             restoredVm.ToggleCommandPaletteCommand.Execute(null);
             Assert.True(restoredVm.IsCommandPaletteOpen);
@@ -84,8 +83,7 @@ public sealed class MainWindowHeadlessTests
         }
         finally
         {
-            // Restore default Obsidian so static App resources remain clean for subsequent runs
-            ThemeManager.ApplyTheme(ThemeManager.Obsidian);
+            ThemeManager.ApplyTheme(ThemeManager.OfficeLight);
             if (Directory.Exists(tempDir))
             {
                 Directory.Delete(tempDir, recursive: true);
@@ -130,7 +128,6 @@ public sealed class MainWindowHeadlessTests
             var canvas = window.FindControl<PdfCanvasControl>("PdfCanvas");
             Assert.NotNull(canvas);
 
-            // Ensure viewport has laid out bounds and start slightly scrolled onto page 1
             canvas.UpdateLayout();
             double initialZoom = canvas.CurrentZoom;
             Assert.Equal(100.0, initialZoom, 1);
@@ -143,7 +140,6 @@ public sealed class MainWindowHeadlessTests
             double expectedRelX = (preDocX - prePageLeft) / pageWidth100;
             double expectedRelY = (preDocY - 24.0) / (792.0 * (96.0 / 72.0));
 
-            // Fire Ctrl + Mouse Wheel via Avalonia's PointerWheelChangedEvent
             var pointer = new Avalonia.Input.Pointer(0, PointerType.Mouse, isPrimary: true);
             var rootPos = canvas.TranslatePoint(anchor, window) ?? anchor;
             var wheelArgs = new PointerWheelEventArgs(
@@ -164,7 +160,6 @@ public sealed class MainWindowHeadlessTests
             Assert.True(wheelArgs.Handled);
             Assert.True(canvas.CurrentZoom > initialZoom);
 
-            // Verify cursor point stays anchored synchronously in the same frame (no timer lag)
             double scaleFactor = canvas.CurrentZoom / 100.0;
             double pageWidthAfter = Math.Round(612.0 * (96.0 / 72.0) * scaleFactor);
             double pageHeightAfter = Math.Round(792.0 * (96.0 / 72.0) * scaleFactor);
@@ -182,7 +177,7 @@ public sealed class MainWindowHeadlessTests
         }
         finally
         {
-            ThemeManager.ApplyTheme(ThemeManager.Obsidian);
+            ThemeManager.ApplyTheme(ThemeManager.OfficeLight);
             if (Directory.Exists(tempDir))
             {
                 Directory.Delete(tempDir, recursive: true);
@@ -194,17 +189,23 @@ public sealed class MainWindowHeadlessTests
     {
         var variant = preset.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
 
-        Assert.True(window.TryFindResource("CanvasBackgroundBrush", variant, out var canvasRes));
-        Assert.Equal(Color.Parse(preset.DeskHex), Assert.IsType<SolidColorBrush>(canvasRes).Color);
+        Assert.True(window.TryFindResource("AppChromeBackgroundBrush", variant, out var chromeRes));
+        Assert.Equal(Color.Parse(preset.AppChromeHex), Assert.IsType<SolidColorBrush>(chromeRes).Color);
 
-        Assert.True(window.TryFindResource("PanelBackgroundBrush", variant, out var panelRes));
-        Assert.Equal(Color.Parse(preset.SidebarHex), Assert.IsType<SolidColorBrush>(panelRes).Color);
+        Assert.True(window.TryFindResource("RibbonSurfaceBrush", variant, out var ribbonRes));
+        Assert.Equal(Color.Parse(preset.RibbonSurfaceHex), Assert.IsType<SolidColorBrush>(ribbonRes).Color);
 
-        Assert.True(window.TryFindResource("FloatingToolbarBrush", variant, out var floatRes));
-        Assert.Equal(Color.Parse(preset.ToolbarHex), Assert.IsType<SolidColorBrush>(floatRes).Color);
+        Assert.True(window.TryFindResource("DeskCanvasBackgroundBrush", variant, out var deskRes));
+        Assert.Equal(Color.Parse(preset.DeskCanvasHex), Assert.IsType<SolidColorBrush>(deskRes).Color);
 
-        Assert.True(window.TryFindResource("HairlineBorderBrush", variant, out var borderRes));
-        Assert.Equal(Color.Parse(preset.HairlineBorderHex), Assert.IsType<SolidColorBrush>(borderRes).Color);
+        Assert.True(window.TryFindResource("PaperSurfaceBrush", variant, out var paperRes));
+        Assert.Equal(Color.Parse(preset.PaperSurfaceHex), Assert.IsType<SolidColorBrush>(paperRes).Color);
+
+        Assert.True(window.TryFindResource("PanelSurfaceBrush", variant, out var panelRes));
+        Assert.Equal(Color.Parse(preset.PanelSurfaceHex), Assert.IsType<SolidColorBrush>(panelRes).Color);
+
+        Assert.True(window.TryFindResource("StatusBarBackgroundBrush", variant, out var statusRes));
+        Assert.Equal(Color.Parse(preset.StatusBarHex), Assert.IsType<SolidColorBrush>(statusRes).Color);
 
         Assert.True(window.TryFindResource("AccentBrush", variant, out var accentRes));
         Assert.Equal(Color.Parse(preset.AccentHex), Assert.IsType<SolidColorBrush>(accentRes).Color);
@@ -283,6 +284,7 @@ public sealed class MainWindowHeadlessTests
         }
         finally
         {
+            ThemeManager.ApplyTheme(ThemeManager.OfficeLight);
             if (Directory.Exists(tempDir))
             {
                 Directory.Delete(tempDir, recursive: true);

@@ -74,8 +74,8 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Could not save file: {ex.Message}";
-            ShowErrorDialog($"Could not save file:\n{ex.Message}");
+            var formatted = ShowExceptionDialog(ex, "MainWindowViewModel.SaveDocumentAsync", ActiveTab.OriginalFilePath);
+            StatusMessage = formatted.Title;
         }
     }
 
@@ -93,8 +93,8 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Could not save file: {ex.Message}";
-            ShowErrorDialog($"Could not save file:\n{ex.Message}");
+            var formatted = ShowExceptionDialog(ex, "MainWindowViewModel.SaveDocumentAsAsync", targetPath);
+            StatusMessage = formatted.Title;
         }
     }
 
@@ -145,6 +145,7 @@ public sealed partial class MainWindowViewModel
             ? []
             : await _editorService.ReadFormFieldsAsync(targetPath, reopenPassword);
 
+        _loadedPdfTabId = ActivePdfTab.TabId;
         ActivePdfTab.OriginalFilePath = targetPath;
         ActivePdfTab.WorkingFilePath = targetPath;
         ActivePdfTab.Password = reopenPassword;
@@ -165,9 +166,11 @@ public sealed partial class MainWindowViewModel
         HasUnsavedChanges = false;
         OnPropertyChanged(nameof(ContextBarStatusText));
         OnPropertyChanged(nameof(ActiveStatusSnapshot));
+        OnPropertyChanged(nameof(WindowSaveStateBadge));
 
         OutlineNodes.Clear();
         foreach (var node in outline) OutlineNodes.Add(node);
+        RefreshActiveNavigationOutline();
 
         SetCurrentPageFromScroll(Math.Clamp(CurrentPage, 1, Math.Max(1, savedPages.Count)));
         RebuildPagesFromPlan();
@@ -182,25 +185,18 @@ public sealed partial class MainWindowViewModel
     private async Task SaveActiveNonPdfTabAsync(string targetPath)
     {
         if (ActiveTab is null) return;
-        try
-        {
-            StatusMessage = $"Saving {Path.GetFileName(targetPath)}…";
-            await ActiveTab.SaveAsync(targetPath);
+        StatusMessage = $"Saving {Path.GetFileName(targetPath)}…";
+        await ActiveTab.SaveAsync(targetPath);
 
-            DocumentPath = targetPath;
-            DocumentTitle = ActiveTab.Title;
-            HasUnsavedChanges = ActiveTab.IsDirty;
-            OnPropertyChanged(nameof(ContextBarStatusText));
-            OnPropertyChanged(nameof(ActiveStatusSnapshot));
-            NotifyUndoRedoChanged();
-            StatusMessage = $"Saved {ActiveTab.Title}";
-            ShowToast("Saved");
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Save failed: {ex.Message}";
-            ShowErrorDialog($"Could not save file:\n{ex.Message}");
-        }
+        DocumentPath = targetPath;
+        DocumentTitle = ActiveTab.Title;
+        HasUnsavedChanges = ActiveTab.IsDirty;
+        OnPropertyChanged(nameof(ContextBarStatusText));
+        OnPropertyChanged(nameof(ActiveStatusSnapshot));
+        OnPropertyChanged(nameof(WindowSaveStateBadge));
+        NotifyUndoRedoChanged();
+        StatusMessage = $"Saved {ActiveTab.Title}";
+        ShowToast("Saved");
     }
 
     [RelayCommand]
@@ -227,7 +223,7 @@ public sealed partial class MainWindowViewModel
             var result = await ActiveTab.ExportAsync(ExportFormat.Pdf, targetPdfPath);
             if (!result.Succeeded)
             {
-                ShowErrorDialog(result.Message ?? "PDF export failed.");
+                ShowErrorDialog(result.Message ?? "PDF export failed.", "Export Failed");
                 return;
             }
 
@@ -236,7 +232,8 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception ex)
         {
-            ShowErrorDialog($"PDF export failed:\n{ex.Message}");
+            var formatted = ShowExceptionDialog(ex, "MainWindowViewModel.ExportActiveTabToPdfPathAsync", targetPdfPath);
+            StatusMessage = formatted.Title;
         }
     }
 
@@ -254,6 +251,7 @@ public sealed partial class MainWindowViewModel
             BitmapCache.Clear();
             await _renderEngine.OpenAsync(snapshot.WorkingPath, tab.Password);
             tab.WorkingFilePath = snapshot.WorkingPath;
+            _loadedPdfTabId = tab.TabId;
         }
 
         tab.EditPlan.RestoreFrom(snapshot.Plan);

@@ -178,35 +178,4 @@ public partial class SpreadsheetEditorView : UserControl
         }
         SheetGrid.ScrollIntoView(rowItem, col);
     }
-
-    private void OnFindBoxKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        var vm = _vm ?? DataContext as SpreadsheetWorkspaceViewModel;
-        if (vm is null) return;
-
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-        {
-            vm.PreviousSearchMatch();
-        }
-        else
-        {
-            vm.NextSearchMatch();
-        }
-        e.Handled = true;
-    }
-
-    private void OnReplaceClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        var vm = _vm ?? DataContext as SpreadsheetWorkspaceViewModel;
-        if (vm is null) return;
-        vm.ReplaceCurrentMatch(FindBox.Text ?? vm.FindQuery);
-    }
-
-    private void OnReplaceAllClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        var vm = _vm ?? DataContext as SpreadsheetWorkspaceViewModel;
-        if (vm is null) return;
-        vm.ReplaceAllMatches(FindBox.Text ?? vm.FindQuery);
-    }
 }

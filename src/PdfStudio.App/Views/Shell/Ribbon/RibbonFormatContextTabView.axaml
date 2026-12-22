@@ -1,0 +1,214 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonFormatContextTabView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <Grid>
+    <!-- Contextual Tab: Spreadsheet -->
+    <Panel IsVisible="{Binding IsRibbonSpreadsheetTab}">
+      <StackPanel Orientation="Horizontal" Margin="8,4,8,2" DataContext="{Binding ActiveSpreadsheetTab}">
+        <Grid RowDefinitions="*,14">
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-large" Command="{Binding BeginCellEditCommand}" ToolTip.Tip="Edit Cell (F2) — Open the selected cell for inline editing.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconEditText}" Width="20" Height="20" />
+                <TextBlock Text="Edit Cell" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-large" Command="{Binding AddSheetCommand}" ToolTip.Tip="Add Worksheet — Append a new sheet tab to the workbook.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconPlus}" Width="20" Height="20" />
+                <TextBlock Text="Add Sheet" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="Sheet" Classes="office-group-caption" />
+        </Grid>
+
+        <Border Classes="ribbon-divider" />
+
+        <Grid RowDefinitions="*,14">
+          <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="ribbon-btn" Command="{Binding InsertRowAboveCommand}" ToolTip.Tip="Insert Row Above">
+                <TextBlock Text="Row Above" />
+              </Button>
+              <Button Classes="ribbon-btn" Command="{Binding InsertRowBelowCommand}" ToolTip.Tip="Insert Row Below">
+                <TextBlock Text="Row Below" />
+              </Button>
+              <Button Classes="ribbon-btn" Command="{Binding DeleteSelectedRowCommand}" ToolTip.Tip="Delete Selected Row">
+                <TextBlock Text="Delete Row" />
+              </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="ribbon-btn" Command="{Binding InsertColumnRightCommand}" ToolTip.Tip="Insert Column Right">
+                <TextBlock Text="Column Right" />
+              </Button>
+              <Button Classes="ribbon-btn" Command="{Binding DeleteSelectedColumnCommand}" ToolTip.Tip="Delete Selected Column">
+                <TextBlock Text="Delete Column" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="Rows &amp; Columns" Classes="office-group-caption" />
+        </Grid>
+
+        <Border Classes="ribbon-divider" />
+
+        <Grid RowDefinitions="*,14">
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-large" Command="{Binding SortAscendingCommand}" ToolTip.Tip="Sort A to Z — Sort active column ascending.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconSortAsc}" Width="20" Height="20" />
+                <TextBlock Text="Sort A→Z" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-large" Command="{Binding SortDescendingCommand}" ToolTip.Tip="Sort Z to A — Sort active column descending.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconSortDesc}" Width="20" Height="20" />
+                <TextBlock Text="Sort Z→A" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="Data" Classes="office-group-caption" />
+        </Grid>
+      </StackPanel>
+    </Panel>
+
+    <!-- Contextual Tab: Table Design (when a table block is selected in RichDoc) -->
+    <Panel IsVisible="{Binding IsRibbonTableDesignTab}">
+      <StackPanel Orientation="Horizontal" Margin="8,4,8,2" DataContext="{Binding ActiveRichDocTab}">
+        <Grid RowDefinitions="*,14">
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-large" Command="{Binding AddTableRowCommand}" ToolTip.Tip="Add Row — Append a new row to the selected table.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconRowAdd}" Width="22" Height="22" />
+                <TextBlock Text="Add Row" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-large" Command="{Binding AddTableColumnCommand}" ToolTip.Tip="Add Column — Append a new column to the selected table.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconColAdd}" Width="22" Height="22" />
+                <TextBlock Text="Add Column" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-large" Command="{Binding DeleteSelectedBlockCommand}" ToolTip.Tip="Delete Table — Remove the selected table block.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconTrash}" Width="22" Height="22" Stroke="{DynamicResource DangerBrush}" />
+                <TextBlock Text="Delete" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="Rows &amp; Columns" Classes="office-group-caption" />
+        </Grid>
+      </StackPanel>
+    </Panel>
+
+    <!-- Contextual Tab: Image Tools -->
+    <Panel IsVisible="{Binding IsRibbonImageToolsTab}">
+      <StackPanel Orientation="Horizontal" Margin="8,4,8,2" DataContext="{Binding ActiveImageTab}">
+        <Grid RowDefinitions="*,14">
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-large" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left — Rotate image 90° counter-clockwise.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="20" Height="20" />
+                <TextBlock Text="Rotate L" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-large" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right — Rotate image 90° clockwise.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="20" Height="20" />
+                <TextBlock Text="Rotate R" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <Button Classes="ribbon-btn" Command="{Binding FlipHorizontalCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Flip Horizontal — Mirror left to right.">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Path Classes="icon-stroke" Data="{StaticResource IconFlipH}" Width="13" Height="13" />
+                  <TextBlock Text="Flip Horizontal" />
+                </StackPanel>
+              </Button>
+              <Button Classes="ribbon-btn" Command="{Binding FlipVerticalCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Flip Vertical — Mirror top to bottom.">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Path Classes="icon-stroke" Data="{StaticResource IconFlipV}" Width="13" Height="13" />
+                  <TextBlock Text="Flip Vertical" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="Rotate &amp; Flip" Classes="office-group-caption" />
+        </Grid>
+
+        <Border Classes="ribbon-divider" />
+
+        <Grid RowDefinitions="*,14">
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-large" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop — Drag on image to select crop bounds.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="20" Height="20" />
+                <TextBlock Text="Crop" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-large" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize — Adjust pixel width and height.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconResize}" Width="20" Height="20" />
+                <TextBlock Text="Resize" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-large" Command="{Binding FitToScreenCommand}" ToolTip.Tip="Fit Screen — Scale image to fit viewport.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconFitPage}" Width="20" Height="20" />
+                <TextBlock Text="Fit" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="Size" Classes="office-group-caption" />
+        </Grid>
+      </StackPanel>
+    </Panel>
+
+    <!-- Contextual Tab: Markdown / Code -->
+    <Panel IsVisible="{Binding IsRibbonMarkdownCodeTab}">
+      <StackPanel Orientation="Horizontal" Margin="8,4,8,2" DataContext="{Binding ActiveMarkdownTab}">
+        <StackPanel Orientation="Horizontal" IsVisible="{Binding IsMarkdownFile}">
+          <Grid RowDefinitions="*,14">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+              <Button Classes="ribbon-large" Classes.active="{Binding IsEditorMode}" Command="{Binding SetEditorModeCommand}" ToolTip.Tip="Editor View — Source code editor only.">
+                <StackPanel Spacing="3" HorizontalAlignment="Center">
+                  <Path Classes="icon-stroke" Data="{StaticResource IconEditText}" Width="20" Height="20" />
+                  <TextBlock Text="Editor" FontSize="11" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="ribbon-large" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}" ToolTip.Tip="Split Preview — Side-by-side editor and rendered preview.">
+                <StackPanel Spacing="3" HorizontalAlignment="Center">
+                  <Path Classes="icon-stroke" Data="{StaticResource IconSplitPane}" Width="20" Height="20" />
+                  <TextBlock Text="Split" FontSize="11" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="ribbon-large" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}" ToolTip.Tip="Reader View — Clean rendered document view.">
+                <StackPanel Spacing="3" HorizontalAlignment="Center">
+                  <Path Classes="icon-stroke" Data="{StaticResource IconBookOpen}" Width="20" Height="20" />
+                  <TextBlock Text="Reader" FontSize="11" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+            <TextBlock Grid.Row="1" Text="Preview Mode" Classes="office-group-caption" />
+          </Grid>
+          <Border Classes="ribbon-divider" />
+        </StackPanel>
+
+        <Grid RowDefinitions="*,14">
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-large" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" ToolTip.Tip="Word Wrap — Wrap long lines to fit the editor width.">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Classes="icon-stroke" Data="{StaticResource IconWrap}" Width="20" Height="20" />
+                <TextBlock Text="Wrap" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="Editor" Classes="office-group-caption" />
+        </Grid>
+      </StackPanel>
+    </Panel>
+  </Grid>
+</UserControl>

@@ -37,11 +37,11 @@ public partial class MainWindow : Window
             _vm = vm;
             vm.PromptOnDirtyTabClose = true;
             vm.RequestOpenFilePath += PickSupportedFileAsync;
+            vm.RequestOpenFilePaths += PickSupportedFilesAsync;
             vm.RequestOpenMultipleFilePaths += PickMultiplePdfFilesAsync;
             vm.RequestSaveFilePath += PickSaveDocumentFileAsync;
             vm.RequestImportPngBytes += PickPngBytesAsync;
             vm.RequestCopyToClipboard += CopyTextToClipboardAsync;
-            vm.RequestTabCrossfade += TriggerTabCrossfade;
         }
     }
 
@@ -55,11 +55,11 @@ public partial class MainWindow : Window
     {
         if (_vm is null) return;
         _vm.RequestOpenFilePath -= PickSupportedFileAsync;
+        _vm.RequestOpenFilePaths -= PickSupportedFilesAsync;
         _vm.RequestOpenMultipleFilePaths -= PickMultiplePdfFilesAsync;
         _vm.RequestSaveFilePath -= PickSaveDocumentFileAsync;
         _vm.RequestImportPngBytes -= PickPngBytesAsync;
         _vm.RequestCopyToClipboard -= CopyTextToClipboardAsync;
-        _vm.RequestTabCrossfade -= TriggerTabCrossfade;
         _vm = null;
     }
 
@@ -94,13 +94,6 @@ public partial class MainWindow : Window
         {
             await clipboard.SetTextAsync(text);
         }
-    }
-
-    private void TriggerTabCrossfade()
-    {
-        if (!IsVisible) return;
-        PdfCanvas.Opacity = 0.35;
-        Dispatcher.UIThread.Post(() => PdfCanvas.Opacity = 1.0, DispatcherPriority.Render);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -212,15 +205,27 @@ public partial class MainWindow : Window
 
     private async Task<string?> PickSupportedFileAsync()
     {
+        var paths = await PickSupportedFilesAsync();
+        return paths?.FirstOrDefault();
+    }
+
+    private async Task<IReadOnlyList<string>?> PickSupportedFilesAsync()
+    {
         var registry = (DataContext as MainWindowViewModel)?.FormatRegistry ?? DocumentFormatRegistry.Default;
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Open Document",
-            AllowMultiple = false,
+            Title = "Open Document(s)",
+            AllowMultiple = true,
             FileTypeFilter = DocumentFormatRegistration.BuildOpenFilePickerFilters(registry)
         });
 
-        return files.FirstOrDefault()?.TryGetLocalPath();
+        var paths = files
+            .Select(f => f.TryGetLocalPath())
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Cast<string>()
+            .ToList();
+
+        return paths.Count > 0 ? paths : null;
     }
 
     private async Task<IReadOnlyList<string>?> PickMultiplePdfFilesAsync()
@@ -309,11 +314,14 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            CrashLogger.LogException(ex, "MainWindow.OnFileDrop");
             if (vm is not null)
             {
-                vm.StatusMessage = $"Could not open dropped file: {ex.Message}";
-                vm.ShowErrorDialog($"Could not open dropped file:\n{ex.Message}");
+                var formatted = vm.ShowExceptionDialog(ex, "MainWindow.OnFileDrop");
+                vm.StatusMessage = formatted.Title;
+            }
+            else
+            {
+                CrashLogger.LogException(ex, "MainWindow.OnFileDrop");
             }
         }
     }

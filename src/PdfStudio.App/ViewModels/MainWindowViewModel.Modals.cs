@@ -101,11 +101,31 @@ public sealed partial class MainWindowViewModel
         set => Modals.IsErrorModalOpen = value;
     }
 
+    public string ErrorModalTitle
+    {
+        get => Modals.ErrorModalTitle;
+        set => Modals.ErrorModalTitle = value;
+    }
+
     public string ErrorModalMessage
     {
         get => Modals.ErrorModalMessage;
         set => Modals.ErrorModalMessage = value;
     }
+
+    public string ErrorModalDetails
+    {
+        get => Modals.ErrorModalDetails;
+        set => Modals.ErrorModalDetails = value;
+    }
+
+    public bool IsErrorDetailsExpanded
+    {
+        get => Modals.IsErrorDetailsExpanded;
+        set => Modals.IsErrorDetailsExpanded = value;
+    }
+
+    public bool HasErrorModalDetails => Modals.HasErrorModalDetails;
 
     public bool PromptOnDirtyTabClose
     {
@@ -124,14 +144,33 @@ public sealed partial class MainWindowViewModel
         {
             OnPropertyChanged(nameof(PendingCloseTabTitle));
         }
+        else if (e.PropertyName == nameof(ModalDialogServiceViewModel.ErrorModalDetails))
+        {
+            OnPropertyChanged(nameof(HasErrorModalDetails));
+        }
     }
 
     public void ShowToast(string message) => Modals.ShowToast(message);
 
-    public void ShowErrorDialog(string message) => Modals.ShowErrorDialog(message);
+    public void ShowErrorDialog(string message, string? title = null, string? details = null)
+        => Modals.ShowErrorDialog(message, title, details);
+
+    public Services.FormattedError ShowExceptionDialog(Exception ex, string operationContext, string? filePath = null)
+        => Modals.ShowExceptionDialog(ex, operationContext, filePath);
 
     [RelayCommand]
     private void CloseErrorModal() => Modals.CloseErrorModal();
+
+    [RelayCommand]
+    private void ToggleErrorDetails() => IsErrorDetailsExpanded = !IsErrorDetailsExpanded;
+
+    [RelayCommand]
+    private async Task CopyErrorDetailsAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ErrorModalDetails) || RequestCopyToClipboard is null) return;
+        await RequestCopyToClipboard.Invoke(ErrorModalDetails);
+        ShowToast("Copied diagnostic details");
+    }
 
     [RelayCommand]
     private void ToggleThemePicker() => IsThemePickerOpen = !IsThemePickerOpen;
@@ -286,6 +325,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void HandleEscape()
     {
+        if (IsQatMenuOpen)
+        {
+            IsQatMenuOpen = false;
+            return;
+        }
         if (IsAllTabsDropdownOpen)
         {
             IsAllTabsDropdownOpen = false;
@@ -315,6 +359,11 @@ public sealed partial class MainWindowViewModel
         {
             return;
         }
+        if (IsBackstageOpen)
+        {
+            IsBackstageOpen = false;
+            return;
+        }
         if (IsSearchBarOpen)
         {
             CloseSearchBar();
@@ -327,16 +376,18 @@ public sealed partial class MainWindowViewModel
     private void BuildCommandPalette()
     {
         Modals.RegisterCommands([
+            new CommandPaletteItem("file-backstage", "File / Backstage View", "File", "Alt+F", () => OpenBackstage(BackstagePageKind.Home)),
             new CommandPaletteItem("new-tab", "New Tab / Open…", "Tabs", "Ctrl+T", ToggleNewTabMenu),
-            new CommandPaletteItem("open", "Open File…", "File", "Ctrl+O", () => _ = OpenDocumentAsync()),
+            new CommandPaletteItem("open", "Open File(s)…", "File", "Ctrl+O", () => _ = OpenDocumentAsync()),
             new CommandPaletteItem("save", "Save", "File", "Ctrl+S", () => _ = SaveDocumentAsync()),
-            new CommandPaletteItem("save-as", "Save As…", "File", "Ctrl+Shift+S", () => _ = SaveDocumentAsAsync()),
+            new CommandPaletteItem("save-as", "Save As…", "File", "F12", () => _ = SaveDocumentAsAsync()),
             new CommandPaletteItem("export-pdf", "Export to PDF…", "File", "", () => _ = ExportToPdfAsync()),
             new CommandPaletteItem("protect", "Protect with Password", "File", "", OpenPasswordModal),
             new CommandPaletteItem("close-tab", "Close Tab", "Tabs", "Ctrl+W", () => _ = CloseActiveTabAsync()),
             new CommandPaletteItem("reopen-tab", "Reopen Closed Tab", "Tabs", "Ctrl+Shift+T", () => _ = ReopenClosedTabAsync()),
             new CommandPaletteItem("all-tabs", "Search All Open Tabs", "Tabs", "Ctrl+Shift+A", ToggleAllTabsDropdown),
             new CommandPaletteItem("find", "Find…", "Edit", "Ctrl+F", OpenSearchBar),
+            new CommandPaletteItem("replace", "Find & Replace…", "Edit", "Ctrl+H", OpenReplaceBar),
             new CommandPaletteItem("undo", "Undo", "Edit", "Ctrl+Z", () => _ = UndoAsync()),
             new CommandPaletteItem("redo", "Redo", "Edit", "Ctrl+Y", () => _ = RedoAsync()),
             new CommandPaletteItem("tool-select", "Select", "PDF Tools", "V", SetSelectTool),
@@ -355,10 +406,12 @@ public sealed partial class MainWindowViewModel
             new CommandPaletteItem("insert-blank", "Insert Blank Page After", "Pages", "", () => InsertBlankPageAfter(null)),
             new CommandPaletteItem("extract", "Extract…", "Pages", "", () => _ = ExtractSelectedPageAsync(null)),
             new CommandPaletteItem("merge", "Merge…", "Pages", "", () => _ = MergeDocumentsAsync()),
+            new CommandPaletteItem("ui-mode", "Switch Ribbon / Classic Mode", "View", "", ToggleUiMode),
+            new CommandPaletteItem("compact-ribbon", "Toggle Compact Ribbon", "View", "", ToggleCompactRibbon),
             new CommandPaletteItem("theme", "Theme Picker", "View", "Ctrl+Alt+T", ToggleThemePicker),
             new CommandPaletteItem("dark-invert", "Toggle PDF Dark Mode", "View", "", TogglePdfDarkInvert),
-            new CommandPaletteItem("left-panel", "Toggle Pages Sidebar", "View", "[", ToggleLeftPanel),
-            new CommandPaletteItem("right-panel", "Toggle Inspector", "View", "]", ToggleRightPanel),
+            new CommandPaletteItem("left-panel", "Toggle Navigation Pane", "View", "[", ToggleLeftPanel),
+            new CommandPaletteItem("right-panel", "Toggle Inspector Pane", "View", "]", ToggleRightPanel),
             new CommandPaletteItem("zoom-in", "Zoom In", "View", "Ctrl+=", ZoomIn),
             new CommandPaletteItem("zoom-out", "Zoom Out", "View", "Ctrl+-", ZoomOut),
             new CommandPaletteItem("zoom-100", "Actual Size", "View", "Ctrl+0", ResetZoom),

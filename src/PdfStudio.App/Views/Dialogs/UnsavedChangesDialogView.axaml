@@ -5,39 +5,26 @@
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True"
              IsHitTestVisible="{Binding IsUnsavedChangesModalOpen}">
-  <Grid Classes="modal-overlay"
-        Classes.open="{Binding IsUnsavedChangesModalOpen}">
+  <Grid Classes="office-modal-overlay" Classes.open="{Binding IsUnsavedChangesModalOpen}">
     <Border Background="{DynamicResource ModalScrimBrush}" />
-    <Border Classes="modal-card"
-            Width="400"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Background="{DynamicResource FloatingToolbarBrush}"
-            BorderBrush="{DynamicResource FloatingBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="{StaticResource FloatingCornerRadius}"
-            BoxShadow="{DynamicResource ModalDialogShadow}"
-            Padding="20">
+    <Border Width="420" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="office-dialog-card" Padding="20">
       <StackPanel Spacing="14">
         <TextBlock Text="{Binding PendingCloseTabTitle, StringFormat='Save changes to {0}?'}"
-                   Classes="type-section"
+                   Classes="office-dialog-title"
                    TextWrapping="Wrap" />
         <TextBlock Text="Your changes will be lost if you close this tab without saving."
-                   Classes="type-micro"
+                   FontSize="12"
                    Foreground="{DynamicResource TextSecondaryBrush}"
                    TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-          <Button Classes="linear-surface"
-                  Command="{Binding CancelCloseTabCommand}">
-            <TextBlock Text="Cancel" />
+          <Button Classes="office-primary" Command="{Binding ConfirmSaveAndCloseTabCommand}">
+            <TextBlock Text="Save" />
           </Button>
-          <Button Classes="linear-surface"
-                  Command="{Binding ConfirmDiscardAndCloseTabCommand}">
+          <Button Classes="office-secondary" Command="{Binding ConfirmDiscardAndCloseTabCommand}">
             <TextBlock Text="Don't Save" />
           </Button>
-          <Button Classes="linear-accent"
-                  Command="{Binding ConfirmSaveAndCloseTabCommand}">
-            <TextBlock Text="Save" Foreground="{DynamicResource AccentTextBrush}" />
+          <Button Classes="office-secondary" Command="{Binding CancelCloseTabCommand}">
+            <TextBlock Text="Cancel" />
           </Button>
         </StackPanel>
       </StackPanel>

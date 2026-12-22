@@ -1,0 +1,189 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.ClassicMenuBarView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsClassicMode}">
+  <StackPanel>
+    <!-- Native Menu Bar (24px) — no duplicate InputGesture so Window.KeyBindings remains single executor -->
+    <Border Height="24"
+            Background="{DynamicResource AppChromeBackgroundBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto">
+        <Menu Grid.Column="0" Background="Transparent" FontSize="12" Padding="2,0">
+          <MenuItem Header="_File">
+            <MenuItem Header="File / Backstage View…" Command="{Binding OpenBackstageCommand}" CommandParameter="Home" />
+            <Separator />
+            <MenuItem Header="New Word Document" Command="{Binding NewRichDocumentCommand}" />
+            <MenuItem Header="New Spreadsheet" Command="{Binding NewSpreadsheetDocumentCommand}" />
+            <MenuItem Header="New Markdown Document" Command="{Binding NewMarkdownDocumentCommand}" />
+            <MenuItem Header="New Blank PDF" Command="{Binding NewBlankPdfDocumentCommand}" />
+            <Separator />
+            <MenuItem Header="Open File(s)… (Ctrl+O)" Command="{Binding OpenDocumentCommand}" />
+            <MenuItem Header="Save (Ctrl+S)" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <MenuItem Header="Save As… (F12)" Command="{Binding SaveDocumentAsCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <MenuItem Header="Export to PDF…" Command="{Binding ExportToPdfCommand}" IsEnabled="{Binding CanExportPdf}" />
+            <Separator />
+            <MenuItem Header="Close Tab (Ctrl+W)" Command="{Binding CloseActiveTabCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <MenuItem Header="Reopen Closed Tab (Ctrl+Shift+T)" Command="{Binding ReopenClosedTabCommand}" />
+          </MenuItem>
+
+          <MenuItem Header="_Edit">
+            <MenuItem Header="Undo (Ctrl+Z)" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" />
+            <MenuItem Header="Redo (Ctrl+Y)" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" />
+            <Separator />
+            <MenuItem Header="Find… (Ctrl+F)" Command="{Binding OpenSearchBarCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <MenuItem Header="Replace… (Ctrl+H)" Command="{Binding OpenReplaceBarCommand}" IsEnabled="{Binding CanReplaceActiveWorkspace}" />
+          </MenuItem>
+
+          <MenuItem Header="_View">
+            <MenuItem Header="Switch to Tabbed Ribbon Mode" Command="{Binding SetRibbonModeCommand}" />
+            <MenuItem Header="Toggle Compact Ribbon" Command="{Binding ToggleCompactRibbonCommand}" />
+            <Separator />
+            <MenuItem Header="Navigation Pane ([)" Command="{Binding ToggleLeftPanelCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <MenuItem Header="Inspector Pane (])" Command="{Binding ToggleRightPanelCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <Separator />
+            <MenuItem Header="Zoom In (Ctrl+=)" Command="{Binding ZoomInCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" />
+            <MenuItem Header="Zoom Out (Ctrl+-)" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" />
+            <MenuItem Header="Actual Size 100% (Ctrl+0)" Command="{Binding ResetZoomCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" />
+            <MenuItem Header="Fit Width (Alt+1)" Command="{Binding FitToWidthCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Fit Page (Alt+2)" Command="{Binding FitToPageCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Toggle PDF Dark Paper" Command="{Binding TogglePdfDarkInvertCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <Separator />
+            <MenuItem Header="Themes… (Ctrl+Alt+T)" Command="{Binding ToggleThemePickerCommand}" />
+          </MenuItem>
+
+          <MenuItem Header="_Insert">
+            <MenuItem Header="New Document" Command="{Binding NewRichDocumentCommand}" />
+            <MenuItem Header="New Workbook" Command="{Binding NewSpreadsheetDocumentCommand}" />
+            <MenuItem Header="New Markdown" Command="{Binding NewMarkdownDocumentCommand}" />
+            <MenuItem Header="New Blank PDF" Command="{Binding NewBlankPdfDocumentCommand}" />
+            <Separator IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Insert Blank PDF Page After" Command="{Binding InsertBlankPageAfterCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Insert PDF Pages After…" Command="{Binding InsertPdfAfterCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Signature Stamp…" Command="{Binding OpenSignatureModalCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+          </MenuItem>
+
+          <MenuItem Header="F_ormat">
+            <MenuItem Header="Word Wrap" IsVisible="{Binding IsMarkdownWorkspaceActive}"
+                      Command="{Binding ActiveMarkdownTab.ToggleWordWrapCommand}" />
+            <MenuItem Header="Document Options…" Command="{Binding OpenBackstageCommand}" CommandParameter="Options" />
+          </MenuItem>
+
+          <MenuItem Header="_Tools">
+            <MenuItem Header="Command Palette… (Ctrl+K)" Command="{Binding ToggleCommandPaletteCommand}" />
+            <MenuItem Header="Open Containing Folder" Command="{Binding RevealInExplorerCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <Separator IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Rotate Page Left (Ctrl+Shift+L)" Command="{Binding RotateSelectedLeftCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Rotate Page Right (Ctrl+Shift+R)" Command="{Binding RotateSelectedRightCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Extract Page…" Command="{Binding ExtractSelectedPageCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Merge PDFs…" Command="{Binding MergeDocumentsCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+            <MenuItem Header="Protect with Password…" Command="{Binding OpenPasswordModalCommand}" IsVisible="{Binding IsPdfWorkspaceActive}" />
+          </MenuItem>
+
+          <MenuItem Header="_Window">
+            <MenuItem Header="Next Tab (Ctrl+Tab)" Command="{Binding NextTabCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <MenuItem Header="Previous Tab (Ctrl+Shift+Tab)" Command="{Binding PreviousTabCommand}" IsEnabled="{Binding HasOpenDocument}" />
+            <MenuItem Header="Search All Open Tabs… (Ctrl+Shift+A)" Command="{Binding ToggleAllTabsDropdownCommand}" IsEnabled="{Binding HasOpenDocument}" />
+          </MenuItem>
+
+          <MenuItem Header="_Help">
+            <MenuItem Header="Document Info &amp; Metadata" Command="{Binding OpenBackstageCommand}" CommandParameter="Info" />
+            <MenuItem Header="Options &amp; Preferences" Command="{Binding OpenBackstageCommand}" CommandParameter="Options" />
+          </MenuItem>
+        </Menu>
+
+        <Button Grid.Column="1"
+                Classes="ribbon-btn"
+                Height="20"
+                Margin="0,0,6,0"
+                Padding="6,0"
+                FontSize="11"
+                Command="{Binding SetRibbonModeCommand}"
+                ToolTip.Tip="Switch back to Tabbed Ribbon Mode">
+          <TextBlock Text="Switch to Ribbon" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Single-row Standard + Formatting Toolbar (32px) sharing the exact same commands -->
+    <Border Height="32"
+            Background="{DynamicResource RibbonSurfaceBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="8,0">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-btn" Command="{Binding OpenDocumentCommand}" ToolTip.Tip="Open (Ctrl+O)"><Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Width="14" Height="14" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Save (Ctrl+S)"><Path Classes="icon-stroke" Data="{StaticResource IconSave}" Width="14" Height="14" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding SaveDocumentAsCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Save As (F12)"><Path Classes="icon-stroke" Data="{StaticResource IconSaveAs}" Width="14" Height="14" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding ExportToPdfCommand}" IsEnabled="{Binding CanExportPdf}" ToolTip.Tip="Export PDF"><Path Classes="icon-stroke" Data="{StaticResource IconExportPdf}" Width="14" Height="14" /></Button>
+
+          <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+
+          <Button Classes="ribbon-btn" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="Undo (Ctrl+Z)"><Path Classes="icon-stroke" Data="{StaticResource IconUndo}" Width="14" Height="14" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="Redo (Ctrl+Y)"><Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="14" Height="14" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding OpenSearchBarCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Find (Ctrl+F)"><Path Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="14" Height="14" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding OpenReplaceBarCommand}" IsEnabled="{Binding CanReplaceActiveWorkspace}" ToolTip.Tip="Replace (Ctrl+H)"><Path Classes="icon-stroke" Data="{StaticResource IconReplace}" Width="14" Height="14" /></Button>
+
+          <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+
+          <!-- Workspace-aware formatting buttons sharing the exact same commands -->
+          <Panel IsVisible="{Binding IsRichDocWorkspaceActive}">
+            <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveRichDocTab}">
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsHeadingActive}" Command="{Binding CycleHeadingCommand}" MinWidth="46"><TextBlock Text="{Binding HeadingLabel}" FontWeight="SemiBold" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" Width="24"><TextBlock Text="B" FontWeight="Bold" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" Width="24"><TextBlock Text="I" FontStyle="Italic" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" Width="24"><TextBlock Text="U" TextDecorations="Underline" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}" ToolTip.Tip="Bullets"><Path Classes="icon-stroke" Data="{StaticResource IconBulletList}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}" ToolTip.Tip="Numbering"><Path Classes="icon-stroke" Data="{StaticResource IconNumberList}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding InsertTableCommand}" ToolTip.Tip="Insert Table"><Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="13" Height="13" /></Button>
+            </StackPanel>
+          </Panel>
+
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsPdfWorkspaceActive}">
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsSelectTool}" Command="{Binding SetSelectToolCommand}" ToolTip.Tip="Select (V)"><Path Classes="icon-stroke" Data="{StaticResource IconPointer}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsHandTool}" Command="{Binding SetHandToolCommand}" ToolTip.Tip="Hand (H)"><Path Classes="icon-stroke" Data="{StaticResource IconHand}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsEditTextTool}" Command="{Binding SetEditTextToolCommand}" ToolTip.Tip="Edit PDF Text (E)"><Path Classes="icon-stroke" Data="{StaticResource IconEditText}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsHighlightTool}" Command="{Binding SetHighlightToolCommand}" ToolTip.Tip="Highlight (U)"><Path Classes="icon-stroke" Data="{StaticResource IconHighlight}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsDrawTool}" Command="{Binding SetDrawToolCommand}" ToolTip.Tip="Draw (P)"><Path Classes="icon-stroke" Data="{StaticResource IconPen}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsRedactTool}" Command="{Binding SetRedactToolCommand}" ToolTip.Tip="Redact (R)"><Path Classes="icon-stroke" Data="{StaticResource IconRedact}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding OpenSignatureModalCommand}" ToolTip.Tip="Sign"><Path Classes="icon-stroke" Data="{StaticResource IconSignature}" Width="13" Height="13" /></Button>
+          </StackPanel>
+
+          <Panel IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
+            <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveSpreadsheetTab}">
+              <Button Classes="ribbon-btn" Command="{Binding BeginCellEditCommand}"><TextBlock Text="Edit (F2)" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding InsertRowBelowCommand}"><TextBlock Text="+ Row" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding InsertColumnRightCommand}"><TextBlock Text="+ Col" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding SortAscendingCommand}" ToolTip.Tip="Sort A→Z"><Path Classes="icon-stroke" Data="{StaticResource IconSortAsc}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding SortDescendingCommand}" ToolTip.Tip="Sort Z→A"><Path Classes="icon-stroke" Data="{StaticResource IconSortDesc}" Width="13" Height="13" /></Button>
+            </StackPanel>
+          </Panel>
+
+          <Panel IsVisible="{Binding IsMarkdownWorkspaceActive}">
+            <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveMarkdownTab}">
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsEditorMode}" Command="{Binding SetEditorModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Editor" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Split" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Reader" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" ToolTip.Tip="Word Wrap"><Path Classes="icon-stroke" Data="{StaticResource IconWrap}" Width="13" Height="13" /></Button>
+            </StackPanel>
+          </Panel>
+
+          <Panel IsVisible="{Binding IsImageWorkspaceActive}">
+            <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveImageTab}">
+              <Button Classes="ribbon-btn" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left"><Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right"><Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding FlipHorizontalCommand}" ToolTip.Tip="Flip Horizontal"><Path Classes="icon-stroke" Data="{StaticResource IconFlipH}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding FlipVerticalCommand}" ToolTip.Tip="Flip Vertical"><Path Classes="icon-stroke" Data="{StaticResource IconFlipV}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop"><Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize"><Path Classes="icon-stroke" Data="{StaticResource IconResize}" Width="13" Height="13" /></Button>
+            </StackPanel>
+          </Panel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </StackPanel>
+</UserControl>

@@ -5,37 +5,18 @@
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True"
              IsHitTestVisible="{Binding IsSignatureModalOpen}">
-  <Grid Classes="modal-overlay"
-        Classes.open="{Binding IsSignatureModalOpen}">
-    <Border Background="{DynamicResource ModalScrimBrush}"
-            PointerPressed="SignatureBackdrop_OnPointerPressed" />
-
-    <Border Classes="modal-card"
-            Width="480"
-            VerticalAlignment="Center"
-            HorizontalAlignment="Center"
-            Background="{DynamicResource FloatingToolbarBrush}"
-            BorderBrush="{DynamicResource FloatingBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="{StaticResource FloatingCornerRadius}"
-            BoxShadow="{DynamicResource ModalDialogShadow}"
-            Padding="20">
+  <Grid Classes="office-modal-overlay" Classes.open="{Binding IsSignatureModalOpen}">
+    <Border Background="{DynamicResource ModalScrimBrush}" PointerPressed="SignatureBackdrop_OnPointerPressed" />
+    <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Classes="office-dialog-card" Padding="20">
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="Signature" Classes="type-section" VerticalAlignment="Center" />
-          <Button Grid.Column="1"
-                  Classes="linear-ghost icon-btn"
-                  Command="{Binding CloseSignatureModalCommand}">
-            <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="12" Height="12" />
+          <TextBlock Text="Signature" Classes="office-dialog-title" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="qat-btn" Command="{Binding CloseSignatureModalCommand}">
+            <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="11" Height="11" />
           </Button>
         </Grid>
 
-        <Border Background="#FFFFFF"
-                BorderBrush="{DynamicResource HairlineBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="{StaticResource ControlCornerRadius}"
-                Height="180"
-                ClipToBounds="True">
+        <Border Background="#FFFFFF" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="3" Height="180" ClipToBounds="True">
           <Canvas x:Name="SignaturePadCanvas"
                   Background="#FFFFFF"
                   Cursor="Cross"
@@ -45,20 +26,13 @@
         </Border>
 
         <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-          <Button Grid.Column="0"
-                  Classes="linear-surface"
-                  Command="{Binding ClearSignaturePadCommand}"
-                  Margin="0,0,8,0">
+          <Button Grid.Column="0" Classes="office-secondary" Command="{Binding ClearSignaturePadCommand}" Margin="0,0,8,0">
             <TextBlock Text="Clear" />
           </Button>
-          <Button Grid.Column="1"
-                  Classes="linear-surface"
-                  Command="{Binding ImportSignaturePngCommand}">
-            <TextBlock Text="Import PNG" />
+          <Button Grid.Column="1" Classes="office-secondary" Command="{Binding ImportSignaturePngCommand}">
+            <TextBlock Text="Import PNG…" />
           </Button>
-          <Button Grid.Column="3"
-                  Classes="linear-accent"
-                  Click="PlaceDrawnSignature_OnClick">
+          <Button Grid.Column="3" Classes="office-primary" Click="PlaceDrawnSignature_OnClick">
             <TextBlock Text="Place Signature" />
           </Button>
         </Grid>

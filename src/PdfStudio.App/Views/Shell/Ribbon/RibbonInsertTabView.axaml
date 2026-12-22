@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonInsertTabView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Orientation="Horizontal" Margin="8,4,8,2">
+    <!-- New Document Group -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-large" Command="{Binding NewRichDocumentCommand}" ToolTip.Tip="New Word Document — Create a blank .docx document tab.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconWordDoc}" Width="22" Height="22" Stroke="#185ABD" />
+            <TextBlock Text="Document" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Command="{Binding NewSpreadsheetDocumentCommand}" ToolTip.Tip="New Spreadsheet — Create a blank .xlsx workbook tab.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconSpreadsheetDoc}" Width="22" Height="22" Stroke="#107C41" />
+            <TextBlock Text="Workbook" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Command="{Binding NewMarkdownDocumentCommand}" ToolTip.Tip="New Markdown — Create a blank .md document tab.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="22" Height="22" Stroke="#5B5FC7" />
+            <TextBlock Text="Markdown" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Command="{Binding NewBlankPdfDocumentCommand}" ToolTip.Tip="New Blank PDF — Create a single-page Letter PDF tab.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconPdfDoc}" Width="22" Height="22" Stroke="#B72B2B" />
+            <TextBlock Text="Blank PDF" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="New File" Classes="office-group-caption" />
+    </Grid>
+
+    <!-- RichDoc Insert Group -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsRichDocWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveRichDocTab}">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-large" Command="{Binding AddParagraphAfterCommand}" ToolTip.Tip="Add Paragraph — Insert a new paragraph block below the selection.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFilePlus}" Width="22" Height="22" />
+              <TextBlock Text="Paragraph" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-large" Command="{Binding InsertTableCommand}" ToolTip.Tip="Insert Table — Insert a 3-column table below the selection.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="22" Height="22" />
+              <TextBlock Text="Table" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Blocks" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <!-- PDF Insert Group -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsPdfWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-large" Command="{Binding InsertBlankPageAfterCommand}" ToolTip.Tip="Blank Page — Insert a blank page after the current PDF page.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFilePlus}" Width="22" Height="22" />
+              <TextBlock Text="Blank Page" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-large" Command="{Binding InsertPdfAfterCommand}" ToolTip.Tip="Insert PDF — Insert pages from another PDF after the current page.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconMerge}" Width="22" Height="22" />
+              <TextBlock Text="PDF Pages" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-large" Command="{Binding OpenSignatureModalCommand}" ToolTip.Tip="Signature — Draw or import a signature stamp onto the page.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconSignature}" Width="22" Height="22" />
+              <TextBlock Text="Signature" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-btn" Command="{Binding SetTextToolCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Text Box (T) — Add a floating text annotation.">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Path Classes="icon-stroke" Data="{StaticResource IconType}" Width="13" Height="13" />
+                <TextBlock Text="Text Box" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding SetNoteToolCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Sticky Note (N) — Place a comment note on the page.">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Path Classes="icon-stroke" Data="{StaticResource IconNote}" Width="13" Height="13" />
+                <TextBlock Text="Sticky Note" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Pages &amp; Markup" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Spreadsheet Insert Group -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14" DataContext="{Binding ActiveSpreadsheetTab}">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-large" Command="{Binding AddSheetCommand}" ToolTip.Tip="New Worksheet — Append a new sheet tab to the workbook.">
+            <StackPanel Spacing="3" HorizontalAlignment="Center">
+              <Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="22" Height="22" />
+              <TextBlock Text="Sheet" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <Button Classes="ribbon-btn" Command="{Binding InsertRowAboveCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Insert Row Above — Add a blank row above the selected row.">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Path Classes="icon-stroke" Data="{StaticResource IconRowAdd}" Width="13" Height="13" />
+                <TextBlock Text="Row Above" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ribbon-btn" Command="{Binding InsertColumnRightCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Insert Column Right — Add a blank column after the selected column.">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Path Classes="icon-stroke" Data="{StaticResource IconColAdd}" Width="13" Height="13" />
+                <TextBlock Text="Column Right" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Workbook" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Backstage.BackstageOpenPageView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Spacing="22">
+    <TextBlock Text="Open" Classes="office-dialog-title" FontSize="22" />
+
+    <StackPanel Spacing="10">
+      <Button Classes="office-primary" Command="{Binding OpenDocumentCommand}" Padding="18,8" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Stroke="{DynamicResource AccentTextBrush}" Width="15" Height="15" />
+          <TextBlock Text="Browse This Computer…" />
+        </StackPanel>
+      </Button>
+      <TextBlock Text="Select one or more PDF, Word, Excel, CSV, TSV, Markdown, text, JSON, XML, or image files."
+                 Classes="office-status" />
+    </StackPanel>
+
+    <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" />
+
+    <StackPanel Spacing="8">
+      <TextBlock Text="Recent Folders" Classes="office-section-title" />
+      <TextBlock Text="No recent folders yet." Classes="office-status" IsVisible="{Binding !HasRecentFolders}" />
+      <ItemsControl ItemsSource="{Binding RecentFolders}" IsVisible="{Binding HasRecentFolders}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Button Classes="office-ghost"
+                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).OpenRecentFolderCommand}"
+                    CommandParameter="{Binding}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Padding="8,6">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Width="14" Height="14" />
+                <TextBlock Text="{Binding}" FontSize="12" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

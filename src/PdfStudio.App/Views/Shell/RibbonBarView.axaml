@@ -1,0 +1,148 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:ribbon="using:PdfStudio.App.Views.Shell.Ribbon"
+             x:Class="PdfStudio.App.Views.Shell.RibbonBarView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsRibbonMode}">
+  <StackPanel>
+    <!-- Row 1: 28px Ribbon Tab Strip -->
+    <Border Height="28"
+            Background="{DynamicResource AppChromeBackgroundBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Grid.Column="0"
+                Classes="ribbon-file"
+                Command="{Binding OpenBackstageCommand}"
+                CommandParameter="Home">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="File (Alt+F)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Open Backstage view for new files, recent documents, export, and options." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <TextBlock Text="File" />
+        </Button>
+
+        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+          <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Bottom">
+            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonHomeTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Home">
+              <TextBlock Text="Home" />
+            </Button>
+            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonInsertTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Insert">
+              <TextBlock Text="Insert" />
+            </Button>
+            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonLayoutTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Layout">
+              <TextBlock Text="Layout" />
+            </Button>
+            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonReviewTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Review">
+              <TextBlock Text="Review" />
+            </Button>
+            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonViewTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="View">
+              <TextBlock Text="View" />
+            </Button>
+
+            <!-- Contextual Format Tabs -->
+            <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="6,0" VerticalAlignment="Center"
+                    IsVisible="{Binding HasOpenDocument}" />
+
+            <Button Classes="ribbon-tab contextual"
+                    Classes.active="{Binding IsRibbonPdfToolsTab}"
+                    IsVisible="{Binding ShowPdfToolsTab}"
+                    Command="{Binding SelectRibbonTabCommand}"
+                    CommandParameter="PdfTools">
+              <TextBlock Text="PDF Tools" />
+            </Button>
+            <Button Classes="ribbon-tab contextual"
+                    Classes.active="{Binding IsRibbonSpreadsheetTab}"
+                    IsVisible="{Binding ShowSpreadsheetTab}"
+                    Command="{Binding SelectRibbonTabCommand}"
+                    CommandParameter="Spreadsheet">
+              <TextBlock Text="Spreadsheet" />
+            </Button>
+            <Button Classes="ribbon-tab contextual"
+                    Classes.active="{Binding IsRibbonTableDesignTab}"
+                    IsVisible="{Binding ShowTableDesignTab}"
+                    Command="{Binding SelectRibbonTabCommand}"
+                    CommandParameter="TableDesign">
+              <TextBlock Text="Table Design" />
+            </Button>
+            <Button Classes="ribbon-tab contextual"
+                    Classes.active="{Binding IsRibbonImageToolsTab}"
+                    IsVisible="{Binding ShowImageToolsTab}"
+                    Command="{Binding SelectRibbonTabCommand}"
+                    CommandParameter="ImageTools">
+              <TextBlock Text="Image Tools" />
+            </Button>
+            <Button Classes="ribbon-tab contextual"
+                    Classes.active="{Binding IsRibbonMarkdownCodeTab}"
+                    IsVisible="{Binding ShowMarkdownCodeTab}"
+                    Command="{Binding SelectRibbonTabCommand}"
+                    CommandParameter="MarkdownCode">
+              <TextBlock Text="Markdown / Code" />
+            </Button>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- Right-edge Command Bar Mode & Compact Ribbon toggles -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="0,0,6,0" VerticalAlignment="Center">
+          <Button Classes="qat-btn"
+                  Command="{Binding ToggleCompactRibbonCommand}"
+                  IsVisible="{Binding !IsCompactRibbon}"
+                  ToolTip.Tip="Collapse to Compact Ribbon">
+            <Path Classes="icon-stroke" Data="{StaticResource IconChevronUp}" Width="12" Height="12" />
+          </Button>
+          <Button Classes="qat-btn"
+                  Command="{Binding ToggleCompactRibbonCommand}"
+                  IsVisible="{Binding IsCompactRibbon}"
+                  ToolTip.Tip="Expand Ribbon">
+            <Path Classes="icon-stroke" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+          </Button>
+          <Button Classes="ribbon-btn"
+                  Height="22"
+                  Padding="6,0"
+                  FontSize="11">
+            <ToolTip.Tip>
+              <StackPanel Spacing="2" MaxWidth="220">
+                <TextBlock Text="User Interface Mode" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="Switch between Tabbed Ribbon and Classic Menus with Toolbars." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+            </ToolTip.Tip>
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem Header="Tabbed Ribbon (Default)" Command="{Binding SetRibbonModeCommand}" />
+                <MenuItem Header="Compact Single-Line Ribbon" Command="{Binding ToggleCompactRibbonCommand}" />
+                <MenuItem Header="Classic Menu &amp; Toolbar" Command="{Binding SetClassicModeCommand}" />
+              </MenuFlyout>
+            </Button.Flyout>
+            <Path Classes="icon-stroke" Data="{StaticResource IconMenu}" Width="12" Height="12" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Row 2A: Expanded 88px Grouped Ribbon Band -->
+    <Border Height="88"
+            Background="{DynamicResource RibbonSurfaceBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            IsVisible="{Binding ShowExpandedRibbonBand}">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <Grid>
+          <ribbon:RibbonHomeTabView IsVisible="{Binding IsRibbonHomeTab}" />
+          <ribbon:RibbonInsertTabView IsVisible="{Binding IsRibbonInsertTab}" />
+          <ribbon:RibbonLayoutTabView IsVisible="{Binding IsRibbonLayoutTab}" />
+          <ribbon:RibbonReviewTabView IsVisible="{Binding IsRibbonReviewTab}" />
+          <ribbon:RibbonViewTabView IsVisible="{Binding IsRibbonViewTab}" />
+          <ribbon:RibbonPdfToolsTabView IsVisible="{Binding IsRibbonPdfToolsTab}" />
+          <ribbon:RibbonFormatContextTabView />
+        </Grid>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Row 2B: Compact Single-Line Ribbon Band (38px) -->
+    <ribbon:RibbonCompactBandView IsVisible="{Binding ShowCompactRibbonBand}" />
+  </StackPanel>
+</UserControl>

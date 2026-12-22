@@ -191,14 +191,15 @@ public sealed class Phase0ArchitectureTests
 
             // Shell views
             Assert.Contains(descendants, d => d is TitleBarView);
+            Assert.Contains(descendants, d => d is RibbonBarView);
+            Assert.Contains(descendants, d => d is ClassicMenuBarView);
             Assert.Contains(descendants, d => d is DocumentTabStripView);
-            Assert.Contains(descendants, d => d is ContextStripView);
             Assert.Contains(descendants, d => d is NavigationPaneView);
             Assert.Contains(descendants, d => d is StartWorkspaceView);
             Assert.Contains(descendants, d => d is PdfCanvasOverlayView);
-            Assert.Contains(descendants, d => d is PdfToolPropertiesBarView);
             Assert.Contains(descendants, d => d is StatusBarView);
             Assert.Contains(descendants, d => d is InspectorPaneView);
+            Assert.Contains(descendants, d => d is BackstageView);
 
             // Dialog views
             Assert.Contains(descendants, d => d is FindReplaceBarView);

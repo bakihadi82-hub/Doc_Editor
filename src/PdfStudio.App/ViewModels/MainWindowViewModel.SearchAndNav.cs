@@ -120,9 +120,21 @@ public sealed partial class MainWindowViewModel
     }
 
     [RelayCommand]
+    private void OpenReplaceBar()
+    {
+        IsSearchBarOpen = true;
+        IsReplaceBarVisible = CanReplaceActiveWorkspace;
+        RequestFocusSearchBox?.Invoke();
+    }
+
+    [RelayCommand]
+    private void ToggleReplaceRow() => IsReplaceBarVisible = !IsReplaceBarVisible && CanReplaceActiveWorkspace;
+
+    [RelayCommand]
     private void CloseSearchBar()
     {
         IsSearchBarOpen = false;
+        IsReplaceBarVisible = false;
         ClearSearchState();
     }
 
@@ -156,12 +168,56 @@ public sealed partial class MainWindowViewModel
         FocusActiveSearchMatch();
     }
 
+    [RelayCommand]
+    private void SelectSearchResult(SearchResultItem? item)
+    {
+        if (item is null) return;
+        if (ActivePdfTab is not null && item.MatchIndex >= 0 && item.MatchIndex < _searchMatches.Count)
+        {
+            ActiveSearchMatchIndex = item.MatchIndex;
+            FocusActiveSearchMatch();
+        }
+        else if (ActiveTab is not null && ActiveTab is not PdfWorkspaceViewModel)
+        {
+            int target = item.MatchIndex;
+            int guard = 0;
+            while (ActiveTab.CurrentSearchSummary.ActiveMatchIndex != target && guard++ < TotalSearchMatches + 1)
+            {
+                ActiveTab.NextSearchMatch();
+            }
+            ApplyWorkspaceSearchSummary(ActiveTab.CurrentSearchSummary);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReplaceCurrentMatchAsync()
+    {
+        if (ActiveTab is null || !CanReplaceActiveWorkspace || string.IsNullOrEmpty(SearchQuery)) return;
+        int replaced = await ActiveTab.ReplaceAsync(new SearchQuery(SearchQuery), ReplaceQuery, replaceAll: false);
+        ApplyWorkspaceSearchSummary(ActiveTab.CurrentSearchSummary);
+        RebuildNonPdfSearchResults();
+        HasUnsavedChanges = ActiveTab.IsDirty;
+        if (replaced > 0) ShowToast($"Replaced {replaced} match");
+    }
+
+    [RelayCommand]
+    private async Task ReplaceAllMatchesAsync()
+    {
+        if (ActiveTab is null || !CanReplaceActiveWorkspace || string.IsNullOrEmpty(SearchQuery)) return;
+        int replaced = await ActiveTab.ReplaceAsync(new SearchQuery(SearchQuery), ReplaceQuery, replaceAll: true);
+        ApplyWorkspaceSearchSummary(ActiveTab.CurrentSearchSummary);
+        RebuildNonPdfSearchResults();
+        HasUnsavedChanges = ActiveTab.IsDirty;
+        ShowToast(replaced == 1 ? "Replaced 1 match" : $"Replaced {replaced} matches");
+    }
+
     public async Task RunSearchAsync(string query)
     {
         if (ActiveTab is not null && ActiveTab is not PdfWorkspaceViewModel)
         {
             var summary = await ActiveTab.FindAsync(new SearchQuery(query));
             ApplyWorkspaceSearchSummary(summary);
+            RebuildNonPdfSearchResults();
             return;
         }
 
@@ -170,6 +226,8 @@ public sealed partial class MainWindowViewModel
         _searchCts = null;
 
         _searchMatches.Clear();
+        SearchResultItems.Clear();
+        OnPropertyChanged(nameof(HasSearchResultItems));
         ActiveSearchMatchIndex = -1;
         TotalSearchMatches = 0;
 
@@ -201,6 +259,15 @@ public sealed partial class MainWindowViewModel
             if (ct.IsCancellationRequested) return;
 
             _searchMatches.AddRange(found);
+            for (int i = 0; i < found.Count; i++)
+            {
+                SearchResultItems.Add(new SearchResultItem(
+                    query,
+                    $"Page {found[i].PageIndex + 1}",
+                    i,
+                    found[i].PageIndex));
+            }
+            OnPropertyChanged(nameof(HasSearchResultItems));
             TotalSearchMatches = _searchMatches.Count;
             ActiveSearchMatchIndex = _searchMatches.Count > 0 ? 0 : -1;
 
@@ -213,8 +280,51 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Search failed: {ex.Message}";
+            Services.CrashLogger.LogException(ex, "MainWindowViewModel.RunSearchAsync");
+            StatusMessage = "Search failed";
         }
+    }
+
+    private void RebuildNonPdfSearchResults()
+    {
+        SearchResultItems.Clear();
+        if (ActiveTab is RichDocWorkspaceViewModel doc)
+        {
+            for (int i = 0; i < doc.SearchMatches.Count; i++)
+            {
+                var b = doc.SearchMatches[i];
+                string snippet = b.Kind == Core.Formats.RichDocBlockKind.Table ? "(Table match)" : b.Text;
+                SearchResultItems.Add(new SearchResultItem(snippet.Length > 60 ? snippet[..60] + "…" : snippet, $"Block {doc.Blocks.IndexOf(b) + 1}", i));
+            }
+        }
+        else if (ActiveTab is SpreadsheetWorkspaceViewModel sheet)
+        {
+            for (int i = 0; i < sheet.SearchMatches.Count; i++)
+            {
+                var m = sheet.SearchMatches[i];
+                string sheetName = m.SheetIndex < sheet.Sheets.Count ? sheet.Sheets[m.SheetIndex].Name : "Sheet";
+                string coord = Core.Formats.SpreadsheetService.GetCellReference(m.RowIndex, m.ColumnIndex);
+                string val = m.SheetIndex < sheet.Sheets.Count && m.RowIndex < sheet.Sheets[m.SheetIndex].Rows.Count
+                    ? sheet.Sheets[m.SheetIndex].Rows[m.RowIndex][m.ColumnIndex]
+                    : string.Empty;
+                SearchResultItems.Add(new SearchResultItem(val, $"{sheetName}!{coord}", i));
+            }
+        }
+        else if (ActiveTab is MarkdownTextWorkspaceViewModel md)
+        {
+            for (int i = 0; i < md.SearchMatches.Count; i++)
+            {
+                var (offset, length) = md.SearchMatches[i];
+                int line = 1;
+                for (int c = 0; c < Math.Min(offset, md.TextContent.Length); c++)
+                {
+                    if (md.TextContent[c] == '\n') line++;
+                }
+                string hit = offset + length <= md.TextContent.Length ? md.TextContent.Substring(offset, length) : SearchQuery;
+                SearchResultItems.Add(new SearchResultItem(hit, $"Line {line}", i));
+            }
+        }
+        OnPropertyChanged(nameof(HasSearchResultItems));
     }
 
     private void FocusActiveSearchMatch()
@@ -234,6 +344,8 @@ public sealed partial class MainWindowViewModel
         _searchCts?.Dispose();
         _searchCts = null;
         _searchMatches.Clear();
+        SearchResultItems.Clear();
+        OnPropertyChanged(nameof(HasSearchResultItems));
         ActiveSearchMatchIndex = -1;
         TotalSearchMatches = 0;
         if (ActiveTab is not null && ActiveTab is not PdfWorkspaceViewModel)

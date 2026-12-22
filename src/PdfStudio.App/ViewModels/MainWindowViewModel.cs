@@ -17,7 +17,7 @@ namespace PdfStudio.App.ViewModels;
 
 public sealed record CommandPaletteItem(string Id, string Title, string Category, string Shortcut, Action Execute);
 
-public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceController
+public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceController, IAsyncDisposable
 {
     private readonly IPdfRenderEngine _renderEngine;
     private readonly IPdfEditorService _editorService;
@@ -26,9 +26,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     private readonly List<PdfTextMatch> _searchMatches = [];
     private readonly List<string> _tempWorkingFiles = [];
     private CancellationTokenSource? _searchCts;
+    private Guid? _loadedPdfTabId;
+    private bool _suppressPageScrollEvent;
+    private bool _suppressZoomSync;
+    private bool _suppressThemeSync;
+    private bool _suppressSettingsPersist;
+    private ThemePreset _lastDarkTheme = ThemeManager.OfficeDarkGray;
+    private ThemePreset _lastLightTheme = ThemeManager.OfficeLight;
 
     public const int DefaultVisibleThumbnailCount = ThumbnailManagerViewModel.DefaultVisibleThumbnailCount;
     public const int ThumbnailOverscanCount = ThumbnailManagerViewModel.ThumbnailOverscanCount;
+    private static readonly int[] ZoomStops = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 
     public ThumbnailManagerViewModel Thumbnails { get; }
 
@@ -39,18 +47,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     }
 
     public int CachedThumbnailCount => Thumbnails.CachedThumbnailCount;
-    private bool _suppressPageScrollEvent;
-    private bool _suppressZoomSync;
-    private bool _suppressThemeSync;
-    private ThemePreset _lastDarkTheme = ThemeManager.Obsidian;
-    private ThemePreset _lastLightTheme = ThemeManager.StudioLight;
 
-    private static readonly int[] ZoomStops = [25, 50, 75, 100, 125, 150, 200, 300, 400];
-
-    [ObservableProperty] private bool _isDarkMode = true;
-    [ObservableProperty] private ThemePreset _selectedTheme = ThemeManager.Obsidian;
+    [ObservableProperty] private bool _isDarkMode;
+    [ObservableProperty] private ThemePreset _selectedTheme = ThemeManager.OfficeLight;
     [ObservableProperty] private bool _isLeftPanelOpen = true;
-    [ObservableProperty] private bool _isRightPanelOpen = true;
+    [ObservableProperty] private bool _isRightPanelOpen;
     [ObservableProperty] private bool _isPagesTabActive = true;
     [ObservableProperty] private bool _isSearchBarOpen;
     [ObservableProperty] private string _searchQuery = string.Empty;
@@ -69,7 +70,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     [ObservableProperty] private string _statusMessage = "Ready";
     [ObservableProperty] private DocumentTabViewModel? _activeTab;
     [ObservableProperty] private bool _flattenFormsOnSave;
-    [ObservableProperty] private double _leftSidebarWidth = 220.0;
+    [ObservableProperty] private double _leftSidebarWidth = 240.0;
     [ObservableProperty] private double _windowWidth = 1360.0;
     [ObservableProperty] private double _windowHeight = 860.0;
     [ObservableProperty] private bool _isWindowMaximized;
@@ -103,22 +104,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
 
     public IReadOnlyList<PdfTextMatch> SearchMatches => _searchMatches;
     public PdfTextMatch? ActiveSearchMatch =>
-        ActiveSearchMatchIndex >= 0 && ActiveSearchMatchIndex < _searchMatches.Count
-            ? _searchMatches[ActiveSearchMatchIndex]
-            : null;
+        ActiveSearchMatchIndex >= 0 && ActiveSearchMatchIndex < _searchMatches.Count ? _searchMatches[ActiveSearchMatchIndex] : null;
 
     public bool IsOutlineTabActive => !IsPagesTabActive;
     public string PageCounterText => $"Page {CurrentPage} of {TotalPages}";
     public string ZoomText => $"{ZoomPercent}%";
     public string CoordinateText => $"{CursorXPt,5:0.0} × {CursorYPt,5:0.0}";
-    public string SearchCounterText => TotalSearchMatches > 0
-        ? $"{ActiveSearchMatchIndex + 1} of {TotalSearchMatches}"
-        : "0 of 0";
-
+    public string SearchCounterText => TotalSearchMatches > 0 ? $"{ActiveSearchMatchIndex + 1} of {TotalSearchMatches}" : "0 of 0";
     public bool CanUndo => ActiveTab?.CanUndo ?? false;
     public bool CanRedo => ActiveTab?.CanRedo ?? false;
 
     public event Func<Task<string?>>? RequestOpenFilePath;
+    public event Func<Task<IReadOnlyList<string>?>>? RequestOpenFilePaths;
     public event Func<Task<IReadOnlyList<string>?>>? RequestOpenMultipleFilePaths;
     public event Func<string, Task<string?>>? RequestSaveFilePath;
     public event Func<Task<byte[]?>>? RequestImportPngBytes;
@@ -133,7 +130,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     public event Action? RequestFocusSearchBox;
     public event Action? RequestFocusPageJumpBox;
     public event Func<string, Task>? RequestCopyToClipboard;
-    public event Action? RequestTabCrossfade;
     public event Action? RequestUpdateThumbnailViewport;
 
     public MainWindowViewModel(
@@ -179,28 +175,51 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
 
         BuildCommandPalette();
 
-        var loadedSettings = ThemeManager.LoadAppSettings(_settingsFilePath);
-        _windowWidth = loadedSettings.WindowWidth;
-        _windowHeight = loadedSettings.WindowHeight;
-        _isWindowMaximized = loadedSettings.IsMaximized;
-        _leftSidebarWidth = loadedSettings.LeftSidebarWidth;
-        _isLeftPanelOpen = loadedSettings.IsLeftPanelOpen;
-        _isRightPanelOpen = loadedSettings.IsRightPanelOpen;
-
-        foreach (var recent in loadedSettings.RecentFiles)
+        _suppressSettingsPersist = true;
+        try
         {
-            RecentFiles.Add(recent);
-        }
-        OnPropertyChanged(nameof(HasRecentFiles));
+            var loaded = ThemeManager.LoadAppSettings(_settingsFilePath);
+            _windowWidth = loaded.WindowWidth;
+            _windowHeight = loaded.WindowHeight;
+            _isWindowMaximized = loaded.IsMaximized;
+            _leftSidebarWidth = loaded.LeftSidebarWidth;
+            _isLeftPanelOpen = loaded.IsLeftPanelOpen;
+            _isRightPanelOpen = loaded.IsRightPanelOpen;
+            _uiMode = string.Equals(loaded.UiMode, "Classic", StringComparison.OrdinalIgnoreCase)
+                ? CommandBarMode.Classic
+                : CommandBarMode.Ribbon;
+            _isCompactRibbon = loaded.IsCompactRibbon;
+            _measurementUnits = loaded.MeasurementUnits;
+            _defaultDocumentFont = loaded.DefaultDocumentFont;
+            _autoSaveIntervalSeconds = loaded.AutoSaveIntervalSeconds;
+            _spellCheckLanguage = loaded.SpellCheckLanguage;
 
-        ApplyThemeInternal(ThemeManager.GetByIdOrName(loadedSettings.ThemeId), persist: false);
+            foreach (var recent in loaded.RecentFiles.OrderByDescending(r => r.IsPinned))
+            {
+                RecentFiles.Add(recent);
+            }
+            OnPropertyChanged(nameof(HasRecentFiles));
+            RefreshRecentFolders();
+
+            ApplyThemeInternal(ThemeManager.GetByIdOrName(loaded.ThemeId), persist: false);
+        }
+        finally
+        {
+            _suppressSettingsPersist = false;
+        }
     }
 
     partial void OnIsPagesTabActiveChanged(bool value) => OnPropertyChanged(nameof(IsOutlineTabActive));
+    partial void OnIsLeftPanelOpenChanged(bool value) => OnPropertyChanged(nameof(IsLeftNavVisible));
+    partial void OnIsRightPanelOpenChanged(bool value) => OnPropertyChanged(nameof(IsRightInspectorVisible));
+    partial void OnHasOpenDocumentChanged(bool value) => NotifyShellStateChanged();
+    partial void OnDocumentTitleChanged(string value) => OnPropertyChanged(nameof(WindowHeaderTitle));
+    partial void OnActivePageSizeLabelChanged(string value) => OnPropertyChanged(nameof(StatusStatsText));
 
     partial void OnCurrentPageChanged(int value)
     {
         OnPropertyChanged(nameof(PageCounterText));
+        OnPropertyChanged(nameof(StatusPageOrPositionText));
         UpdateActivePageMetadata();
         Thumbnails.UpdateSelection(value);
         if (ActivePdfTab is not null)
@@ -214,11 +233,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
         }
     }
 
-    partial void OnTotalPagesChanged(int value) => OnPropertyChanged(nameof(PageCounterText));
+    partial void OnTotalPagesChanged(int value)
+    {
+        OnPropertyChanged(nameof(PageCounterText));
+        OnPropertyChanged(nameof(StatusPageOrPositionText));
+    }
 
     partial void OnZoomPercentChanged(int value)
     {
         OnPropertyChanged(nameof(ZoomText));
+        OnPropertyChanged(nameof(StatusZoomValue));
         if (ActivePdfTab is not null)
         {
             ActivePdfTab.ZoomPercent = value;
@@ -226,9 +250,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
         }
         if (!_suppressZoomSync)
         {
-            if (ActiveTab is not null &&
-                ActiveTab is not PdfWorkspaceViewModel &&
-                ActiveTab.Capabilities.HasFlag(WorkspaceCapabilities.CanZoom))
+            if (ActiveTab is not null && ActiveTab is not PdfWorkspaceViewModel && ActiveTab.Capabilities.HasFlag(WorkspaceCapabilities.CanZoom))
             {
                 ActiveTab.ApplyZoom(value);
             }
@@ -250,20 +272,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
 
     partial void OnTotalSearchMatchesChanged(int value) => OnPropertyChanged(nameof(SearchCounterText));
     partial void OnSearchQueryChanged(string value) => _ = RunSearchAsync(value);
-
-    partial void OnIsDarkModeChanged(bool value)
-    {
-        if (!_suppressThemeSync) ApplyThemeInternal(value ? _lastDarkTheme : _lastLightTheme, persist: true);
-    }
-
-    partial void OnSelectedThemeChanged(ThemePreset value)
-    {
-        if (!_suppressThemeSync) ApplyThemeInternal(value, persist: true);
-    }
+    partial void OnIsDarkModeChanged(bool value) { if (!_suppressThemeSync) ApplyThemeInternal(value ? _lastDarkTheme : _lastLightTheme, persist: true); }
+    partial void OnSelectedThemeChanged(ThemePreset value) { if (!_suppressThemeSync) ApplyThemeInternal(value, persist: true); }
 
     partial void OnHasUnsavedChangesChanged(bool value)
     {
         if (ActiveTab is not null) ActiveTab.IsDirty = value;
+        OnPropertyChanged(nameof(WindowSaveStateBadge));
     }
 
     private void ApplyThemeInternal(ThemePreset preset, bool persist)
@@ -276,7 +291,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
 
             SelectedTheme = preset;
             IsDarkMode = preset.IsDark;
-
             foreach (var option in ThemeOptions)
             {
                 option.IsSelected = string.Equals(option.Id, preset.Id, StringComparison.OrdinalIgnoreCase);
@@ -284,7 +298,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
 
             ThemeManager.ApplyTheme(preset);
             OnPropertyChanged(nameof(SelectedThemeAccentBrush));
-
             if (persist) SaveSettingsSnapshot();
             RequestInvalidateCanvas?.Invoke();
         }
@@ -302,32 +315,80 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
             WindowWidth = WindowWidth >= 640 ? WindowWidth : 1360,
             WindowHeight = WindowHeight >= 480 ? WindowHeight : 860,
             IsMaximized = IsWindowMaximized,
-            LeftSidebarWidth = LeftSidebarWidth >= 160 ? LeftSidebarWidth : 220,
+            LeftSidebarWidth = Math.Clamp(LeftSidebarWidth, 180, 360),
             IsLeftPanelOpen = IsLeftPanelOpen,
             IsRightPanelOpen = IsRightPanelOpen,
+            UiMode = IsClassicMode ? "Classic" : "Ribbon",
+            IsCompactRibbon = IsCompactRibbon,
+            MeasurementUnits = MeasurementUnits,
+            DefaultDocumentFont = DefaultDocumentFont,
+            AutoSaveIntervalSeconds = AutoSaveIntervalSeconds,
+            SpellCheckLanguage = SpellCheckLanguage,
             RecentFiles = RecentFiles.ToList()
         };
         ThemeManager.SaveAppSettings(settings, _settingsFilePath);
     }
 
-    private void RecordRecentFile(string fullPath, int pageCount)
+    private void RecordRecentFile(string fullPath, int pageCount, string? metadataSummary = null)
     {
         string fileName = Path.GetFileName(fullPath);
         string parent = Path.GetDirectoryName(fullPath) ?? string.Empty;
         string dateLabel = DateTime.Now.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
 
+        bool wasPinned = false;
         for (int i = RecentFiles.Count - 1; i >= 0; i--)
         {
             if (string.Equals(RecentFiles[i].FilePath, fullPath, StringComparison.OrdinalIgnoreCase))
             {
+                wasPinned = wasPinned || RecentFiles[i].IsPinned;
                 RecentFiles.RemoveAt(i);
             }
         }
 
-        RecentFiles.Insert(0, new RecentFileEntry(fullPath, fileName, parent, dateLabel, pageCount));
-        while (RecentFiles.Count > 8) RecentFiles.RemoveAt(RecentFiles.Count - 1);
+        var entry = new RecentFileEntry(fullPath, fileName, parent, dateLabel, pageCount, metadataSummary, wasPinned);
+        int insertAt = wasPinned ? 0 : RecentFiles.TakeWhile(r => r.IsPinned).Count();
+        RecentFiles.Insert(insertAt, entry);
+
+        int unpinnedCount = RecentFiles.Count(r => !r.IsPinned);
+        while (unpinnedCount > 15)
+        {
+            int removeIdx = RecentFiles.Count - 1;
+            if (!RecentFiles[removeIdx].IsPinned)
+            {
+                RecentFiles.RemoveAt(removeIdx);
+                unpinnedCount--;
+            }
+            else break;
+        }
 
         OnPropertyChanged(nameof(HasRecentFiles));
+        RefreshRecentFolders();
+        SaveSettingsSnapshot();
+    }
+
+    [RelayCommand]
+    private void TogglePinRecentFile(RecentFileEntry? entry)
+    {
+        if (entry is null) return;
+        int idx = RecentFiles.IndexOf(entry);
+        if (idx < 0) return;
+
+        var updated = entry with { IsPinned = !entry.IsPinned };
+        RecentFiles.RemoveAt(idx);
+        int targetIdx = updated.IsPinned ? 0 : RecentFiles.TakeWhile(r => r.IsPinned).Count();
+        RecentFiles.Insert(targetIdx, updated);
+        SaveSettingsSnapshot();
+    }
+
+    [RelayCommand]
+    private void ClearUnpinnedRecentFiles()
+    {
+        for (int i = RecentFiles.Count - 1; i >= 0; i--)
+        {
+            if (!RecentFiles[i].IsPinned) RecentFiles.RemoveAt(i);
+        }
+        OnPropertyChanged(nameof(HasRecentFiles));
+        RefreshRecentFolders();
         SaveSettingsSnapshot();
     }
 
@@ -335,10 +396,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     private async Task OpenRecentFileAsync(RecentFileEntry? entry)
     {
         if (entry is null) return;
+        IsBackstageOpen = false;
         if (!File.Exists(entry.FilePath))
         {
             RemoveRecentFile(entry);
-            ShowErrorDialog($"File no longer exists:\n{entry.FilePath}");
+            ShowErrorDialog($"Could not find \"{entry.FileName}\". It has been removed from your recent list.", "File Not Found");
             return;
         }
         await LoadFileAsync(entry.FilePath);
@@ -350,6 +412,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
         if (entry is null) return;
         RecentFiles.Remove(entry);
         OnPropertyChanged(nameof(HasRecentFiles));
+        RefreshRecentFolders();
         SaveSettingsSnapshot();
     }
 
@@ -365,8 +428,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     [RelayCommand] private void ToggleTheme() => ApplyThemeInternal(IsDarkMode ? _lastLightTheme : _lastDarkTheme, persist: true);
     [RelayCommand] private void ToggleLeftPanel() => IsLeftPanelOpen = !IsLeftPanelOpen;
     [RelayCommand] private void ToggleRightPanel() => IsRightPanelOpen = !IsRightPanelOpen;
-    [RelayCommand] private void SelectPagesTab() => IsPagesTabActive = true;
-    [RelayCommand] private void SelectOutlineTab() => IsPagesTabActive = false;
+    [RelayCommand] private void SelectPagesTab() => ActiveNavigationTab = NavigationPaneTabKind.Pages;
+    [RelayCommand] private void SelectOutlineTab() => ActiveNavigationTab = NavigationPaneTabKind.Headings;
 
     [RelayCommand]
     private void ZoomIn()
@@ -385,4 +448,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     [RelayCommand] private void ResetZoom() => ZoomPercent = 100;
     [RelayCommand] private void FitToWidth() => RequestFitToWidth?.Invoke();
     [RelayCommand] private void FitToPage() => RequestFitToPage?.Invoke();
+
+    public async ValueTask DisposeAsync()
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+
+        Thumbnails.Cancel();
+        Thumbnails.DisposeAll();
+        BitmapCache.Clear();
+
+        foreach (var tab in OpenTabs.ToList())
+        {
+            await tab.DisposeAsync();
+        }
+        OpenTabs.Clear();
+
+        foreach (string tempPath in _tempWorkingFiles.ToList())
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* ignore */ }
+        }
+        _tempWorkingFiles.Clear();
+    }
 }

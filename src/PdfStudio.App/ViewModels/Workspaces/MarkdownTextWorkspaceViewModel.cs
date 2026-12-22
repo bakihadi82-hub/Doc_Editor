@@ -90,8 +90,15 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     public Action? RequestEditorUndo { get; set; }
     public Action? RequestEditorRedo { get; set; }
     public event Action<(int Offset, int Length)>? RequestSelectRange;
+    public event Action<int>? RequestScrollToLine;
     public event Action? RequestRefreshSearchHighlights;
     public event Action? RequestMarkdownPreviewRefresh;
+
+    public void ScrollToLine(int oneBasedLine)
+    {
+        CaretLine = Math.Clamp(oneBasedLine, 1, Math.Max(1, LineCount));
+        RequestScrollToLine?.Invoke(CaretLine);
+    }
 
     public MarkdownTextWorkspaceViewModel(string filePath)
         : base(filePath, DocumentFormatKind.MarkdownText)

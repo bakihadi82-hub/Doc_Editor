@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PdfStudio.App.Services;
 using PdfStudio.Core.Documents;
 using PdfStudio.Core.Formats;
 
@@ -41,6 +42,7 @@ public sealed partial class MainWindowViewModel
             _subscribedActiveTab = next;
         }
 
+        RefreshActiveNavigationOutline();
         NotifyWorkspacePropertiesChanged();
     }
 
@@ -60,19 +62,35 @@ public sealed partial class MainWindowViewModel
             case nameof(DocumentTabViewModel.ContextStatusText):
                 OnPropertyChanged(nameof(ContextBarStatusText));
                 OnPropertyChanged(nameof(ActiveStatusSnapshot));
+                OnPropertyChanged(nameof(StatusPageOrPositionText));
+                OnPropertyChanged(nameof(StatusStatsText));
+                OnPropertyChanged(nameof(HasStatusStats));
                 StatusMessage = changedTab.ContextStatusText;
                 break;
             case nameof(DocumentTabViewModel.StatusSnapshot):
                 OnPropertyChanged(nameof(ActiveStatusSnapshot));
+                OnPropertyChanged(nameof(StatusPageOrPositionText));
+                OnPropertyChanged(nameof(StatusStatsText));
+                OnPropertyChanged(nameof(HasStatusStats));
+                OnPropertyChanged(nameof(StatusFormatText));
+                OnPropertyChanged(nameof(StatusEncodingText));
                 break;
             case nameof(DocumentTabViewModel.Capabilities):
                 OnPropertyChanged(nameof(ActiveCapabilities));
+                NotifyShellStateChanged();
+                break;
+            case nameof(DocumentTabViewModel.NavigationOutline):
+                RefreshActiveNavigationOutline();
                 break;
             case nameof(DocumentTabViewModel.Title):
                 DocumentTitle = changedTab.Title;
                 break;
             case nameof(DocumentTabViewModel.OriginalFilePath):
                 DocumentPath = changedTab.OriginalFilePath;
+                break;
+            case nameof(RichDocWorkspaceViewModel.IsTableSelected):
+            case nameof(RichDocWorkspaceViewModel.SelectedBlock):
+                NotifyShellStateChanged();
                 break;
         }
 
@@ -106,6 +124,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(ContextBarStatusText));
         NotifyUndoRedoChanged();
         NotifyAnnotationStateChanged();
+        NotifyShellStateChanged();
     }
 
     private void WirePdfWorkspaceHandlers(PdfWorkspaceViewModel pdfTab)
@@ -132,40 +151,42 @@ public sealed partial class MainWindowViewModel
         pdfTab.SearchSummaryProvider = () => new SearchSummary(TotalSearchMatches, ActiveSearchMatchIndex);
     }
 
-    // --- IWorkspaceController explicit entry points ---
-
     public Task OpenFileAsync(string filePath, CancellationToken ct = default)
         => LoadFileAsync(filePath);
 
     public async Task ActivateWorkspaceAsync(IDocumentWorkspace workspace, CancellationToken ct = default)
     {
-        if (workspace is DocumentTabViewModel tab)
-        {
-            await ActivateTabAsync(tab);
-        }
+        if (workspace is DocumentTabViewModel tab) await ActivateTabAsync(tab);
     }
 
     public async Task CloseWorkspaceAsync(IDocumentWorkspace workspace, CancellationToken ct = default)
     {
-        if (workspace is DocumentTabViewModel tab)
-        {
-            await CloseTabAsync(tab);
-        }
+        if (workspace is DocumentTabViewModel tab) await CloseTabAsync(tab);
     }
 
     public Task SaveActiveWorkspaceAsync(string? targetPath = null, CancellationToken ct = default)
         => string.IsNullOrWhiteSpace(targetPath) ? SaveDocumentAsync() : SaveToPathAsync(targetPath);
 
-    // --- Opening, Loading, Activating & Closing Tabs ---
-
     [RelayCommand]
     private async Task OpenDocumentAsync()
     {
-        if (RequestOpenFilePath is null) return;
-        string? path = await RequestOpenFilePath.Invoke();
-        if (!string.IsNullOrWhiteSpace(path))
+        IsBackstageOpen = false;
+        if (RequestOpenFilePaths is not null)
         {
-            await LoadFileAsync(path);
+            var paths = await RequestOpenFilePaths.Invoke();
+            if (paths is null || paths.Count == 0) return;
+            foreach (string path in paths.Where(p => !string.IsNullOrWhiteSpace(p)))
+            {
+                await LoadFileAsync(path);
+            }
+            return;
+        }
+
+        if (RequestOpenFilePath is null) return;
+        string? singlePath = await RequestOpenFilePath.Invoke();
+        if (!string.IsNullOrWhiteSpace(singlePath))
+        {
+            await LoadFileAsync(singlePath);
         }
     }
 
@@ -181,10 +202,27 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        if (!File.Exists(fullPath))
+        {
+            ShowErrorDialog($"Could not find \"{Path.GetFileName(fullPath)}\". It may have been moved, renamed, or deleted.", "File Not Found");
+            return;
+        }
+
         if (!_formatRegistry.IsSupportedFile(fullPath))
         {
-            ShowErrorDialog($"Unsupported file format:\n{Path.GetFileName(fullPath)}");
+            ShowErrorDialog($"\"{Path.GetFileName(fullPath)}\" uses a file format that is not supported yet.", "Unsupported File Format");
             return;
+        }
+
+        if (UserFriendlyErrorFormatter.IsBinaryFormat(fullPath))
+        {
+            var info = new FileInfo(fullPath);
+            if (info.Length == 0)
+            {
+                ShowErrorDialog($"\"{Path.GetFileName(fullPath)}\" is empty (0 bytes) and cannot be opened.", "Empty File");
+                StatusMessage = "File is empty";
+                return;
+            }
         }
 
         var descriptor = _formatRegistry.Describe(fullPath);
@@ -220,6 +258,7 @@ public sealed partial class MainWindowViewModel
             OpenTabs.Add(newTab);
             RefreshFilteredOpenTabs();
 
+            _loadedPdfTabId = newTab.TabId;
             foreach (var t in OpenTabs) t.IsActive = ReferenceEquals(t, newTab);
             SetActiveTabAndNotify(newTab);
             SelectedAnnotation = null;
@@ -236,10 +275,10 @@ public sealed partial class MainWindowViewModel
             RebuildPagesFromPlan();
             NotifyAnnotationStateChanged();
             SyncFormFieldsFromPlan();
+            RefreshActiveNavigationOutline();
 
             StatusMessage = $"{pages.Count} pages";
             RecordRecentFile(fullPath, pages.Count);
-            RequestTabCrossfade?.Invoke();
             RequestScrollToPage?.Invoke(0);
             RequestInvalidateCanvas?.Invoke();
 
@@ -256,8 +295,8 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Could not open file: {ex.Message}";
-            ShowErrorDialog($"Could not open file:\n{ex.Message}");
+            var formatted = ShowExceptionDialog(ex, "MainWindowViewModel.LoadFileAsync", fullPath);
+            StatusMessage = formatted.Title;
         }
     }
 
@@ -282,7 +321,7 @@ public sealed partial class MainWindowViewModel
             OpenTabs.Add(tab);
             RefreshFilteredOpenTabs();
             await ActivateNonPdfTabAsync(tab);
-            RecordRecentFile(fullPath, 1);
+            RecordRecentFile(fullPath, 0, BuildNonPdfRecentSummary(tab));
 
             if (!string.IsNullOrWhiteSpace(SearchQuery))
             {
@@ -291,8 +330,17 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Could not open file: {ex.Message}";
-            ShowErrorDialog($"Could not open file:\n{ex.Message}");
+            var formatted = ShowExceptionDialog(ex, "MainWindowViewModel.LoadNonPdfFileAsync", fullPath);
+            StatusMessage = formatted.Title;
         }
     }
+
+    private static string BuildNonPdfRecentSummary(DocumentTabViewModel tab) => tab switch
+    {
+        RichDocWorkspaceViewModel r when r.StatusSnapshot.WordCount is int wc => $"{wc:N0} words",
+        SpreadsheetWorkspaceViewModel s => s.Sheets.Count == 1 ? "1 sheet" : $"{s.Sheets.Count} sheets",
+        MarkdownTextWorkspaceViewModel m => m.LineCount == 1 ? "1 line" : $"{m.LineCount:N0} lines",
+        ImageWorkspaceViewModel img => $"{img.ImageWidth} × {img.ImageHeight} px",
+        _ => tab.FormatDisplayName
+    };
 }

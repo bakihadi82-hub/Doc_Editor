@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:themes="using:PdfStudio.App.Themes"
+             x:Class="PdfStudio.App.Views.Shell.Backstage.BackstageHomePageView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Spacing="24">
+    <TextBlock Text="Home" Classes="office-dialog-title" FontSize="22" />
+
+    <!-- Quick New Strip -->
+    <StackPanel Spacing="10">
+      <TextBlock Text="New" Classes="office-section-title" />
+      <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
+        <Button Classes="office-secondary" Width="136" Height="74" Command="{Binding NewRichDocumentCommand}">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconWordDoc}" Width="24" Height="24" Stroke="#185ABD" />
+            <TextBlock Text="Blank Document" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="136" Height="74" Command="{Binding NewSpreadsheetDocumentCommand}">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconSpreadsheetDoc}" Width="24" Height="24" Stroke="#107C41" />
+            <TextBlock Text="Blank Workbook" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="136" Height="74" Command="{Binding NewMarkdownDocumentCommand}">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="24" Height="24" Stroke="#5B5FC7" />
+            <TextBlock Text="Markdown Note" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="136" Height="74" Command="{Binding NewBlankPdfDocumentCommand}">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconPdfDoc}" Width="24" Height="24" Stroke="#B72B2B" />
+            <TextBlock Text="Blank PDF" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+    </StackPanel>
+
+    <!-- Recent Files Table -->
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0" Text="Recent" Classes="office-section-title" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="office-ghost" Command="{Binding ClearUnpinnedRecentFilesCommand}" IsVisible="{Binding HasRecentFiles}" Padding="8,3">
+          <TextBlock Text="Clear Unpinned" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Button>
+      </Grid>
+
+      <TextBlock Text="Files you open will appear here for quick access."
+                 Classes="office-status"
+                 IsVisible="{Binding !HasRecentFiles}" />
+
+      <ItemsControl ItemsSource="{Binding RecentFiles}" IsVisible="{Binding HasRecentFiles}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="themes:RecentFileEntry">
+            <Border Classes="recent-item"
+                    BorderBrush="{DynamicResource HairlineBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="4,5">
+              <Grid ColumnDefinitions="*,140,120,Auto,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Classes="office-ghost"
+                        Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).OpenRecentFileCommand}"
+                        CommandParameter="{Binding}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        Padding="4,3">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Path Data="{StaticResource IconFileText}" Stroke="{Binding FormatBadgeBrush}" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform" Width="15" Height="15" VerticalAlignment="Center" />
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding ParentFolder}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </StackPanel>
+                </Button>
+                <TextBlock Grid.Column="1" Text="{Binding SubtitleLabel}" Classes="office-status" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding LastOpenedDisplay}" Classes="office-status" VerticalAlignment="Center" />
+                <Button Grid.Column="3" Classes="qat-btn" Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).TogglePinRecentFileCommand}" CommandParameter="{Binding}" ToolTip.Tip="Pin / Unpin">
+                  <Path Classes="icon-stroke" Data="{StaticResource IconPin}" Stroke="{DynamicResource AccentBrush}" Width="12" Height="12" />
+                </Button>
+                <Button Grid.Column="4" Classes="qat-btn" Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RemoveRecentFileCommand}" CommandParameter="{Binding}" ToolTip.Tip="Remove">
+                  <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="10" Height="10" />
+                </Button>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

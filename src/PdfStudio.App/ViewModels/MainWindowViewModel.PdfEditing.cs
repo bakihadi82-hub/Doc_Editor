@@ -116,6 +116,7 @@ public sealed partial class MainWindowViewModel
         PushUndoSnapshot(ActivePdfTab);
         BitmapCache.Clear();
         var mergedPages = await _renderEngine.OpenAsync(mergedWorking);
+        _loadedPdfTabId = ActivePdfTab.TabId;
         ActivePdfTab.WorkingFilePath = mergedWorking;
         ActivePdfTab.Password = null;
         ActivePdfTab.EditPlan.ResetFromPages(mergedPages);

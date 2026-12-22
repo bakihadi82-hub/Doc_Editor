@@ -58,12 +58,23 @@ public sealed class SingleInstanceCoordinator : IDisposable
             using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.Out, PipeOptions.Asynchronous);
             await client.ConnectAsync(timeoutMs).ConfigureAwait(false);
 
-            string payload = args is { Length: > 0 } && !string.IsNullOrWhiteSpace(args[0])
-                ? Path.GetFullPath(args[0])
-                : ActivateCommand;
+            var paths = (args ?? [])
+                .Where(a => !string.IsNullOrWhiteSpace(a) && !a.StartsWith('-'))
+                .Select(Path.GetFullPath)
+                .ToList();
 
             await using var writer = new StreamWriter(client, new UTF8Encoding(false), leaveOpen: true);
-            await writer.WriteLineAsync(payload).ConfigureAwait(false);
+            if (paths.Count == 0)
+            {
+                await writer.WriteLineAsync(ActivateCommand).ConfigureAwait(false);
+            }
+            else
+            {
+                foreach (string path in paths)
+                {
+                    await writer.WriteLineAsync(path).ConfigureAwait(false);
+                }
+            }
             await writer.FlushAsync().ConfigureAwait(false);
             return true;
         }
@@ -88,10 +99,13 @@ public sealed class SingleInstanceCoordinator : IDisposable
 
                 await server.WaitForConnectionAsync(_cts.Token).ConfigureAwait(false);
                 using var reader = new StreamReader(server, Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
-                string? line = await reader.ReadLineAsync(_cts.Token).ConfigureAwait(false);
-                if (!string.IsNullOrWhiteSpace(line))
+                string? line;
+                while ((line = await reader.ReadLineAsync(_cts.Token).ConfigureAwait(false)) is not null)
                 {
-                    _onMessageReceived(line.Trim());
+                    if (!string.IsNullOrWhiteSpace(line))
+                    {
+                        _onMessageReceived(line.Trim());
+                    }
                 }
             }
             catch (OperationCanceledException)

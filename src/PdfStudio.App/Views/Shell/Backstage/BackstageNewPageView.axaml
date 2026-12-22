@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Backstage.BackstageNewPageView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Spacing="22">
+    <TextBlock Text="New" Classes="office-dialog-title" FontSize="22" />
+
+    <StackPanel Spacing="10">
+      <TextBlock Text="Blank Files" Classes="office-section-title" />
+      <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
+        <Button Classes="office-secondary" Width="156" Height="82" Command="{Binding NewRichDocumentCommand}">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconWordDoc}" Width="26" Height="26" Stroke="#185ABD" />
+            <TextBlock Text="Blank Document (.docx)" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="156" Height="82" Command="{Binding NewSpreadsheetDocumentCommand}">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconSpreadsheetDoc}" Width="26" Height="26" Stroke="#107C41" />
+            <TextBlock Text="Blank Workbook (.xlsx)" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="156" Height="82" Command="{Binding NewMarkdownDocumentCommand}">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="26" Height="26" Stroke="#5B5FC7" />
+            <TextBlock Text="Markdown (.md)" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="156" Height="82" Command="{Binding NewBlankPdfDocumentCommand}">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconPdfDoc}" Width="26" Height="26" Stroke="#B72B2B" />
+            <TextBlock Text="Blank PDF (.pdf)" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+    </StackPanel>
+
+    <StackPanel Spacing="10">
+      <TextBlock Text="Document Templates" Classes="office-section-title" />
+      <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
+        <Button Classes="office-secondary" Width="156" Height="82" Command="{Binding NewRichDocFromTemplateCommand}" CommandParameter="business-letter">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconFileText}" Width="24" Height="24" Stroke="#185ABD" />
+            <TextBlock Text="Business Letter" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="156" Height="82" Command="{Binding NewRichDocFromTemplateCommand}" CommandParameter="report">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconLayers}" Width="24" Height="24" Stroke="#185ABD" />
+            <TextBlock Text="Quarterly Report" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="156" Height="82" Command="{Binding NewRichDocFromTemplateCommand}" CommandParameter="meeting-notes">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconNote}" Width="24" Height="24" Stroke="#185ABD" />
+            <TextBlock Text="Meeting Notes" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="office-secondary" Width="156" Height="82" Command="{Binding NewRichDocFromTemplateCommand}" CommandParameter="invoice">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="24" Height="24" Stroke="#107C41" />
+            <TextBlock Text="Invoice" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -73,6 +73,7 @@ public sealed partial class MainWindowViewModel
     private async Task NewMarkdownDocumentAsync()
     {
         IsNewTabMenuOpen = false;
+        IsBackstageOpen = false;
         string name = $"Untitled-{_untitledCounter++}.md";
         string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), name);
         var tab = new MarkdownTextWorkspaceViewModel(path);
@@ -87,6 +88,7 @@ public sealed partial class MainWindowViewModel
     private async Task NewSpreadsheetDocumentAsync()
     {
         IsNewTabMenuOpen = false;
+        IsBackstageOpen = false;
         string name = $"Sheet-{_untitledCounter++}.xlsx";
         string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), name);
         var wb = new SpreadsheetWorkbookData();
@@ -108,6 +110,7 @@ public sealed partial class MainWindowViewModel
     private async Task NewRichDocumentAsync()
     {
         IsNewTabMenuOpen = false;
+        IsBackstageOpen = false;
         string name = $"Document-{_untitledCounter++}.docx";
         string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), name);
         var model = new RichDocModel();
@@ -235,28 +238,40 @@ public sealed partial class MainWindowViewModel
 
     private void RevealPathInExplorer(string path)
     {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            ShowToast("Save this document first to open its folder.");
+            return;
+        }
+
+        string? dir = Directory.Exists(path) ? path : Path.GetDirectoryName(path);
+        if (!File.Exists(path) && (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)))
+        {
+            ShowToast("Save this document first to open its folder.");
+            return;
+        }
+
         try
         {
-            if (File.Exists(path))
+            if (OperatingSystem.IsWindows())
             {
-                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+                string args = File.Exists(path) ? $"/select,\"{path}\"" : $"\"{dir}\"";
+                Process.Start(new ProcessStartInfo("explorer.exe", args) { UseShellExecute = true });
             }
-            else if (Directory.Exists(path))
+            else if (OperatingSystem.IsMacOS())
             {
-                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+                string args = File.Exists(path) ? $"-R \"{path}\"" : $"\"{dir}\"";
+                Process.Start(new ProcessStartInfo("open", args) { UseShellExecute = false });
             }
-            else
+            else if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
             {
-                string? dir = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
-                {
-                    Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
-                }
+                Process.Start(new ProcessStartInfo("xdg-open", $"\"{dir}\"") { UseShellExecute = false });
             }
         }
         catch (Exception ex)
         {
-            ShowToast($"Explorer failed: {ex.Message}");
+            Services.CrashLogger.LogException(ex, "MainWindowViewModel.RevealPathInExplorer");
+            ShowToast("Could not open containing folder.");
         }
     }
 

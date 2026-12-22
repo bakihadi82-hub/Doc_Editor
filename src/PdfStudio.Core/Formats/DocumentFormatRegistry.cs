@@ -104,7 +104,7 @@ public sealed class DocumentFormatRegistry : IDocumentFormatRegistry
         return new DocumentFormatDescriptor(
             DocumentFormatKind.MarkdownText,
             "TXT",
-            "#F59E0B",
+            "#5B5FC7",
             "Text File",
             ext,
             TextCapabilities,
@@ -171,21 +171,21 @@ public sealed class DocumentFormatRegistry : IDocumentFormatRegistry
         var imgCaps = WorkspaceCapabilities.HasImageTools | WorkspaceCapabilities.CanExportPdf |
                       WorkspaceCapabilities.CanPrint | WorkspaceCapabilities.CanZoom;
 
-        RegisterFormat(new(DocumentFormatKind.Pdf, "PDF", "#EF4444", "PDF Document", ".pdf", pdfCaps, "PDF Documents"));
-        RegisterFormat(new(DocumentFormatKind.Spreadsheet, "XLSX", "#10B981", "Excel Workbook", ".xlsx", sheetCaps, "Spreadsheets"));
-        RegisterFormat(new(DocumentFormatKind.Spreadsheet, "CSV", "#10B981", "CSV Spreadsheet", ".csv", sheetCaps, "Spreadsheets"));
-        RegisterFormat(new(DocumentFormatKind.Spreadsheet, "TSV", "#10B981", "TSV Spreadsheet", ".tsv", sheetCaps, "Spreadsheets"));
-        RegisterFormat(new(DocumentFormatKind.RichDocument, "DOCX", "#3B82F6", "Word Document", ".docx", docCaps, "Word Documents"));
-        RegisterFormat(new(DocumentFormatKind.MarkdownText, "MD", "#A855F7", "Markdown Document", ".md", mdCaps, "Markdown, Code & Text"));
-        RegisterFormat(new(DocumentFormatKind.MarkdownText, "TXT", "#F59E0B", "Plain Text", ".txt", TextCapabilities, "Markdown, Code & Text"));
-        RegisterFormat(new(DocumentFormatKind.MarkdownText, "JSON", "#A855F7", "JSON File", ".json", TextCapabilities, "Markdown, Code & Text"));
-        RegisterFormat(new(DocumentFormatKind.MarkdownText, "XML", "#A855F7", "XML File", ".xml", TextCapabilities, "Markdown, Code & Text"));
-        RegisterFormat(new(DocumentFormatKind.MarkdownText, "LOG", "#F59E0B", "Log File", ".log", TextCapabilities, "Markdown, Code & Text"));
-        RegisterFormat(new(DocumentFormatKind.Image, "PNG", "#14B8A6", "PNG Image", ".png", imgCaps, "Images"));
-        RegisterFormat(new(DocumentFormatKind.Image, "JPG", "#14B8A6", "JPEG Image", ".jpg", imgCaps, "Images"));
-        RegisterFormat(new(DocumentFormatKind.Image, "JPG", "#14B8A6", "JPEG Image", ".jpeg", imgCaps, "Images"));
-        RegisterFormat(new(DocumentFormatKind.Image, "WEBP", "#14B8A6", "WebP Image", ".webp", imgCaps, "Images"));
-        RegisterFormat(new(DocumentFormatKind.Image, "BMP", "#14B8A6", "Bitmap Image", ".bmp", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Pdf, "PDF", "#B72B2B", "PDF Document", ".pdf", pdfCaps, "PDF Documents"));
+        RegisterFormat(new(DocumentFormatKind.Spreadsheet, "XLSX", "#107C41", "Excel Workbook", ".xlsx", sheetCaps, "Spreadsheets"));
+        RegisterFormat(new(DocumentFormatKind.Spreadsheet, "CSV", "#107C41", "CSV Spreadsheet", ".csv", sheetCaps, "Spreadsheets"));
+        RegisterFormat(new(DocumentFormatKind.Spreadsheet, "TSV", "#107C41", "TSV Spreadsheet", ".tsv", sheetCaps, "Spreadsheets"));
+        RegisterFormat(new(DocumentFormatKind.RichDocument, "DOCX", "#185ABD", "Word Document", ".docx", docCaps, "Word Documents"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "MD", "#5B5FC7", "Markdown Document", ".md", mdCaps, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "TXT", "#5B5FC7", "Plain Text", ".txt", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "JSON", "#5B5FC7", "JSON File", ".json", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "XML", "#5B5FC7", "XML File", ".xml", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "LOG", "#5B5FC7", "Log File", ".log", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.Image, "PNG", "#0F766E", "PNG Image", ".png", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Image, "JPG", "#0F766E", "JPEG Image", ".jpg", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Image, "JPG", "#0F766E", "JPEG Image", ".jpeg", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Image, "WEBP", "#0F766E", "WebP Image", ".webp", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Image, "BMP", "#0F766E", "Bitmap Image", ".bmp", imgCaps, "Images"));
     }
 
     private const WorkspaceCapabilities TextCapabilities =

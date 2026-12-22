@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonViewTabView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Orientation="Horizontal" Margin="8,4,8,2">
+    <!-- Zoom Group -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-large" Command="{Binding ResetZoomCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" ToolTip.Tip="Actual Size (Ctrl+0) — Reset zoom to 100%.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconMaximize}" Width="20" Height="20" />
+            <TextBlock Text="100%" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-btn" Command="{Binding ZoomInCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" HorizontalContentAlignment="Left" ToolTip.Tip="Zoom In (Ctrl+=) — Increase zoom level.">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Classes="icon-stroke" Data="{StaticResource IconZoomIn}" Width="13" Height="13" />
+              <TextBlock Text="Zoom In" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-btn" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" HorizontalContentAlignment="Left" ToolTip.Tip="Zoom Out (Ctrl+-) — Decrease zoom level.">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Classes="icon-stroke" Data="{StaticResource IconZoomOut}" Width="13" Height="13" />
+              <TextBlock Text="Zoom Out" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <StackPanel Spacing="2" VerticalAlignment="Center" IsVisible="{Binding IsPdfWorkspaceActive}">
+          <Button Classes="ribbon-btn" Command="{Binding FitToWidthCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Fit Width (Alt+1) — Fit page width to the viewport.">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFitWidth}" Width="13" Height="13" />
+              <TextBlock Text="Fit Width" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-btn" Command="{Binding FitToPageCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Fit Page (Alt+2) — Fit the entire page in view.">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Classes="icon-stroke" Data="{StaticResource IconFitPage}" Width="13" Height="13" />
+              <TextBlock Text="Fit Page" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <Button Classes="ribbon-btn" Command="{Binding FitToWindowCommand}" IsVisible="{Binding IsImageWorkspaceActive}" ToolTip.Tip="Fit Image — Scale image to fit inside the viewport.">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconFitPage}" Width="13" Height="13" />
+            <TextBlock Text="Fit Window" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Zoom" Classes="office-group-caption" />
+    </Grid>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Show Panes Group -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-btn" Classes.active="{Binding IsLeftPanelOpen}" Command="{Binding ToggleLeftPanelCommand}" IsEnabled="{Binding HasOpenDocument}" HorizontalContentAlignment="Left"
+                ToolTip.Tip="Navigation Pane ([) — Toggle left Headings, Pages, and Results pane.">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconPanelLeft}" Width="13" Height="13" />
+            <TextBlock Text="Navigation Pane" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-btn" Classes.active="{Binding IsRightPanelOpen}" Command="{Binding ToggleRightPanelCommand}" IsEnabled="{Binding HasOpenDocument}" HorizontalContentAlignment="Left"
+                ToolTip.Tip="Inspector Pane (]) — Toggle right properties and security pane.">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Path Classes="icon-stroke" Data="{StaticResource IconPanelRight}" Width="13" Height="13" />
+            <TextBlock Text="Inspector Pane" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Show" Classes="office-group-caption" />
+    </Grid>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Reading & Interface Mode -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-large" Classes.active="{Binding IsPdfDarkInvertEnabled}" Command="{Binding TogglePdfDarkInvertCommand}" IsVisible="{Binding IsPdfWorkspaceActive}"
+                ToolTip.Tip="Dark Paper — Invert bright PDF pages for comfortable night reading.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconMoon}" Width="20" Height="20" />
+            <TextBlock Text="Dark Paper" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsCompactRibbon}" Command="{Binding ToggleCompactRibbonCommand}" HorizontalContentAlignment="Left"
+                  ToolTip.Tip="Compact Ribbon — Switch between full 88px and compact 38px Ribbon.">
+            <TextBlock Text="Compact Ribbon" />
+          </Button>
+          <Button Classes="ribbon-btn" Command="{Binding SetClassicModeCommand}" HorizontalContentAlignment="Left"
+                  ToolTip.Tip="Classic Menus — Switch to LibreOffice-style menu bar and toolbars.">
+            <TextBlock Text="Classic Menus" />
+          </Button>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Interface" Classes="office-group-caption" />
+    </Grid>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Appearance & Commands -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-large" Command="{Binding ToggleThemePickerCommand}" ToolTip.Tip="Themes (Ctrl+Alt+T) — Switch between Office Light, Classic Gray, and Dark Gray.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconPalette}" Width="20" Height="20" />
+            <TextBlock Text="Themes" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Command="{Binding ToggleCommandPaletteCommand}" ToolTip.Tip="Commands (Ctrl+K) — Quickly search and run any command.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconCommand}" Width="20" Height="20" />
+            <TextBlock Text="Commands" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Appearance" Classes="office-group-caption" />
+    </Grid>
+  </StackPanel>
+</UserControl>

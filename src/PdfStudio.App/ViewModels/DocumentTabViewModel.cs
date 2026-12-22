@@ -51,13 +51,22 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IDocument
     private string _formatDisplayName = "Document";
 
     [ObservableProperty]
-    private string _formatColorHex = "#3B82F6";
+    private string _formatColorHex = "#185ABD";
 
     [ObservableProperty]
-    private IBrush _formatBadgeBrush = Brushes.CornflowerBlue;
+    private IBrush _formatBadgeBrush = new SolidColorBrush(Color.Parse("#185ABD"));
 
     [ObservableProperty]
-    private IBrush _formatBadgeBackgroundBrush = new SolidColorBrush(Color.FromArgb(36, 59, 130, 246));
+    private IBrush _formatBadgeBackgroundBrush = new SolidColorBrush(Color.FromArgb(24, 24, 90, 189));
+
+    public string FormatIconGeometryKey => FormatKind switch
+    {
+        DocumentFormatKind.Pdf => "IconPdfDoc",
+        DocumentFormatKind.RichDocument => "IconWordDoc",
+        DocumentFormatKind.Spreadsheet => "IconSpreadsheetDoc",
+        DocumentFormatKind.Image => "IconImageDoc",
+        _ => "IconMarkdownDoc"
+    };
 
     [ObservableProperty]
     private string _microMetadataBadge = string.Empty;
@@ -117,6 +126,7 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IDocument
         var desc = DocumentFormatRegistry.Default.Describe(OriginalFilePath);
         Format = desc;
         OnPropertyChanged(nameof(Format));
+        OnPropertyChanged(nameof(FormatIconGeometryKey));
         FormatBadgeText = desc.BadgeText;
         FormatDisplayName = desc.DisplayName;
         FormatColorHex = desc.ColorHex;
@@ -124,7 +134,7 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IDocument
         if (Color.TryParse(desc.ColorHex, out var color))
         {
             FormatBadgeBrush = new SolidColorBrush(color);
-            FormatBadgeBackgroundBrush = new SolidColorBrush(Color.FromArgb(40, color.R, color.G, color.B));
+            FormatBadgeBackgroundBrush = new SolidColorBrush(Color.FromArgb(24, color.R, color.G, color.B));
         }
 
         if (!string.IsNullOrWhiteSpace(OriginalFilePath) && File.Exists(OriginalFilePath))

@@ -3,165 +3,16 @@
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Editors.RichDocEditorView"
              x:DataType="vm:RichDocWorkspaceViewModel"
-             Background="{DynamicResource CanvasBackgroundBrush}">
-  <Grid RowDefinitions="42,Auto,*">
-    <!-- Contextual Formatting + Quick Find & Replace Bar -->
+             UseLayoutRounding="True"
+             Background="{DynamicResource DeskCanvasBackgroundBrush}">
+  <Grid RowDefinitions="Auto,*">
+    <!-- Complex / Embedded Word Elements Notice Banner -->
     <Border Grid.Row="0"
-            Background="{DynamicResource PanelBackgroundBrush}"
+            IsVisible="{Binding HasUnsupportedElementsWarning}"
+            Background="{DynamicResource WarningBannerBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="0,0,0,1"
-            Padding="14,0">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-        <ScrollViewer Grid.Column="0"
-                      HorizontalScrollBarVisibility="Auto"
-                      VerticalScrollBarVisibility="Disabled">
-          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-        <Button Command="{Binding CycleHeadingCommand}"
-                Classes="linear-ghost"
-                Classes.active="{Binding IsHeadingActive}"
-                ToolTip.Tip="Cycle Heading Style (Body / H1 / H2 / H3)"
-                Height="28"
-                Padding="10,0">
-          <TextBlock Text="{Binding HeadingLabel}" FontSize="12" FontWeight="SemiBold" />
-        </Button>
-
-        <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="2,0" />
-
-        <Button Command="{Binding ToggleBoldCommand}"
-                Classes="linear-ghost"
-                Classes.active="{Binding IsBoldActive}"
-                ToolTip.Tip="Bold"
-                Width="30"
-                Height="28">
-          <TextBlock Text="B" FontWeight="Bold" FontSize="13" />
-        </Button>
-
-        <Button Command="{Binding ToggleItalicCommand}"
-                Classes="linear-ghost"
-                Classes.active="{Binding IsItalicActive}"
-                ToolTip.Tip="Italic"
-                Width="30"
-                Height="28">
-          <TextBlock Text="I" FontStyle="Italic" FontSize="13" />
-        </Button>
-
-        <Button Command="{Binding ToggleUnderlineCommand}"
-                Classes="linear-ghost"
-                Classes.active="{Binding IsUnderlineActive}"
-                ToolTip.Tip="Underline"
-                Width="30"
-                Height="28">
-          <TextBlock Text="U" TextDecorations="Underline" FontSize="13" />
-        </Button>
-
-        <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="2,0" />
-
-        <Button Command="{Binding ToggleBulletListCommand}"
-                Classes="linear-ghost"
-                Classes.active="{Binding IsBulletActive}"
-                ToolTip.Tip="Bullet List"
-                Height="28"
-                Padding="10,0">
-          <TextBlock Text="• List" FontSize="12" />
-        </Button>
-
-        <Button Command="{Binding ToggleNumberedListCommand}"
-                Classes="linear-ghost"
-                Classes.active="{Binding IsNumberedActive}"
-                ToolTip.Tip="Numbered List"
-                Height="28"
-                Padding="10,0">
-          <TextBlock Text="1. List" FontSize="12" />
-        </Button>
-
-        <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="2,0" />
-
-        <Button Command="{Binding AddParagraphAfterCommand}"
-                Classes="linear-ghost"
-                ToolTip.Tip="Add Paragraph Block"
-                Height="28"
-                Padding="10,0">
-          <TextBlock Text="+ Paragraph" FontSize="12" />
-        </Button>
-
-        <Button Command="{Binding InsertTableCommand}"
-                Classes="linear-ghost"
-                ToolTip.Tip="Insert Table"
-                Height="28"
-                Padding="10,0">
-          <TextBlock Text="+ Table" FontSize="12" />
-        </Button>
-
-        <Button Command="{Binding AddTableRowCommand}"
-                IsVisible="{Binding IsTableSelected}"
-                Classes="linear-ghost"
-                Height="28"
-                Padding="8,0">
-          <TextBlock Text="+ Row" FontSize="11.5" />
-        </Button>
-
-        <Button Command="{Binding AddTableColumnCommand}"
-                IsVisible="{Binding IsTableSelected}"
-                Classes="linear-ghost"
-                Height="28"
-                Padding="8,0">
-          <TextBlock Text="+ Col" FontSize="11.5" />
-        </Button>
-
-        <Button Command="{Binding DeleteSelectedBlockCommand}"
-                Classes="linear-ghost"
-                ToolTip.Tip="Delete Selected Block"
-                Height="28"
-                Padding="8,0">
-          <TextBlock Text="Remove" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-        </Button>
-          </StackPanel>
-        </ScrollViewer>
-
-        <!-- Quick Find & Replace Bar -->
-        <StackPanel Grid.Column="1"
-                    Orientation="Horizontal"
-                    Spacing="6"
-                    VerticalAlignment="Center">
-          <TextBox x:Name="FindBox"
-                   Text="{Binding FindQuery, Mode=TwoWay}"
-                   Width="135"
-                   Height="26"
-                   FontSize="11.5"
-                   PlaceholderText="Find in doc…"
-                   KeyDown="OnFindBoxKeyDown" />
-          <TextBox Text="{Binding ReplaceText, Mode=TwoWay}"
-                   Width="125"
-                   Height="26"
-                   FontSize="11.5"
-                   PlaceholderText="Replace with…" />
-          <Button Content="Replace"
-                  Classes="linear-ghost"
-                  Height="26"
-                  Padding="8,0"
-                  FontSize="11.5"
-                  Click="OnReplaceClick" />
-          <Button Content="All"
-                  Classes="linear-ghost"
-                  Height="26"
-                  Padding="8,0"
-                  FontSize="11.5"
-                  Click="OnReplaceAllClick" />
-          <TextBlock Text="{Binding SearchStatusLabel}"
-                     FontSize="11"
-                     Foreground="{DynamicResource TextSecondaryBrush}"
-                     VerticalAlignment="Center" />
-        </StackPanel>
-      </Grid>
-    </Border>
-
-    <!-- Complex / Embedded Word Elements Notice Banner -->
-    <Border Grid.Row="1"
-            IsVisible="{Binding HasUnsupportedElementsWarning}"
-            Background="{DynamicResource PanelBackgroundBrush}"
-            BorderBrush="#D97706"
-            BorderThickness="0,0,0,1"
-            Padding="14,8">
+            Padding="14,7">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <TextBlock Grid.Column="0"
                    Text="{Binding UnsupportedElementsWarning}"
@@ -171,90 +22,82 @@
                    VerticalAlignment="Center" />
         <Button Grid.Column="1"
                 Command="{Binding DismissUnsupportedWarningCommand}"
-                Classes="linear-ghost"
-                Height="24"
-                Padding="8,0"
+                Classes="office-secondary"
+                MinHeight="22"
+                Padding="8,2"
                 ToolTip.Tip="Dismiss notice">
           <TextBlock Text="Dismiss" FontSize="11.5" />
         </Button>
       </Grid>
     </Border>
 
-    <!-- Document Paper Canvas -->
-    <ScrollViewer Grid.Row="2"
+    <!-- Document Paper Desk (all formatting lives in the shared top Ribbon / Classic Toolbar) -->
+    <ScrollViewer Grid.Row="1"
                   HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Auto"
-                  Padding="24,24,24,84">
-      <Border MaxWidth="820"
-              MinHeight="960"
+                  Padding="24,20,24,28">
+      <Border Width="816"
+              MinHeight="1056"
               HorizontalAlignment="Center"
-              Background="{DynamicResource FloatingToolbarBrush}"
-              BorderBrush="{DynamicResource HairlineBorderBrush}"
+              Background="{DynamicResource PaperSurfaceBrush}"
+              BorderBrush="{DynamicResource PageBorderBrush}"
               BorderThickness="1"
-              CornerRadius="6"
-              Padding="56,48">
+              CornerRadius="0"
+              BoxShadow="{StaticResource PaperShadowBrush}"
+              Padding="72,64">
         <ItemsControl ItemsSource="{Binding Blocks}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:RichDocBlockViewModel">
               <Border Margin="{Binding BlockMargin}"
-                      Padding="6,3"
-                      CornerRadius="4"
+                      Padding="4,2"
                       BorderThickness="1"
-                      BorderBrush="{DynamicResource HairlineBorderBrush}"
+                      BorderBrush="Transparent"
                       Classes.selected-block="{Binding IsSelected}">
                 <Grid>
-                  <!-- Text / Heading / List Block -->
-                  <Grid ColumnDefinitions="Auto,*"
-                        IsVisible="{Binding IsTextBlock}">
+                  <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsTextBlock}">
                     <TextBlock Grid.Column="0"
                                Text="{Binding ListPrefix}"
+                               FontFamily="{StaticResource DefaultDocFont}"
                                FontSize="{Binding BlockFontSize}"
                                FontWeight="SemiBold"
-                               Foreground="{DynamicResource AccentBrush}"
-                               Margin="0,4,10,0"
+                               Foreground="#1F1F1F"
+                               Margin="0,2,8,0"
                                VerticalAlignment="Top"
                                IsVisible="{Binding IsBullet}" />
                     <TextBlock Grid.Column="0"
                                Text="{Binding ListPrefix}"
+                               FontFamily="{StaticResource DefaultDocFont}"
                                FontSize="{Binding BlockFontSize}"
                                FontWeight="SemiBold"
-                               Foreground="{DynamicResource AccentBrush}"
-                               Margin="0,4,10,0"
+                               Foreground="#1F1F1F"
+                               Margin="0,2,8,0"
                                VerticalAlignment="Top"
                                IsVisible="{Binding IsNumbered}" />
 
-                    <Grid Grid.Column="1">
-                      <TextBox Text="{Binding Text, Mode=TwoWay}"
-                               FontSize="{Binding BlockFontSize}"
-                               FontWeight="{Binding BlockFontWeight}"
-                               FontStyle="{Binding BlockFontStyle}"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               Background="Transparent"
-                               BorderThickness="0"
-                               Padding="2,2"
-                               AcceptsReturn="True"
-                               TextWrapping="Wrap"
-                               PlaceholderText="Type here…"
-                               GotFocus="OnBlockControlGotFocus"
-                               LostFocus="OnBlockTextSelectionUpdated"
-                               PointerReleased="OnBlockTextSelectionUpdated"
-                               KeyUp="OnBlockTextSelectionUpdated" />
-                      <Border Height="1.5"
-                              Background="{DynamicResource TextPrimaryBrush}"
-                              Opacity="0.72"
-                              Margin="2,0,2,2"
-                              VerticalAlignment="Bottom"
-                              IsHitTestVisible="False"
-                              IsVisible="{Binding IsUnderline}" />
-                    </Grid>
+                    <TextBox Grid.Column="1"
+                             Text="{Binding Text, Mode=TwoWay}"
+                             FontFamily="{StaticResource DefaultDocFont}"
+                             FontSize="{Binding BlockFontSize}"
+                             FontWeight="{Binding BlockFontWeight}"
+                             FontStyle="{Binding BlockFontStyle}"
+                             Foreground="#1F1F1F"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Padding="2,2"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             PlaceholderText="Type here…"
+                             GotFocus="OnBlockControlGotFocus"
+                             LostFocus="OnBlockTextSelectionUpdated"
+                             PointerReleased="OnBlockTextSelectionUpdated"
+                             KeyUp="OnBlockTextSelectionUpdated" />
                   </Grid>
 
                   <!-- Editable Table Block -->
                   <Border IsVisible="{Binding IsTableBlock}"
-                          BorderBrush="{DynamicResource HairlineBorderBrush}"
+                          BorderBrush="#C6C6C6"
                           BorderThickness="1"
-                          CornerRadius="4"
-                          Padding="4"
+                          Padding="0"
                           GotFocus="OnBlockControlGotFocus">
                     <ItemsControl ItemsSource="{Binding TableRows}">
                       <ItemsControl.ItemTemplate>
@@ -267,12 +110,11 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                               <DataTemplate x:DataType="vm:RichDocTableCellViewModel">
-                                <Border BorderBrush="{DynamicResource HairlineBorderBrush}"
-                                        BorderThickness="0.5"
-                                        Padding="4,2">
+                                <Border BorderBrush="#C6C6C6" BorderThickness="0.5" Padding="6,4">
                                   <TextBox Text="{Binding Text, Mode=TwoWay}"
-                                           FontSize="12.5"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           FontFamily="{StaticResource DefaultDocFont}"
+                                           FontSize="12"
+                                           Foreground="#1F1F1F"
                                            Background="Transparent"
                                            BorderThickness="0"
                                            TextWrapping="Wrap"

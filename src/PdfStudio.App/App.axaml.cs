@@ -35,11 +35,14 @@ public partial class App : Application
 
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
-            CrashLogger.LogException(e.Exception, "Dispatcher.UIThread.UnhandledException");
             if (Services?.GetService<MainWindowViewModel>() is { } vm)
             {
-                vm.ShowErrorDialog($"An unexpected error occurred:\n{e.Exception.Message}");
+                vm.ShowExceptionDialog(e.Exception, "Dispatcher.UIThread.UnhandledException");
                 e.Handled = true;
+            }
+            else
+            {
+                CrashLogger.LogException(e.Exception, "Dispatcher.UIThread.UnhandledException");
             }
         };
 
@@ -60,17 +63,30 @@ public partial class App : Application
                 }
             };
 
-            if (desktop.Args is { Length: > 0 } && !string.IsNullOrWhiteSpace(desktop.Args[0]))
+            if (desktop.Args is { Length: > 0 })
             {
-                string startupPath = Path.GetFullPath(desktop.Args[0]);
-                if (File.Exists(startupPath))
+                var startupPaths = desktop.Args
+                    .Where(a => !string.IsNullOrWhiteSpace(a) && !a.StartsWith('-'))
+                    .Select(Path.GetFullPath)
+                    .Where(File.Exists)
+                    .ToList();
+
+                if (startupPaths.Count > 0)
                 {
-                    _ = vm.LoadFileAsync(startupPath);
+                    _ = OpenStartupFilesAsync(vm, startupPaths);
                 }
             }
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static async Task OpenStartupFilesAsync(MainWindowViewModel vm, IReadOnlyList<string> paths)
+    {
+        foreach (string path in paths)
+        {
+            await vm.LoadFileAsync(path);
+        }
     }
 
     public static void HandleExternalLaunchMessage(string message)

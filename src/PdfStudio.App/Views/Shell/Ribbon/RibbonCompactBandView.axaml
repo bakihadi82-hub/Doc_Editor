@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonCompactBandView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <Border Height="38"
+          Background="{DynamicResource RibbonSurfaceBrush}"
+          BorderBrush="{DynamicResource HairlineBorderBrush}"
+          BorderThickness="0,0,0,1"
+          Padding="8,0">
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-btn" Command="{Binding OpenDocumentCommand}" ToolTip.Tip="Open (Ctrl+O)"><Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Width="14" Height="14" /></Button>
+        <Button Classes="ribbon-btn" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Save (Ctrl+S)"><Path Classes="icon-stroke" Data="{StaticResource IconSave}" Width="14" Height="14" /></Button>
+        <Button Classes="ribbon-btn" Command="{Binding ExportToPdfCommand}" IsEnabled="{Binding CanExportPdf}" ToolTip.Tip="Export PDF"><Path Classes="icon-stroke" Data="{StaticResource IconExportPdf}" Width="14" Height="14" /></Button>
+
+        <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+
+        <Button Classes="ribbon-btn" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="Undo (Ctrl+Z)"><Path Classes="icon-stroke" Data="{StaticResource IconUndo}" Width="14" Height="14" /></Button>
+        <Button Classes="ribbon-btn" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="Redo (Ctrl+Y)"><Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="14" Height="14" /></Button>
+        <Button Classes="ribbon-btn" Command="{Binding OpenSearchBarCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Find (Ctrl+F)"><Path Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="14" Height="14" /></Button>
+        <Button Classes="ribbon-btn" Command="{Binding OpenReplaceBarCommand}" IsEnabled="{Binding CanReplaceActiveWorkspace}" ToolTip.Tip="Replace (Ctrl+H)"><Path Classes="icon-stroke" Data="{StaticResource IconReplace}" Width="14" Height="14" /></Button>
+
+        <!-- RichDoc inline compact -->
+        <Panel IsVisible="{Binding IsRichDocWorkspaceActive}">
+          <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveRichDocTab}">
+            <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsHeadingActive}" Command="{Binding CycleHeadingCommand}" MinWidth="44"><TextBlock Text="{Binding HeadingLabel}" FontWeight="SemiBold" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" Width="24"><TextBlock Text="B" FontWeight="Bold" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" Width="24"><TextBlock Text="I" FontStyle="Italic" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" Width="24"><TextBlock Text="U" TextDecorations="Underline" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}" ToolTip.Tip="Bullet List"><Path Classes="icon-stroke" Data="{StaticResource IconBulletList}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}" ToolTip.Tip="Numbered List"><Path Classes="icon-stroke" Data="{StaticResource IconNumberList}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding InsertTableCommand}" ToolTip.Tip="Insert Table"><Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="13" Height="13" /></Button>
+          </StackPanel>
+        </Panel>
+
+        <!-- PDF inline compact -->
+        <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsPdfWorkspaceActive}">
+          <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsSelectTool}" Command="{Binding SetSelectToolCommand}" ToolTip.Tip="Select (V)"><Path Classes="icon-stroke" Data="{StaticResource IconPointer}" Width="13" Height="13" /></Button>
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsHandTool}" Command="{Binding SetHandToolCommand}" ToolTip.Tip="Hand (H)"><Path Classes="icon-stroke" Data="{StaticResource IconHand}" Width="13" Height="13" /></Button>
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsHighlightTool}" Command="{Binding SetHighlightToolCommand}" ToolTip.Tip="Highlight (U)"><Path Classes="icon-stroke" Data="{StaticResource IconHighlight}" Width="13" Height="13" /></Button>
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsDrawTool}" Command="{Binding SetDrawToolCommand}" ToolTip.Tip="Draw (P)"><Path Classes="icon-stroke" Data="{StaticResource IconPen}" Width="13" Height="13" /></Button>
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsRedactTool}" Command="{Binding SetRedactToolCommand}" ToolTip.Tip="Redact (R)"><Path Classes="icon-stroke" Data="{StaticResource IconRedact}" Width="13" Height="13" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding OpenSignatureModalCommand}" ToolTip.Tip="Sign"><Path Classes="icon-stroke" Data="{StaticResource IconSignature}" Width="13" Height="13" /></Button>
+        </StackPanel>
+
+        <!-- Spreadsheet inline compact -->
+        <Panel IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
+          <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveSpreadsheetTab}">
+            <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+            <Button Classes="ribbon-btn" Command="{Binding InsertRowBelowCommand}" ToolTip.Tip="Insert Row"><TextBlock Text="+ Row" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding InsertColumnRightCommand}" ToolTip.Tip="Insert Column"><TextBlock Text="+ Col" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding SortAscendingCommand}" ToolTip.Tip="Sort A→Z"><Path Classes="icon-stroke" Data="{StaticResource IconSortAsc}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding SortDescendingCommand}" ToolTip.Tip="Sort Z→A"><Path Classes="icon-stroke" Data="{StaticResource IconSortDesc}" Width="13" Height="13" /></Button>
+          </StackPanel>
+        </Panel>
+
+        <!-- Markdown inline compact -->
+        <Panel IsVisible="{Binding IsMarkdownWorkspaceActive}">
+          <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveMarkdownTab}">
+            <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsEditorMode}" Command="{Binding SetEditorModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Editor" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Split" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Reader" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" ToolTip.Tip="Word Wrap"><Path Classes="icon-stroke" Data="{StaticResource IconWrap}" Width="13" Height="13" /></Button>
+          </StackPanel>
+        </Panel>
+
+        <!-- Image inline compact -->
+        <Panel IsVisible="{Binding IsImageWorkspaceActive}">
+          <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveImageTab}">
+            <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+            <Button Classes="ribbon-btn" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left"><Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right"><Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop"><Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize"><Path Classes="icon-stroke" Data="{StaticResource IconResize}" Width="13" Height="13" /></Button>
+          </StackPanel>
+        </Panel>
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

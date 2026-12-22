@@ -1,334 +1,135 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
-             xmlns:shell="using:PdfStudio.App.Views.Shell"
              x:Class="PdfStudio.App.Views.Shell.StatusBarView"
              x:DataType="vm:MainWindowViewModel"
-             UseLayoutRounding="True"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Bottom"
-             Margin="0,0,0,16">
-  <StackPanel Spacing="8">
-
-    <Border Classes="floating-toolbar"
-            HorizontalAlignment="Center"
-            Padding="12,6"
-            IsHitTestVisible="False"
-            IsVisible="{Binding IsToastVisible}">
-      <TextBlock Text="{Binding ToastMessage}"
-                 Classes="type-micro"
-                 Foreground="{DynamicResource TextPrimaryBrush}" />
-    </Border>
-
-    <shell:PdfToolPropertiesBarView />
-
-    <Border Classes="floating-toolbar"
-            HorizontalAlignment="Center"
-            IsVisible="{Binding HasOpenDocument}">
-      <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-
-        <!-- PDF Toolset -->
-        <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsPdfWorkspaceActive}">
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsSelectTool}"
-                  Command="{Binding SetSelectToolCommand}"
-                  ToolTip.Tip="Select &amp; Copy Text (V)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPointer}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsHandTool}"
-                  Command="{Binding SetHandToolCommand}"
-                  ToolTip.Tip="Hand Pan (H)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconHand}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsEditTextTool}"
-                  Command="{Binding SetEditTextToolCommand}"
-                  ToolTip.Tip="Edit PDF Text Inline (E)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconEditText}" />
-          </Button>
-
-          <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
-
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsHighlightTool}"
-                  Command="{Binding SetHighlightToolCommand}"
-                  ToolTip.Tip="Highlight (U)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconHighlight}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsUnderlineTool}"
-                  Command="{Binding SetUnderlineToolCommand}"
-                  ToolTip.Tip="Underline">
-            <Path Classes="icon-stroke" Data="{StaticResource IconUnderline}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsDrawTool}"
-                  Command="{Binding SetDrawToolCommand}"
-                  ToolTip.Tip="Draw (P)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPen}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsTextTool}"
-                  Command="{Binding SetTextToolCommand}"
-                  ToolTip.Tip="Text Box (T)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconType}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsNoteTool}"
-                  Command="{Binding SetNoteToolCommand}"
-                  ToolTip.Tip="Note (N)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconNote}" />
-          </Button>
-
-          <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
-
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsRedactTool}"
-                  Command="{Binding SetRedactToolCommand}"
-                  ToolTip.Tip="Redact (R)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconRedact}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding OpenSignatureModalCommand}"
-                  IsEnabled="{Binding HasOpenDocument}"
-                  ToolTip.Tip="Sign">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSignature}" />
-          </Button>
-
-          <Button Classes="linear-accent"
-                  Command="{Binding ApplyRedactionsAndSaveCommand}"
-                  IsVisible="{Binding HasPendingRedactions}"
-                  Margin="6,0,2,0"
-                  Padding="10,4"
-                  ToolTip.Tip="Permanently apply redactions and save">
-            <TextBlock Text="Apply &amp; Save" Classes="type-micro" Foreground="{DynamicResource AccentTextBrush}" />
-          </Button>
-
-          <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
-
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding PreviousPageCommand}"
-                  ToolTip.Tip="Previous Page">
-            <Path Classes="icon-stroke" Data="{StaticResource IconChevronUp}" />
-          </Button>
-          <Button Classes="linear-ghost"
+             UseLayoutRounding="True">
+  <Border Height="24"
+          Background="{DynamicResource StatusBarBackgroundBrush}"
+          BorderBrush="{DynamicResource HairlineBorderBrush}"
+          BorderThickness="0,1,0,0"
+          Padding="8,0">
+    <Grid ColumnDefinitions="*,Auto">
+      <!-- Left Cluster: Page/Position, Stats, Format, Encoding, Inline Toast -->
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <!-- PDF Clickable Page X of Y Jump -->
+        <Panel IsVisible="{Binding ShowStatusPageJump}">
+          <Button Classes="status-btn"
                   Command="{Binding BeginPageJumpCommand}"
                   IsVisible="{Binding !IsPageJumpEditing}"
-                  Padding="6,4"
-                  VerticalAlignment="Center"
-                  ToolTip.Tip="Jump to page">
-            <TextBlock Text="{Binding PageCounterText}"
-                       Classes="mono-num"
-                       VerticalAlignment="Center" />
+                  ToolTip.Tip="Click to jump to a specific page">
+            <TextBlock Text="{Binding PageCounterText}" Classes="office-status" />
           </Button>
           <TextBox x:Name="PageJumpTextBox"
                    IsVisible="{Binding IsPageJumpEditing}"
                    Text="{Binding PageJumpInput, Mode=TwoWay}"
-                   Width="56"
-                   FontFamily="{StaticResource MonoFont}"
-                   FontSize="12"
-                   Padding="6,3"
+                   Width="52"
+                   Height="20"
+                   FontSize="11"
+                   Padding="4,0"
                    TextAlignment="Center"
-                   VerticalAlignment="Center"
+                   VerticalContentAlignment="Center"
                    KeyDown="PageJumpTextBox_OnKeyDown"
                    LostFocus="PageJumpTextBox_OnLostFocus" />
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding NextPageCommand}"
-                  ToolTip.Tip="Next Page">
-            <Path Classes="icon-stroke" Data="{StaticResource IconChevronDown}" />
-          </Button>
+        </Panel>
 
-          <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
+        <!-- Non-PDF Position / Summary -->
+        <TextBlock Text="{Binding StatusPageOrPositionText}"
+                   Classes="office-status"
+                   IsVisible="{Binding !ShowStatusPageJump}"
+                   VerticalAlignment="Center" />
 
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding ZoomOutCommand}"
-                  ToolTip.Tip="Zoom Out (Ctrl+-)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconZoomOut}" />
+        <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" IsVisible="{Binding HasStatusStats}" />
+        <TextBlock Text="{Binding StatusStatsText}"
+                   Classes="office-status"
+                   IsVisible="{Binding HasStatusStats}"
+                   VerticalAlignment="Center" />
+
+        <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" IsVisible="{Binding HasOpenDocument}" />
+        <TextBlock Text="{Binding StatusFormatText}"
+                   Classes="office-status"
+                   IsVisible="{Binding HasOpenDocument}"
+                   VerticalAlignment="Center" />
+
+        <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" IsVisible="{Binding HasStatusEncoding}" />
+        <TextBlock Text="{Binding StatusEncodingText}"
+                   Classes="office-status"
+                   IsVisible="{Binding HasStatusEncoding}"
+                   VerticalAlignment="Center" />
+
+        <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" IsVisible="{Binding IsToastVisible}" />
+        <TextBlock Text="{Binding ToastMessage}"
+                   FontSize="11.5"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource AccentBrush}"
+                   IsVisible="{Binding IsToastVisible}"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Right Cluster: View Mode Segmented Toggles & Continuous Zoom Slider -->
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <!-- Markdown View Mode toggles -->
+        <Panel IsVisible="{Binding IsMarkdownWorkspaceActive}">
+          <StackPanel Orientation="Horizontal" Spacing="1" DataContext="{Binding ActiveMarkdownTab}">
+            <StackPanel Orientation="Horizontal" Spacing="1" IsVisible="{Binding IsMarkdownFile}">
+              <Button Classes="status-btn" Classes.active="{Binding IsEditorMode}" Command="{Binding SetEditorModeCommand}" ToolTip.Tip="Editor View">
+                <TextBlock Text="Edit" />
+              </Button>
+              <Button Classes="status-btn" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}" ToolTip.Tip="Split Preview">
+                <TextBlock Text="Split" />
+              </Button>
+              <Button Classes="status-btn" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}" ToolTip.Tip="Reader Mode">
+                <TextBlock Text="Read" />
+              </Button>
+              <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" Margin="4,0" />
+            </StackPanel>
+          </StackPanel>
+        </Panel>
+
+        <!-- PDF View Toggles -->
+        <StackPanel Orientation="Horizontal" Spacing="1" IsVisible="{Binding IsPdfWorkspaceActive}">
+          <Button Classes="status-btn" Command="{Binding FitToWidthCommand}" ToolTip.Tip="Fit Width (Alt+1)">
+            <Path Classes="icon-stroke" Data="{StaticResource IconFitWidth}" Width="12" Height="12" />
           </Button>
-          <Button Classes="linear-ghost"
-                  Command="{Binding ResetZoomCommand}"
-                  Padding="6,4"
-                  MinWidth="52"
-                  HorizontalContentAlignment="Center"
-                  ToolTip.Tip="Actual Size (Ctrl+0)">
-            <TextBlock Text="{Binding ZoomText}" Classes="mono-num" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding ZoomInCommand}"
-                  ToolTip.Tip="Zoom In (Ctrl+=)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconZoomIn}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding FitToWidthCommand}"
-                  ToolTip.Tip="Fit Width (Alt+1)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconFitWidth}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding FitToPageCommand}"
-                  ToolTip.Tip="Fit Page (Alt+2)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconFitPage}" />
+          <Button Classes="status-btn" Command="{Binding FitToPageCommand}" ToolTip.Tip="Fit Page (Alt+2)">
+            <Path Classes="icon-stroke" Data="{StaticResource IconFitPage}" Width="12" Height="12" />
           </Button>
           <Button x:Name="PdfDarkInvertButton"
-                  Classes="linear-ghost icon-btn"
+                  Classes="status-btn"
                   Classes.active="{Binding IsPdfDarkInvertEnabled}"
                   Command="{Binding TogglePdfDarkInvertCommand}"
-                  ToolTip.Tip="Dark Mode Content Inversion">
-            <Path Classes="icon-stroke" Data="{StaticResource IconMoon}" />
+                  ToolTip.Tip="Toggle PDF Dark Paper Inversion">
+            <Path Classes="icon-stroke" Data="{StaticResource IconMoon}" Width="12" Height="12" />
           </Button>
-
-          <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
-
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsLeftPanelOpen}"
-                  Command="{Binding ToggleLeftPanelCommand}"
-                  ToolTip.Tip="Pages ([)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPanelLeft}" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsRightPanelOpen}"
-                  Command="{Binding ToggleRightPanelCommand}"
-                  ToolTip.Tip="Inspector (])">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPanelRight}" />
-          </Button>
+          <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" Margin="4,0" />
         </StackPanel>
 
-        <!-- Spreadsheet Toolset -->
-        <Panel IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
-          <StackPanel Orientation="Horizontal" Spacing="4" DataContext="{Binding ActiveSpreadsheetTab}">
-            <Button Classes="linear-ghost" Command="{Binding BeginCellEditCommand}" Height="28" Padding="8,0" ToolTip.Tip="Edit Cell (F2)">
-              <TextBlock Text="Edit Cell (F2)" FontSize="11.5" />
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding InsertRowBelowCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="+ Row" FontSize="11.5" />
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding DeleteSelectedRowCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="- Row" FontSize="11.5" />
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding InsertColumnRightCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="+ Col" FontSize="11.5" />
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding DeleteSelectedColumnCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="- Col" FontSize="11.5" />
-            </Button>
-            <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="3,0" />
-            <Button Classes="linear-ghost" Command="{Binding SortAscendingCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="Sort A→Z" FontSize="11.5" />
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding SortDescendingCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="Sort Z→A" FontSize="11.5" />
-            </Button>
-          </StackPanel>
-        </Panel>
-
-        <!-- Rich Document (.docx) Toolset -->
-        <Panel IsVisible="{Binding IsRichDocWorkspaceActive}">
-          <StackPanel Orientation="Horizontal" Spacing="4" DataContext="{Binding ActiveRichDocTab}">
-            <Button Classes="linear-ghost" Classes.active="{Binding IsHeadingActive}" Command="{Binding CycleHeadingCommand}" Height="28" Padding="9,0">
-              <TextBlock Text="{Binding HeadingLabel}" FontSize="11.5" FontWeight="SemiBold" />
-            </Button>
-            <Button Classes="linear-ghost" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" Width="28" Height="28">
-              <TextBlock Text="B" FontWeight="Bold" FontSize="12" />
-            </Button>
-            <Button Classes="linear-ghost" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" Width="28" Height="28">
-              <TextBlock Text="I" FontStyle="Italic" FontSize="12" />
-            </Button>
-            <Button Classes="linear-ghost" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" Width="28" Height="28">
-              <TextBlock Text="U" TextDecorations="Underline" FontSize="12" />
-            </Button>
-            <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="3,0" />
-            <Button Classes="linear-ghost" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="• Bullet" FontSize="11.5" />
-            </Button>
-            <Button Classes="linear-ghost" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="1. List" FontSize="11.5" />
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding InsertTableCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="+ Table" FontSize="11.5" />
-            </Button>
-          </StackPanel>
-        </Panel>
-
-        <!-- Markdown & Code Toolset -->
-        <Panel IsVisible="{Binding IsMarkdownWorkspaceActive}">
-          <StackPanel Orientation="Horizontal" Spacing="4" DataContext="{Binding ActiveMarkdownTab}">
-            <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsMarkdownFile}">
-              <Button Classes="linear-ghost" Classes.active="{Binding IsEditorMode}" Command="{Binding SetEditorModeCommand}" Height="28" Padding="9,0">
-                <TextBlock Text="Editor" FontSize="11.5" />
-              </Button>
-              <Button Classes="linear-ghost" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}" Height="28" Padding="9,0">
-                <TextBlock Text="Split" FontSize="11.5" />
-              </Button>
-              <Button Classes="linear-ghost" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}" Height="28" Padding="9,0">
-                <TextBlock Text="Reader" FontSize="11.5" />
-              </Button>
-              <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="3,0" />
-            </StackPanel>
-            <Button Classes="linear-ghost" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" Height="28" Padding="9,0">
-              <TextBlock Text="Word Wrap" FontSize="11.5" />
-            </Button>
-          </StackPanel>
-        </Panel>
-
-        <!-- Image Viewer & Editor Toolset -->
-        <Panel IsVisible="{Binding IsImageWorkspaceActive}">
-          <StackPanel Orientation="Horizontal" Spacing="3" DataContext="{Binding ActiveImageTab}">
-            <Button Classes="linear-ghost icon-btn" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate 90° Left">
-              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" />
-            </Button>
-            <Button Classes="linear-ghost icon-btn" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate 90° Right">
-              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" />
-            </Button>
-            <Button Classes="linear-ghost icon-btn" Command="{Binding FlipHorizontalCommand}" ToolTip.Tip="Flip Horizontal">
-              <Path Classes="icon-stroke" Data="{StaticResource IconFlipH}" />
-            </Button>
-            <Button Classes="linear-ghost icon-btn" Command="{Binding FlipVerticalCommand}" ToolTip.Tip="Flip Vertical">
-              <Path Classes="icon-stroke" Data="{StaticResource IconFlipV}" />
-            </Button>
-            <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="3,0" />
-            <Button Classes="linear-ghost" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" Height="28" Padding="8,0" ToolTip.Tip="Crop Image">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="12" Height="12" />
-                <TextBlock Text="Crop" FontSize="11.5" />
-              </StackPanel>
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding OpenResizePanelCommand}" Height="28" Padding="8,0" ToolTip.Tip="Resize Image">
-              <TextBlock Text="Resize" FontSize="11.5" />
-            </Button>
-            <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="3,0" />
-            <Button Classes="linear-ghost icon-btn" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom Out">
-              <Path Classes="icon-stroke" Data="{StaticResource IconZoomOut}" />
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding ResetZoomCommand}" Height="28" Padding="6,0" ToolTip.Tip="100%">
-              <TextBlock Text="{Binding ZoomPercent, StringFormat='{}{0}%'}" Classes="mono-num" />
-            </Button>
-            <Button Classes="linear-ghost icon-btn" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom In">
-              <Path Classes="icon-stroke" Data="{StaticResource IconZoomIn}" />
-            </Button>
-            <Button Classes="linear-ghost" Command="{Binding FitToScreenCommand}" Height="28" Padding="8,0">
-              <TextBlock Text="Fit" FontSize="11.5" />
-            </Button>
-          </StackPanel>
-        </Panel>
-
-        <!-- Shared Quick Save & Export PDF (for non-PDF editors) -->
-        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !IsPdfWorkspaceActive}">
-          <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="4,0" />
-          <Button Classes="save-pill"
-                  Classes.dirty="{Binding HasUnsavedChanges}"
-                  Command="{Binding SaveDocumentCommand}"
-                  Height="26"
-                  Padding="10,2">
-            <TextBlock Text="Save" FontSize="11.5" />
+        <!-- Image Fit Button -->
+        <StackPanel Orientation="Horizontal" Spacing="1" IsVisible="{Binding IsImageWorkspaceActive}">
+          <Button Classes="status-btn" Command="{Binding FitToWindowCommand}" ToolTip.Tip="Fit Image to Window">
+            <TextBlock Text="Fit" />
           </Button>
-          <Button Classes="linear-surface"
-                  Command="{Binding ExportToPdfCommand}"
-                  Height="26"
-                  Padding="10,2">
-            <TextBlock Text="Export PDF" FontSize="11.5" />
-          </Button>
+          <Border Width="1" Height="12" Background="{DynamicResource HairlineBorderBrush}" Margin="4,0" />
         </StackPanel>
+
+        <!-- Continuous Zoom Slider (25% - 400%) -->
+        <Button Classes="status-btn" Width="20" Padding="0" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" ToolTip.Tip="Zoom Out (Ctrl+-)">
+          <Path Classes="icon-stroke" Data="{StaticResource IconMinus}" Width="10" Height="10" />
+        </Button>
+        <Slider Width="110"
+                Minimum="25"
+                Maximum="400"
+                Value="{Binding StatusZoomValue, Mode=TwoWay}"
+                IsEnabled="{Binding CanZoomActiveWorkspace}"
+                VerticalAlignment="Center"
+                ToolTip.Tip="Zoom Level (25% – 400%)" />
+        <Button Classes="status-btn" Width="20" Padding="0" Command="{Binding ZoomInCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" ToolTip.Tip="Zoom In (Ctrl+=)">
+          <Path Classes="icon-stroke" Data="{StaticResource IconPlus}" Width="10" Height="10" />
+        </Button>
+        <Button Classes="status-btn" MinWidth="42" HorizontalContentAlignment="Center" Command="{Binding ResetZoomCommand}" IsEnabled="{Binding CanZoomActiveWorkspace}" ToolTip.Tip="Actual Size (Ctrl+0)">
+          <TextBlock Text="{Binding ZoomText}" Classes="mono-num" FontSize="11" />
+        </Button>
       </StackPanel>
-    </Border>
-  </StackPanel>
+    </Grid>
+  </Border>
 </UserControl>

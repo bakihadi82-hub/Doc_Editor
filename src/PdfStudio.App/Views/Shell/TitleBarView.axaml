@@ -1,104 +1,113 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
-             xmlns:shell="using:PdfStudio.App.Views.Shell"
              x:Class="PdfStudio.App.Views.Shell.TitleBarView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True">
-  <Border Height="40"
-          Background="{DynamicResource PanelBackgroundBrush}"
+  <Border Height="32"
+          Background="{DynamicResource AppChromeBackgroundBrush}"
           BorderBrush="{DynamicResource HairlineBorderBrush}"
           BorderThickness="0,0,0,1"
           PointerPressed="TitleBar_OnPointerPressed"
           DoubleTapped="TitleBar_OnDoubleTapped">
     <Grid ColumnDefinitions="Auto,*,Auto">
 
-      <!-- Brand Mark -->
-      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="12,0,8,0" VerticalAlignment="Center">
-        <Border Width="22"
-                Height="22"
-                CornerRadius="6"
-                Background="{DynamicResource AccentBrush}">
+      <!-- Left: App Icon + Quick Access Toolbar -->
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" Margin="8,0,0,0" VerticalAlignment="Center">
+        <Border Width="18" Height="18" CornerRadius="3" Background="{DynamicResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center">
           <Path Data="{StaticResource IconFileText}"
                 Stroke="{DynamicResource AccentTextBrush}"
-                StrokeThickness="1.5"
-                StrokeLineCap="Round"
-                StrokeJoin="Round"
+                StrokeThickness="1.4"
                 Fill="Transparent"
                 Stretch="Uniform"
-                Width="12"
-                Height="12"
+                Width="11"
+                Height="11"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center" />
         </Border>
-        <TextBlock Text="Document Studio"
-                   Classes="type-control"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource TextPrimaryBrush}"
-                   VerticalAlignment="Center"
-                   IsVisible="{Binding !HasOpenDocument}" />
+
+        <Button Classes="qat-btn"
+                Command="{Binding SaveDocumentCommand}"
+                IsEnabled="{Binding HasOpenDocument}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Save (Ctrl+S)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Save changes to the active document." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <Path Classes="icon-stroke" Data="{StaticResource IconSave}" Width="14" Height="14" />
+        </Button>
+
+        <Button Classes="qat-btn"
+                Command="{Binding UndoCommand}"
+                IsEnabled="{Binding CanUndo}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Undo (Ctrl+Z)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Reverse the most recent edit." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <Path Classes="icon-stroke" Data="{StaticResource IconUndo}" Width="14" Height="14" />
+        </Button>
+
+        <Button Classes="qat-btn"
+                Command="{Binding RedoCommand}"
+                IsEnabled="{Binding CanRedo}">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Redo (Ctrl+Y)" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Reapply the last undone edit." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="14" Height="14" />
+        </Button>
+
+        <Button Classes="qat-btn" Width="18">
+          <ToolTip.Tip>
+            <StackPanel Spacing="2" MaxWidth="220">
+              <TextBlock Text="Customize Toolbar" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="Switch between Ribbon, Classic Menus, and themes." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem Header="Tabbed Ribbon Mode" Command="{Binding SetRibbonModeCommand}" />
+              <MenuItem Header="Classic Menu &amp; Toolbar Mode" Command="{Binding SetClassicModeCommand}" />
+              <MenuItem Header="Toggle Compact Ribbon" Command="{Binding ToggleCompactRibbonCommand}" />
+              <Separator />
+              <MenuItem Header="Themes…" Command="{Binding ToggleThemePickerCommand}" />
+              <MenuItem Header="Command Palette (Ctrl+K)" Command="{Binding ToggleCommandPaletteCommand}" />
+            </MenuFlyout>
+          </Button.Flyout>
+          <Path Classes="icon-stroke" Data="{StaticResource IconChevronDown}" Width="10" Height="10" />
+        </Button>
       </StackPanel>
 
-      <!-- Document Tab Strip -->
-      <shell:DocumentTabStripView Grid.Column="1" VerticalAlignment="Bottom" />
-
-      <!-- Right: Undo / Redo / Find / Theme Switcher + Native Windows Caption Buttons -->
-      <StackPanel Grid.Column="2"
+      <!-- Center: Clean Document Title & Save State -->
+      <StackPanel Grid.Column="1"
                   Orientation="Horizontal"
-                  HorizontalAlignment="Right"
-                  VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,8,0">
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding UndoCommand}"
-                  IsVisible="{Binding HasOpenDocument}"
-                  ToolTip.Tip="Undo (Ctrl+Z)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconUndo}" Width="14" Height="14" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Command="{Binding RedoCommand}"
-                  IsVisible="{Binding HasOpenDocument}"
-                  ToolTip.Tip="Redo (Ctrl+Y)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="14" Height="14" />
-          </Button>
-          <Button Classes="linear-ghost icon-btn"
-                  Classes.active="{Binding IsSearchBarOpen}"
-                  Command="{Binding OpenSearchBarCommand}"
-                  IsVisible="{Binding HasOpenDocument}"
-                  ToolTip.Tip="Find (Ctrl+F)">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="14" Height="14" />
-          </Button>
+                  Spacing="6"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  IsHitTestVisible="False">
+        <TextBlock Text="{Binding WindowHeaderTitle}"
+                   FontSize="12"
+                   FontWeight="Normal"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   MaxWidth="420"
+                   TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{Binding WindowSaveStateBadge}"
+                   FontSize="11.5"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   IsVisible="{Binding HasOpenDocument}" />
+      </StackPanel>
 
-          <Button Classes="linear-ghost"
-                  Classes.active="{Binding IsThemePickerOpen}"
-                  Command="{Binding ToggleThemePickerCommand}"
-                  Height="26"
-                  Padding="8,4"
-                  ToolTip.Tip="Themes (Ctrl+Alt+T)">
-            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <Ellipse Width="8"
-                       Height="8"
-                       Fill="{Binding SelectedThemeAccentBrush}"
-                       Stroke="{DynamicResource FloatingBorderBrush}"
-                       StrokeThickness="1"
-                       VerticalAlignment="Center" />
-              <TextBlock Text="{Binding SelectedTheme.Name}"
-                         Classes="type-micro"
-                         Foreground="{DynamicResource TextPrimaryBrush}"
-                         VerticalAlignment="Center" />
-              <Path Classes="icon-stroke" Data="{StaticResource IconChevronDown}" Width="11" Height="11" />
-            </StackPanel>
-          </Button>
-        </StackPanel>
-
-        <Border Width="1"
-                Height="16"
-                Background="{DynamicResource HairlineBorderBrush}"
-                Margin="0,0,4,0" />
-
+      <!-- Right: Native Windows Caption Buttons (46x32) -->
+      <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
         <Button Classes="caption-btn" Click="MinimizeButton_OnClick" ToolTip.Tip="Minimize">
           <Path Data="{StaticResource IconMinimizeWin}"
                 Stroke="{Binding $parent[TemplatedControl].Foreground}"
-                StrokeThickness="1.25"
+                StrokeThickness="1.2"
                 StrokeLineCap="Round"
                 Stretch="None"
                 Width="12"
@@ -106,11 +115,11 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center" />
         </Button>
-        <Button Classes="caption-btn" Click="MaximizeButton_OnClick" ToolTip.Tip="Maximize">
-          <Path Classes="icon-stroke" Data="{StaticResource IconMaximizeWin}" Width="11" Height="11" />
+        <Button Classes="caption-btn" Click="MaximizeButton_OnClick" ToolTip.Tip="Maximize / Restore">
+          <Path Classes="icon-stroke" Data="{StaticResource IconMaximizeWin}" Width="10" Height="10" />
         </Button>
         <Button Classes="caption-btn caption-close" Click="CloseButton_OnClick" ToolTip.Tip="Close">
-          <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="12" Height="12" />
+          <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="11" Height="11" />
         </Button>
       </StackPanel>
     </Grid>

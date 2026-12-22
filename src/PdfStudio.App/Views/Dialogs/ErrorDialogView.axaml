@@ -5,31 +5,55 @@
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True"
              IsHitTestVisible="{Binding IsErrorModalOpen}">
-  <Grid Classes="modal-overlay"
-        Classes.open="{Binding IsErrorModalOpen}">
+  <Grid Classes="office-modal-overlay" Classes.open="{Binding IsErrorModalOpen}">
     <Border Background="{DynamicResource ModalScrimBrush}" />
-    <Border Classes="modal-card"
-            Width="400"
+    <Border Width="440"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Background="{DynamicResource FloatingToolbarBrush}"
-            BorderBrush="{DynamicResource FloatingBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="{StaticResource FloatingCornerRadius}"
-            BoxShadow="{DynamicResource ModalDialogShadow}"
+            Classes="office-dialog-card"
             Padding="20">
-      <StackPanel Spacing="14">
-        <TextBlock Text="Something went wrong" Classes="type-section" />
+      <StackPanel Spacing="12">
+        <TextBlock Text="{Binding ErrorModalTitle}" Classes="office-dialog-title" />
         <TextBlock Text="{Binding ErrorModalMessage}"
-                   Classes="type-control"
+                   FontSize="12.5"
                    Foreground="{DynamicResource TextSecondaryBrush}"
                    TextWrapping="Wrap" />
-        <Button Classes="linear-accent"
-                Command="{Binding CloseErrorModalCommand}"
-                HorizontalAlignment="Right"
-                Padding="18,6">
-          <TextBlock Text="OK" Foreground="{DynamicResource AccentTextBrush}" />
-        </Button>
+
+        <StackPanel Spacing="6" IsVisible="{Binding HasErrorModalDetails}">
+          <Button Classes="office-ghost"
+                  Command="{Binding ToggleErrorDetailsCommand}"
+                  HorizontalAlignment="Left"
+                  Padding="4,2">
+            <TextBlock Text="Technical details" FontSize="11.5" Foreground="{DynamicResource AccentBrush}" />
+          </Button>
+          <Border IsVisible="{Binding IsErrorDetailsExpanded}"
+                  Background="{DynamicResource PanelSurfaceBrush}"
+                  BorderBrush="{DynamicResource HairlineBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="3"
+                  Padding="8">
+            <ScrollViewer MaxHeight="140">
+              <TextBlock Text="{Binding ErrorModalDetails}"
+                         FontFamily="{StaticResource MonoFont}"
+                         FontSize="10.5"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         TextWrapping="Wrap" />
+            </ScrollViewer>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="office-secondary"
+                  Command="{Binding CopyErrorDetailsCommand}"
+                  IsVisible="{Binding HasErrorModalDetails}">
+            <TextBlock Text="Copy Details" />
+          </Button>
+          <Button Classes="office-primary"
+                  Command="{Binding CloseErrorModalCommand}"
+                  MinWidth="76">
+            <TextBlock Text="OK" />
+          </Button>
+        </StackPanel>
       </StackPanel>
     </Border>
   </Grid>

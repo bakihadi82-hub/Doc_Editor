@@ -15,21 +15,31 @@ public sealed record ThemePreset(
     string Name,
     string CategoryLabel,
     bool IsDark,
-    string DeskHex,
-    string SidebarHex,
-    string SubtleHex,
-    string ToolbarHex,
+    string AppChromeHex,
+    string RibbonSurfaceHex,
+    string DeskCanvasHex,
+    string PaperSurfaceHex,
+    string PanelSurfaceHex,
+    string StatusBarHex,
+    string RulerBackgroundHex,
+    string RulerActiveMarginHex,
     string HairlineBorderHex,
-    string FloatingBorderHex,
-    string PageBorderHex,
-    string PageShadowHex,
+    string InputBorderHex,
     string TextPrimaryHex,
     string TextSecondaryHex,
-    string TextTertiaryHex,
+    string TextDisabledHex,
+    string ControlHoverHex,
+    string ControlPressedHex,
+    string ControlCheckedHex,
+    string ControlCheckedBorderHex,
     string AccentHex,
     string AccentHoverHex,
-    string AccentSubtleHex,
-    string AccentTextHex)
+    string AccentTextHex,
+    string WarningBannerHex,
+    string DangerHex,
+    string PageBorderHex,
+    string PageShadowHex,
+    string BackstageRailHex)
 {
     public SKColor PageBorderSkColor => ParseSkColor(PageBorderHex);
     public SKColor PageShadowSkColor => ParseSkColor(PageShadowHex);
@@ -53,9 +63,9 @@ public sealed partial class ThemeOptionViewModel : ObservableObject
     public string Name => Preset.Name;
     public string CategoryLabel => Preset.CategoryLabel;
     public bool IsDark => Preset.IsDark;
-    public IBrush DeskBrush => new SolidColorBrush(Color.Parse(Preset.DeskHex));
-    public IBrush SidebarBrush => new SolidColorBrush(Color.Parse(Preset.SidebarHex));
-    public IBrush ToolbarBrush => new SolidColorBrush(Color.Parse(Preset.ToolbarHex));
+    public IBrush DeskBrush => new SolidColorBrush(Color.Parse(Preset.DeskCanvasHex));
+    public IBrush ChromeBrush => new SolidColorBrush(Color.Parse(Preset.AppChromeHex));
+    public IBrush RibbonBrush => new SolidColorBrush(Color.Parse(Preset.RibbonSurfaceHex));
     public IBrush AccentBrush => new SolidColorBrush(Color.Parse(Preset.AccentHex));
     public IBrush BorderBrush => new SolidColorBrush(Color.Parse(Preset.HairlineBorderHex));
 
@@ -68,7 +78,9 @@ public sealed record RecentFileEntry(
     string FileName,
     string ParentFolder,
     string LastOpenedDisplay,
-    int PageCount)
+    int PageCount = 0,
+    string? MetadataSummary = null,
+    bool IsPinned = false)
 {
     public string PageCountLabel => PageCount == 1 ? "1 page" : $"{PageCount} pages";
 
@@ -84,25 +96,53 @@ public sealed record RecentFileEntry(
         get
         {
             var c = Color.Parse(DocumentFormatHelper.Describe(FilePath).ColorHex);
-            return new SolidColorBrush(Color.FromArgb(40, c.R, c.G, c.B));
+            return new SolidColorBrush(Color.FromArgb(24, c.R, c.G, c.B));
         }
     }
 
     [JsonIgnore]
-    public string SubtitleLabel => DocumentFormatHelper.GetFormatKind(FilePath) == DocumentFormatKind.Pdf
-        ? PageCountLabel
-        : DocumentFormatHelper.Describe(FilePath).DisplayName;
+    public string FormatIconGeometryKey => DocumentFormatHelper.GetFormatKind(FilePath) switch
+    {
+        DocumentFormatKind.Pdf => "IconPdfDoc",
+        DocumentFormatKind.RichDocument => "IconWordDoc",
+        DocumentFormatKind.Spreadsheet => "IconSpreadsheetDoc",
+        DocumentFormatKind.Image => "IconImageDoc",
+        _ => "IconMarkdownDoc"
+    };
+
+    [JsonIgnore]
+    public string SubtitleLabel
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(MetadataSummary))
+            {
+                return MetadataSummary;
+            }
+            if (DocumentFormatHelper.GetFormatKind(FilePath) == DocumentFormatKind.Pdf && PageCount > 0)
+            {
+                return PageCountLabel;
+            }
+            return DocumentFormatHelper.Describe(FilePath).DisplayName;
+        }
+    }
 }
 
 public sealed class UserAppSettings
 {
-    public string ThemeId { get; set; } = "obsidian";
+    public string ThemeId { get; set; } = "office-light";
     public double WindowWidth { get; set; } = 1360;
     public double WindowHeight { get; set; } = 860;
     public bool IsMaximized { get; set; }
-    public double LeftSidebarWidth { get; set; } = 220;
+    public double LeftSidebarWidth { get; set; } = 240;
     public bool IsLeftPanelOpen { get; set; } = true;
-    public bool IsRightPanelOpen { get; set; } = true;
+    public bool IsRightPanelOpen { get; set; } = false;
+    public string UiMode { get; set; } = "Ribbon";
+    public bool IsCompactRibbon { get; set; }
+    public string MeasurementUnits { get; set; } = "Inches";
+    public string DefaultDocumentFont { get; set; } = "Calibri";
+    public int AutoSaveIntervalSeconds { get; set; } = 60;
+    public string SpellCheckLanguage { get; set; } = "en-US";
     public List<RecentFileEntry> RecentFiles { get; set; } = [];
 }
 
@@ -114,164 +154,126 @@ public static class ThemeManager
         WriteIndented = true
     };
 
-    public static ThemePreset StudioLight { get; } = new(
-        Id: "studio-light",
-        Name: "Studio Light",
-        CategoryLabel: "Cool stone desk",
+    public static ThemePreset OfficeLight { get; } = new(
+        Id: "office-light",
+        Name: "Office Light",
+        CategoryLabel: "Clean neutral white (Default)",
         IsDark: false,
-        DeskHex: "#E5E7EB",
-        SidebarHex: "#F5F6F8",
-        SubtleHex: "#ECEEF2",
-        ToolbarHex: "#FFFFFF",
-        HairlineBorderHex: "#D1D5DB",
-        FloatingBorderHex: "#C4C9D4",
-        PageBorderHex: "#CBD5E1",
-        PageShadowHex: "#26000000",
-        TextPrimaryHex: "#111827",
-        TextSecondaryHex: "#4B5563",
-        TextTertiaryHex: "#6B7280",
-        AccentHex: "#2563EB",
-        AccentHoverHex: "#1D4ED8",
-        AccentSubtleHex: "#242563EB",
-        AccentTextHex: "#FFFFFF");
+        AppChromeHex: "#F3F3F3",
+        RibbonSurfaceHex: "#FFFFFF",
+        DeskCanvasHex: "#E8EAED",
+        PaperSurfaceHex: "#FFFFFF",
+        PanelSurfaceHex: "#F7F7F7",
+        StatusBarHex: "#F3F3F3",
+        RulerBackgroundHex: "#F3F3F3",
+        RulerActiveMarginHex: "#FFFFFF",
+        HairlineBorderHex: "#D6D6D6",
+        InputBorderHex: "#B8B8B8",
+        TextPrimaryHex: "#1F1F1F",
+        TextSecondaryHex: "#5C5C5C",
+        TextDisabledHex: "#A0A0A0",
+        ControlHoverHex: "#E5E5E5",
+        ControlPressedHex: "#D4D4D4",
+        ControlCheckedHex: "#CFE0F5",
+        ControlCheckedBorderHex: "#8AB4E8",
+        AccentHex: "#185ABD",
+        AccentHoverHex: "#144BA0",
+        AccentTextHex: "#FFFFFF",
+        WarningBannerHex: "#FFF4CE",
+        DangerHex: "#C42B1C",
+        PageBorderHex: "#C6C6C6",
+        PageShadowHex: "#22000000",
+        BackstageRailHex: "#185ABD");
 
-    public static ThemePreset WarmPaper { get; } = new(
-        Id: "warm-paper",
-        Name: "Warm Paper",
-        CategoryLabel: "Warm parchment",
+    public static ThemePreset OfficeClassicGray { get; } = new(
+        Id: "office-classic-gray",
+        Name: "Office Classic Gray",
+        CategoryLabel: "Muted desktop gray",
         IsDark: false,
-        DeskHex: "#E8E3D9",
-        SidebarHex: "#F4F0E8",
-        SubtleHex: "#EDE8DE",
-        ToolbarHex: "#FAF8F5",
-        HairlineBorderHex: "#D6CFC2",
-        FloatingBorderHex: "#C8BFA8",
-        PageBorderHex: "#D0C8B8",
+        AppChromeHex: "#E6E6E6",
+        RibbonSurfaceHex: "#F5F6F7",
+        DeskCanvasHex: "#D8DCE2",
+        PaperSurfaceHex: "#FFFFFF",
+        PanelSurfaceHex: "#EFEFEF",
+        StatusBarHex: "#E6E6E6",
+        RulerBackgroundHex: "#EAEAEA",
+        RulerActiveMarginHex: "#FFFFFF",
+        HairlineBorderHex: "#C8C8C8",
+        InputBorderHex: "#A8A8A8",
+        TextPrimaryHex: "#1A1A1A",
+        TextSecondaryHex: "#525252",
+        TextDisabledHex: "#949494",
+        ControlHoverHex: "#DCDCDC",
+        ControlPressedHex: "#CCCCCC",
+        ControlCheckedHex: "#C7DCF4",
+        ControlCheckedBorderHex: "#7BA9E2",
+        AccentHex: "#185ABD",
+        AccentHoverHex: "#144BA0",
+        AccentTextHex: "#FFFFFF",
+        WarningBannerHex: "#FFF4CE",
+        DangerHex: "#C42B1C",
+        PageBorderHex: "#B8B8B8",
         PageShadowHex: "#26000000",
-        TextPrimaryHex: "#292524",
-        TextSecondaryHex: "#57534E",
-        TextTertiaryHex: "#78716C",
-        AccentHex: "#B45309",
-        AccentHoverHex: "#92400E",
-        AccentSubtleHex: "#24B45309",
-        AccentTextHex: "#FFFFFF");
+        BackstageRailHex: "#1B3A6B");
 
-    public static ThemePreset Obsidian { get; } = new(
-        Id: "obsidian",
-        Name: "Obsidian",
-        CategoryLabel: "Neutral charcoal",
+    public static ThemePreset OfficeDarkGray { get; } = new(
+        Id: "office-dark-gray",
+        Name: "Office Dark Gray",
+        CategoryLabel: "Low-glare charcoal",
         IsDark: true,
-        DeskHex: "#0D0F12",
-        SidebarHex: "#14171D",
-        SubtleHex: "#101318",
-        ToolbarHex: "#1C2028",
-        HairlineBorderHex: "#2A303C",
-        FloatingBorderHex: "#363E4D",
-        PageBorderHex: "#2A303C",
-        PageShadowHex: "#26000000",
-        TextPrimaryHex: "#F3F4F6",
-        TextSecondaryHex: "#9CA3AF",
-        TextTertiaryHex: "#6B7280",
-        AccentHex: "#3B82F6",
-        AccentHoverHex: "#60A5FA",
-        AccentSubtleHex: "#2E3B82F6",
-        AccentTextHex: "#FFFFFF");
+        AppChromeHex: "#202020",
+        RibbonSurfaceHex: "#2B2B2B",
+        DeskCanvasHex: "#1A1A1A",
+        PaperSurfaceHex: "#FFFFFF",
+        PanelSurfaceHex: "#252525",
+        StatusBarHex: "#202020",
+        RulerBackgroundHex: "#262626",
+        RulerActiveMarginHex: "#333333",
+        HairlineBorderHex: "#3A3A3A",
+        InputBorderHex: "#4D4D4D",
+        TextPrimaryHex: "#F2F2F2",
+        TextSecondaryHex: "#A8A8A8",
+        TextDisabledHex: "#666666",
+        ControlHoverHex: "#383838",
+        ControlPressedHex: "#444444",
+        ControlCheckedHex: "#1F3B5C",
+        ControlCheckedBorderHex: "#3B6EA5",
+        AccentHex: "#4C8EE0",
+        AccentHoverHex: "#629EE8",
+        AccentTextHex: "#FFFFFF",
+        WarningBannerHex: "#433519",
+        DangerHex: "#F1707A",
+        PageBorderHex: "#404040",
+        PageShadowHex: "#66000000",
+        BackstageRailHex: "#1F2937");
 
-    public static ThemePreset MidnightNord { get; } = new(
-        Id: "midnight-nord",
-        Name: "Midnight Nord",
-        CategoryLabel: "Arctic slate",
-        IsDark: true,
-        DeskHex: "#1E222A",
-        SidebarHex: "#252A34",
-        SubtleHex: "#212630",
-        ToolbarHex: "#2E3440",
-        HairlineBorderHex: "#3B4252",
-        FloatingBorderHex: "#434C5E",
-        PageBorderHex: "#3B4252",
-        PageShadowHex: "#26000000",
-        TextPrimaryHex: "#ECEFF4",
-        TextSecondaryHex: "#D8DEE9",
-        TextTertiaryHex: "#9099AB",
-        AccentHex: "#88C0D0",
-        AccentHoverHex: "#8FBCBB",
-        AccentSubtleHex: "#2E88C0D0",
-        AccentTextHex: "#1E222A");
-
-    public static ThemePreset TokyoNight { get; } = new(
-        Id: "tokyo-night",
-        Name: "Tokyo Night",
-        CategoryLabel: "Deep indigo",
-        IsDark: true,
-        DeskHex: "#16161E",
-        SidebarHex: "#1A1B26",
-        SubtleHex: "#181922",
-        ToolbarHex: "#24283B",
-        HairlineBorderHex: "#2F3549",
-        FloatingBorderHex: "#3B4261",
-        PageBorderHex: "#2F3549",
-        PageShadowHex: "#26000000",
-        TextPrimaryHex: "#C0CAF5",
-        TextSecondaryHex: "#A9B1D6",
-        TextTertiaryHex: "#565F89",
-        AccentHex: "#7AA2F7",
-        AccentHoverHex: "#89DDFF",
-        AccentSubtleHex: "#2E7AA2F7",
-        AccentTextHex: "#16161E");
-
-    public static ThemePreset MonokaiDimmed { get; } = new(
-        Id: "monokai-dimmed",
-        Name: "Monokai Dimmed",
-        CategoryLabel: "Warm carbon",
-        IsDark: true,
-        DeskHex: "#19181A",
-        SidebarHex: "#222124",
-        SubtleHex: "#1E1D20",
-        ToolbarHex: "#2D2A2E",
-        HairlineBorderHex: "#3A373C",
-        FloatingBorderHex: "#49454B",
-        PageBorderHex: "#3A373C",
-        PageShadowHex: "#26000000",
-        TextPrimaryHex: "#FCFCFA",
-        TextSecondaryHex: "#C1C0C0",
-        TextTertiaryHex: "#727072",
-        AccentHex: "#FFD866",
-        AccentHoverHex: "#FFE28A",
-        AccentSubtleHex: "#2EFFD866",
-        AccentTextHex: "#19181A");
-
-    public static ThemePreset DefaultDark => Obsidian;
-    public static ThemePreset DefaultLight => StudioLight;
+    public static ThemePreset DefaultTheme => OfficeLight;
+    public static ThemePreset DefaultLight => OfficeLight;
+    public static ThemePreset DefaultDark => OfficeDarkGray;
 
     public static IReadOnlyList<ThemePreset> LightPresets { get; } =
     [
-        StudioLight,
-        WarmPaper
+        OfficeLight,
+        OfficeClassicGray
     ];
 
     public static IReadOnlyList<ThemePreset> DarkPresets { get; } =
     [
-        Obsidian,
-        MidnightNord,
-        TokyoNight,
-        MonokaiDimmed
+        OfficeDarkGray
     ];
 
     public static IReadOnlyList<ThemePreset> AllPresets { get; } =
     [
-        StudioLight,
-        WarmPaper,
-        Obsidian,
-        MidnightNord,
-        TokyoNight,
-        MonokaiDimmed
+        OfficeLight,
+        OfficeClassicGray,
+        OfficeDarkGray
     ];
 
     public static ThemePreset GetByIdOrName(string? key)
     {
         if (string.IsNullOrWhiteSpace(key))
         {
-            return DefaultDark;
+            return DefaultTheme;
         }
 
         string trimmed = key.Trim();
@@ -284,7 +286,7 @@ public static class ThemeManager
             }
         }
 
-        return DefaultDark;
+        return DefaultTheme;
     }
 
     public static void ApplyTheme(ThemePreset preset, Application? app = null)
@@ -296,7 +298,6 @@ public static class ThemeManager
         app.RequestedThemeVariant = targetVariant;
 
         var updates = BuildBrushMap(preset);
-
         foreach (var (key, brush) in updates)
         {
             app.Resources[key] = brush;
@@ -307,29 +308,53 @@ public static class ThemeManager
 
     private static Dictionary<string, SolidColorBrush> BuildBrushMap(ThemePreset preset)
     {
+        var accent = Color.Parse(preset.AccentHex);
+        var danger = Color.Parse(preset.DangerHex);
+        var accentSubtle = Color.FromArgb(preset.IsDark ? (byte)46 : (byte)28, accent.R, accent.G, accent.B);
+        var dangerSubtle = Color.FromArgb(preset.IsDark ? (byte)44 : (byte)24, danger.R, danger.G, danger.B);
+
         return new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal)
         {
-            ["CanvasBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.DeskHex)),
-            ["PanelBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.SidebarHex)),
-            ["PanelSubtleBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.SubtleHex)),
-            ["FloatingToolbarBrush"] = new SolidColorBrush(Color.Parse(preset.ToolbarHex)),
+            // Canonical Office Design System tokens
+            ["AppChromeBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.AppChromeHex)),
+            ["RibbonSurfaceBrush"] = new SolidColorBrush(Color.Parse(preset.RibbonSurfaceHex)),
+            ["DeskCanvasBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.DeskCanvasHex)),
+            ["PaperSurfaceBrush"] = new SolidColorBrush(Color.Parse(preset.PaperSurfaceHex)),
+            ["PanelSurfaceBrush"] = new SolidColorBrush(Color.Parse(preset.PanelSurfaceHex)),
+            ["StatusBarBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.StatusBarHex)),
+            ["RulerBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.RulerBackgroundHex)),
+            ["RulerActiveMarginBrush"] = new SolidColorBrush(Color.Parse(preset.RulerActiveMarginHex)),
             ["HairlineBorderBrush"] = new SolidColorBrush(Color.Parse(preset.HairlineBorderHex)),
-            ["FloatingBorderBrush"] = new SolidColorBrush(Color.Parse(preset.FloatingBorderHex)),
-            ["PageBorderBrush"] = new SolidColorBrush(Color.Parse(preset.PageBorderHex)),
+            ["InputBorderBrush"] = new SolidColorBrush(Color.Parse(preset.InputBorderHex)),
             ["TextPrimaryBrush"] = new SolidColorBrush(Color.Parse(preset.TextPrimaryHex)),
             ["TextSecondaryBrush"] = new SolidColorBrush(Color.Parse(preset.TextSecondaryHex)),
-            ["TextTertiaryBrush"] = new SolidColorBrush(Color.Parse(preset.TextTertiaryHex)),
-            ["AccentBrush"] = new SolidColorBrush(Color.Parse(preset.AccentHex)),
+            ["TextDisabledBrush"] = new SolidColorBrush(Color.Parse(preset.TextDisabledHex)),
+            ["TextTertiaryBrush"] = new SolidColorBrush(Color.Parse(preset.TextSecondaryHex)),
+            ["ControlHoverBrush"] = new SolidColorBrush(Color.Parse(preset.ControlHoverHex)),
+            ["ControlPressedBrush"] = new SolidColorBrush(Color.Parse(preset.ControlPressedHex)),
+            ["ControlCheckedBrush"] = new SolidColorBrush(Color.Parse(preset.ControlCheckedHex)),
+            ["ControlCheckedBorderBrush"] = new SolidColorBrush(Color.Parse(preset.ControlCheckedBorderHex)),
+            ["AccentBrush"] = new SolidColorBrush(accent),
             ["AccentHoverBrush"] = new SolidColorBrush(Color.Parse(preset.AccentHoverHex)),
-            ["AccentSubtleBrush"] = new SolidColorBrush(Color.Parse(preset.AccentSubtleHex)),
+            ["AccentSubtleBrush"] = new SolidColorBrush(accentSubtle),
             ["AccentTextBrush"] = new SolidColorBrush(Color.Parse(preset.AccentTextHex)),
-            ["ControlHoverBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#14FFFFFF" : "#0F111827")),
-            ["ControlPressedBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#21FFFFFF" : "#1A111827")),
-            ["ScrollTrackBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#14FFFFFF" : "#12111827")),
-            ["ScrollThumbBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#599CA3AF" : "#596B7280")),
-            ["ScrollThumbHoverBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#99D1D5DB" : "#994B5563")),
-            ["ScrollThumbPressedBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#CCF3F4F6" : "#CC1F2937")),
-            ["ModalScrimBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#99090B0E" : "#59111827"))
+            ["WarningBannerBrush"] = new SolidColorBrush(Color.Parse(preset.WarningBannerHex)),
+            ["DangerBrush"] = new SolidColorBrush(danger),
+            ["DangerSubtleBrush"] = new SolidColorBrush(dangerSubtle),
+            ["BackstageRailBrush"] = new SolidColorBrush(Color.Parse(preset.BackstageRailHex)),
+            ["PageBorderBrush"] = new SolidColorBrush(Color.Parse(preset.PageBorderHex)),
+            ["ScrollTrackBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#1FFFFFFF" : "#12000000")),
+            ["ScrollThumbBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#59A8A8A8" : "#667A7A7A")),
+            ["ScrollThumbHoverBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#99CFCFCF" : "#995C5C5C")),
+            ["ScrollThumbPressedBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#CCF2F2F2" : "#CC333333")),
+            ["ModalScrimBrush"] = new SolidColorBrush(Color.Parse(preset.IsDark ? "#88000000" : "#44000000")),
+
+            // Compatibility aliases mapped cleanly to Office surfaces
+            ["CanvasBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.DeskCanvasHex)),
+            ["PanelBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.PanelSurfaceHex)),
+            ["PanelSubtleBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.AppChromeHex)),
+            ["FloatingToolbarBrush"] = new SolidColorBrush(Color.Parse(preset.RibbonSurfaceHex)),
+            ["FloatingBorderBrush"] = new SolidColorBrush(Color.Parse(preset.HairlineBorderHex))
         };
     }
 
@@ -379,7 +404,12 @@ public static class ThemeManager
                     settings.RecentFiles ??= [];
                     if (settings.WindowWidth < 640) settings.WindowWidth = 1360;
                     if (settings.WindowHeight < 480) settings.WindowHeight = 860;
-                    if (settings.LeftSidebarWidth < 160 || settings.LeftSidebarWidth > 420) settings.LeftSidebarWidth = 220;
+                    settings.LeftSidebarWidth = Math.Clamp(settings.LeftSidebarWidth, 180, 360);
+                    if (string.IsNullOrWhiteSpace(settings.UiMode)) settings.UiMode = "Ribbon";
+                    if (string.IsNullOrWhiteSpace(settings.MeasurementUnits)) settings.MeasurementUnits = "Inches";
+                    if (string.IsNullOrWhiteSpace(settings.DefaultDocumentFont)) settings.DefaultDocumentFont = "Calibri";
+                    if (settings.AutoSaveIntervalSeconds < 15) settings.AutoSaveIntervalSeconds = 60;
+                    if (string.IsNullOrWhiteSpace(settings.SpellCheckLanguage)) settings.SpellCheckLanguage = "en-US";
                     return settings;
                 }
             }
@@ -433,4 +463,3 @@ public static class ThemeManager
         SaveAppSettings(settings, settingsPath);
     }
 }
-

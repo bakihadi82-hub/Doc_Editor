@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonPdfToolsTabView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Orientation="Horizontal" Margin="8,4,8,2">
+    <!-- Pointer & Text -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-large" Classes.active="{Binding IsSelectTool}" Command="{Binding SetSelectToolCommand}" ToolTip.Tip="Select (V) — Select and copy PDF text.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconPointer}" Width="20" Height="20" />
+            <TextBlock Text="Select" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Classes.active="{Binding IsHandTool}" Command="{Binding SetHandToolCommand}" ToolTip.Tip="Hand Pan (H) — Drag to pan across pages.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconHand}" Width="20" Height="20" />
+            <TextBlock Text="Hand" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Classes.active="{Binding IsEditTextTool}" Command="{Binding SetEditTextToolCommand}" ToolTip.Tip="Edit Text (E) — Modify existing text blocks inline.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconEditText}" Width="20" Height="20" />
+            <TextBlock Text="Edit Text" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Mode" Classes="office-group-caption" />
+    </Grid>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Markup & Annotate -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsHighlightTool}" Command="{Binding SetHighlightToolCommand}" ToolTip.Tip="Highlight (U) — Highlight text passages.">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon-stroke" Data="{StaticResource IconHighlight}" Width="13" Height="13" />
+              <TextBlock Text="Highlight" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsUnderlineTool}" Command="{Binding SetUnderlineToolCommand}" ToolTip.Tip="Underline — Draw an underline markup annotation.">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon-stroke" Data="{StaticResource IconUnderline}" Width="13" Height="13" />
+              <TextBlock Text="Underline" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsDrawTool}" Command="{Binding SetDrawToolCommand}" ToolTip.Tip="Draw (P) — Sketch freehand ink markup.">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon-stroke" Data="{StaticResource IconPen}" Width="13" Height="13" />
+              <TextBlock Text="Draw" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsTextTool}" Command="{Binding SetTextToolCommand}" ToolTip.Tip="Text Box (T) — Add a text box annotation.">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon-stroke" Data="{StaticResource IconType}" Width="13" Height="13" />
+              <TextBlock Text="Text Box" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsNoteTool}" Command="{Binding SetNoteToolCommand}" ToolTip.Tip="Note (N) — Place a sticky note comment.">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon-stroke" Data="{StaticResource IconNote}" Width="13" Height="13" />
+              <TextBlock Text="Note" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-btn" Classes.active="{Binding IsRedactTool}" Command="{Binding SetRedactToolCommand}" ToolTip.Tip="Redact (R) — Mark region for permanent redaction.">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon-stroke" Data="{StaticResource IconRedact}" Width="13" Height="13" Stroke="{DynamicResource DangerBrush}" />
+              <TextBlock Text="Redact" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Annotate" Classes="office-group-caption" />
+    </Grid>
+
+    <!-- Inline Tool Properties (Replaces Floating PdfToolPropertiesBarView) -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsAnnotationToolActive}">
+      <Border Classes="ribbon-divider" />
+      <Grid RowDefinitions="*,14">
+        <StackPanel Grid.Row="0" Spacing="3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ribbon-btn" Width="22" Padding="0" Classes.active="{Binding IsToolColorYellow}" Command="{Binding SetToolColorCommand}" CommandParameter="#FACC15" ToolTip.Tip="Yellow Ink">
+              <Rectangle Width="12" Height="12" Fill="#FACC15" Stroke="#999999" StrokeThickness="0.5" />
+            </Button>
+            <Button Classes="ribbon-btn" Width="22" Padding="0" Classes.active="{Binding IsToolColorBlue}" Command="{Binding SetToolColorCommand}" CommandParameter="#3B82F6" ToolTip.Tip="Blue Ink">
+              <Rectangle Width="12" Height="12" Fill="#3B82F6" />
+            </Button>
+            <Button Classes="ribbon-btn" Width="22" Padding="0" Classes.active="{Binding IsToolColorRed}" Command="{Binding SetToolColorCommand}" CommandParameter="#EF4444" ToolTip.Tip="Red Ink">
+              <Rectangle Width="12" Height="12" Fill="#EF4444" />
+            </Button>
+            <Button Classes="ribbon-btn" Width="22" Padding="0" Classes.active="{Binding IsToolColorGreen}" Command="{Binding SetToolColorCommand}" CommandParameter="#10B981" ToolTip.Tip="Green Ink">
+              <Rectangle Width="12" Height="12" Fill="#10B981" />
+            </Button>
+            <Button Classes="ribbon-btn" Width="22" Padding="0" Classes.active="{Binding IsToolColorPurple}" Command="{Binding SetToolColorCommand}" CommandParameter="#A855F7" ToolTip.Tip="Purple Ink">
+              <Rectangle Width="12" Height="12" Fill="#A855F7" />
+            </Button>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsStrokeToolActive}">
+              <Button Classes="ribbon-btn" Padding="5,0" Classes.active="{Binding IsStroke1Pt}" Command="{Binding SetStrokeWidthCommand}" CommandParameter="1" ToolTip.Tip="Stroke Width 1 pt"><TextBlock Text="1pt" FontSize="11" /></Button>
+              <Button Classes="ribbon-btn" Padding="5,0" Classes.active="{Binding IsStroke2Pt}" Command="{Binding SetStrokeWidthCommand}" CommandParameter="2" ToolTip.Tip="Stroke Width 2 pt"><TextBlock Text="2pt" FontSize="11" /></Button>
+              <Button Classes="ribbon-btn" Padding="5,0" Classes.active="{Binding IsStroke4Pt}" Command="{Binding SetStrokeWidthCommand}" CommandParameter="4" ToolTip.Tip="Stroke Width 4 pt"><TextBlock Text="4pt" FontSize="11" /></Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsTextOrNoteToolActive}">
+              <Button Classes="ribbon-btn" Padding="5,0" Classes.active="{Binding IsFontSize10}" Command="{Binding SetFontSizeCommand}" CommandParameter="10" ToolTip.Tip="Font Size 10 pt"><TextBlock Text="10" FontSize="11" /></Button>
+              <Button Classes="ribbon-btn" Padding="5,0" Classes.active="{Binding IsFontSize12}" Command="{Binding SetFontSizeCommand}" CommandParameter="12" ToolTip.Tip="Font Size 12 pt"><TextBlock Text="12" FontSize="11" /></Button>
+              <Button Classes="ribbon-btn" Padding="5,0" Classes.active="{Binding IsFontSize16}" Command="{Binding SetFontSizeCommand}" CommandParameter="16" ToolTip.Tip="Font Size 16 pt"><TextBlock Text="16" FontSize="11" /></Button>
+              <Button Classes="ribbon-btn" Padding="5,0" Classes.active="{Binding IsFontSize20}" Command="{Binding SetFontSizeCommand}" CommandParameter="20" ToolTip.Tip="Font Size 20 pt"><TextBlock Text="20" FontSize="11" /></Button>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Tool Properties" Classes="office-group-caption" />
+      </Grid>
+    </StackPanel>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Sign & Security -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="ribbon-large" Command="{Binding OpenSignatureModalCommand}" ToolTip.Tip="Sign — Place a drawn or PNG signature stamp.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconSignature}" Width="20" Height="20" />
+            <TextBlock Text="Sign" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Command="{Binding OpenPasswordModalCommand}" ToolTip.Tip="Protect — Encrypt the PDF with AES-256 password security.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconLock}" Width="20" Height="20" />
+            <TextBlock Text="Protect" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ribbon-large" Command="{Binding ApplyRedactionsAndSaveCommand}" IsVisible="{Binding HasPendingRedactions}" ToolTip.Tip="Apply Redactions — Permanently burn pending redactions and save.">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Classes="icon-stroke" Data="{StaticResource IconCheck}" Width="20" Height="20" Stroke="{DynamicResource DangerBrush}" />
+            <TextBlock Text="Apply" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Sign &amp; Protect" Classes="office-group-caption" />
+    </Grid>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Organize Pages -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="ribbon-btn" Command="{Binding RotateSelectedLeftCommand}" ToolTip.Tip="Rotate Left (Ctrl+Shift+L)"><Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="13" Height="13" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding RotateSelectedRightCommand}" ToolTip.Tip="Rotate Right (Ctrl+Shift+R)"><Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="13" Height="13" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding InsertBlankPageAfterCommand}" ToolTip.Tip="Insert Blank Page After"><Path Classes="icon-stroke" Data="{StaticResource IconFilePlus}" Width="13" Height="13" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding DeleteSelectedPageCommand}" ToolTip.Tip="Delete Page (Del)"><Path Classes="icon-stroke" Data="{StaticResource IconTrash}" Width="13" Height="13" /></Button>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="ribbon-btn" Command="{Binding ExtractSelectedPageCommand}" ToolTip.Tip="Extract Current Page…"><TextBlock Text="Extract" /></Button>
+          <Button Classes="ribbon-btn" Command="{Binding MergeDocumentsCommand}" ToolTip.Tip="Merge PDF Files…"><TextBlock Text="Merge" /></Button>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Organize Pages" Classes="office-group-caption" />
+    </Grid>
+  </StackPanel>
+</UserControl>

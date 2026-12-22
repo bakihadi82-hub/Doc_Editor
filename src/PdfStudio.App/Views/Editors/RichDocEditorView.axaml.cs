@@ -57,30 +57,4 @@ public partial class RichDocEditorView : UserControl
             }
         }
     }
-
-    private void OnFindBoxKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter || DataContext is not RichDocWorkspaceViewModel vm) return;
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-        {
-            vm.PreviousSearchMatch();
-        }
-        else
-        {
-            vm.NextSearchMatch();
-        }
-        e.Handled = true;
-    }
-
-    private void OnReplaceClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        if (DataContext is not RichDocWorkspaceViewModel vm) return;
-        vm.ReplaceCurrentMatch(FindBox.Text ?? vm.FindQuery);
-    }
-
-    private void OnReplaceAllClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        if (DataContext is not RichDocWorkspaceViewModel vm) return;
-        vm.ReplaceAllMatches(FindBox.Text ?? vm.FindQuery);
-    }
 }

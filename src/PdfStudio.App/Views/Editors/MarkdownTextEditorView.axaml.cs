@@ -79,6 +79,7 @@ public partial class MarkdownTextEditorView : UserControl
         {
             _vm.PropertyChanged -= OnVmPropertyChanged;
             _vm.RequestSelectRange -= OnRequestSelectRange;
+            _vm.RequestScrollToLine -= OnRequestScrollToLine;
             _vm.RequestRefreshSearchHighlights -= OnRefreshSearchHighlights;
             _vm.RequestMarkdownPreviewRefresh -= RefreshMarkdownPreview;
             _vm.RequestCanUndo = null;
@@ -94,6 +95,7 @@ public partial class MarkdownTextEditorView : UserControl
         {
             _vm.PropertyChanged += OnVmPropertyChanged;
             _vm.RequestSelectRange += OnRequestSelectRange;
+            _vm.RequestScrollToLine += OnRequestScrollToLine;
             _vm.RequestRefreshSearchHighlights += OnRefreshSearchHighlights;
             _vm.RequestMarkdownPreviewRefresh += RefreshMarkdownPreview;
 
@@ -198,38 +200,21 @@ public partial class MarkdownTextEditorView : UserControl
         CodeEditor.ScrollTo(loc.Line, loc.Column);
     }
 
+    private void OnRequestScrollToLine(int oneBasedLine)
+    {
+        if (CodeEditor.Document is null) return;
+        int line = Math.Clamp(oneBasedLine, 1, Math.Max(1, CodeEditor.Document.LineCount));
+        var docLine = CodeEditor.Document.GetLineByNumber(line);
+        CodeEditor.TextArea.Caret.Offset = docLine.Offset;
+        CodeEditor.ScrollTo(line, 1);
+        CodeEditor.Focus();
+    }
+
     private void OnRefreshSearchHighlights()
     {
         if (_vm is null) return;
         _searchTransformer.Update(_vm.SearchMatches, _vm.ActiveMatchIndex);
         CodeEditor.TextArea.TextView.Redraw();
-    }
-
-    private void OnFindBoxKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (_vm is null) return;
-        if (e.Key == Key.Enter)
-        {
-            _vm.RunSearch(FindBox.Text ?? string.Empty);
-            e.Handled = true;
-        }
-    }
-
-    private void OnReplaceClick(object? sender, RoutedEventArgs e)
-    {
-        if (_vm is null) return;
-        string q = FindBox.Text ?? string.Empty;
-        if (_vm.SearchMatches.Count == 0 && !string.IsNullOrEmpty(q))
-        {
-            _vm.RunSearch(q);
-        }
-        _vm.ReplaceCurrentMatch(q);
-    }
-
-    private void OnReplaceAllClick(object? sender, RoutedEventArgs e)
-    {
-        if (_vm is null) return;
-        _vm.ReplaceAllMatches(FindBox.Text ?? string.Empty);
     }
 
     private void RefreshMarkdownPreview()
@@ -259,11 +244,10 @@ public partial class MarkdownTextEditorView : UserControl
 
     private Control? RenderMarkdownBlock(MarkdigBlock block)
     {
-        var textPrimary = ResolveBrush("TextPrimaryBrush", Brushes.White);
-        var textSecondary = ResolveBrush("TextSecondaryBrush", Brushes.Gray);
-        var hairline = ResolveBrush("HairlineBorderBrush", Brushes.DimGray);
-        var panelBg = ResolveBrush("PanelBackgroundBrush", Brushes.Black);
-        var accent = ResolveBrush("AccentBrush", Brushes.CornflowerBlue);
+        var textPrimary = new SolidColorBrush(Color.Parse("#1F1F1F"));
+        var hairline = new SolidColorBrush(Color.Parse("#D6D6D6"));
+        var panelBg = new SolidColorBrush(Color.Parse("#F3F3F3"));
+        var accent = ResolveBrush("AccentBrush", new SolidColorBrush(Color.Parse("#185ABD")));
 
         switch (block)
         {
@@ -443,7 +427,7 @@ public partial class MarkdownTextEditorView : UserControl
                     target.Add(new Run($" {code.Content} ")
                     {
                         FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
-                        Background = ResolveBrush("PanelBackgroundBrush", Brushes.Black)
+                        Background = new SolidColorBrush(Color.Parse("#F3F3F3"))
                     });
                     break;
                 case EmphasisInline emph:
