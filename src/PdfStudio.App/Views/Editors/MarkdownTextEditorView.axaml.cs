@@ -59,7 +59,7 @@ public partial class MarkdownTextEditorView : UserControl
 
     private void OnThemeVariantChanged(object? sender, EventArgs e)
     {
-        if (_vm is not null && _vm.IsMarkdownFile && _vm.ShowPreviewPane)
+        if (_vm is not null && _vm.SupportsSplitPreview && _vm.ShowPreviewPane)
         {
             RefreshMarkdownPreview();
         }
@@ -67,7 +67,7 @@ public partial class MarkdownTextEditorView : UserControl
 
     private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e)
     {
-        if (_vm is not null && _vm.IsMarkdownFile && _vm.ShowPreviewPane)
+        if (_vm is not null && _vm.SupportsSplitPreview && _vm.ShowPreviewPane)
         {
             RefreshMarkdownPreview();
         }
@@ -124,6 +124,7 @@ public partial class MarkdownTextEditorView : UserControl
                 break;
             case nameof(MarkdownTextWorkspaceViewModel.ViewMode):
             case nameof(MarkdownTextWorkspaceViewModel.IsMarkdownFile):
+            case nameof(MarkdownTextWorkspaceViewModel.IsHtmlFile):
                 UpdateColumnLayout();
                 RefreshMarkdownPreview();
                 break;
@@ -147,26 +148,20 @@ public partial class MarkdownTextEditorView : UserControl
     private void ApplySyntaxHighlighting()
     {
         if (_vm is null) return;
-        string ext = _vm.SyntaxExtension;
-        var def = HighlightingManager.Instance.GetDefinitionByExtension(ext);
-        if (def is null && ext == ".md")
-        {
-            def = HighlightingManager.Instance.GetDefinition("MarkDown");
-        }
-        CodeEditor.SyntaxHighlighting = def;
+        CodeEditor.SyntaxHighlighting = CodeSyntaxHighlighter.Resolve(_vm.SyntaxExtension);
     }
 
     private void UpdateColumnLayout()
     {
         if (_vm is null) return;
-        if (_vm.IsMarkdownFile && _vm.ViewMode == MarkdownViewMode.SplitPreview)
+        if (_vm.SupportsSplitPreview && _vm.ViewMode == MarkdownViewMode.SplitPreview)
         {
             Grid.SetColumn(EditorContainer, 0);
             Grid.SetColumnSpan(EditorContainer, 1);
             Grid.SetColumn(PreviewScroll, 2);
             Grid.SetColumnSpan(PreviewScroll, 1);
         }
-        else if (_vm.IsMarkdownFile && _vm.ViewMode == MarkdownViewMode.CleanReader)
+        else if (_vm.SupportsSplitPreview && _vm.ViewMode == MarkdownViewMode.CleanReader)
         {
             Grid.SetColumn(PreviewScroll, 0);
             Grid.SetColumnSpan(PreviewScroll, 3);
@@ -220,7 +215,20 @@ public partial class MarkdownTextEditorView : UserControl
     private void RefreshMarkdownPreview()
     {
         PreviewHost.Children.Clear();
-        if (_vm is null || !_vm.IsMarkdownFile || !_vm.ShowPreviewPane) return;
+        if (_vm is null || !_vm.SupportsSplitPreview || !_vm.ShowPreviewPane) return;
+
+        if (_vm.IsHtmlFile)
+        {
+            string md = PdfStudio.Core.Formats.FlowMarkdownConverter.ToMarkdown(
+                PdfStudio.Core.Formats.Html.HtmlToFlowConverter.Convert(_vm.TextContent ?? string.Empty));
+            var htmlAsMd = Markdown.Parse(md, Pipeline);
+            foreach (var block in htmlAsMd)
+            {
+                var ctrl = RenderMarkdownBlock(block);
+                if (ctrl is not null) PreviewHost.Children.Add(ctrl);
+            }
+            return;
+        }
 
         var doc = Markdown.Parse(_vm.TextContent ?? string.Empty, Pipeline);
         foreach (var block in doc)

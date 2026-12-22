@@ -45,26 +45,26 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
     public IReadOnlyList<FlowSearchMatch> DetailedSearchMatches => _detailedMatches;
     public int ActiveMatchIndex => _activeMatchIndex;
     public bool HasUnsupportedElementsWarning => !string.IsNullOrWhiteSpace(UnsupportedElementsWarning);
+    public bool CanConvertLegacyWithLibreOffice =>
+        HasUnsupportedElementsWarning &&
+        OriginalFilePath.EndsWith(".doc", StringComparison.OrdinalIgnoreCase) &&
+        LegacyOle2Detector.FindLibreOfficeExecutable() is not null;
 
     public event Action? RequestInvalidateCanvas;
     public event Action<Guid>? RequestScrollToBlockId;
     public event Action<FlowPosition>? RequestEnsurePositionVisible;
+    public event Func<string, Task>? RequestOpenConvertedFileAsync;
 
-    public override bool CanUndo => _history.CanUndo;
-    public override bool CanRedo => _history.CanRedo;
+    public override bool CanUndo => !IsReadOnly && _history.CanUndo;
+    public override bool CanRedo => !IsReadOnly && _history.CanRedo;
 
     public override WorkspaceCapabilities Capabilities =>
-        WorkspaceCapabilities.CanEditText |
-        WorkspaceCapabilities.CanFormatRichText |
-        WorkspaceCapabilities.CanInsertTables |
-        WorkspaceCapabilities.CanInsertImages |
+        (IsReadOnly ? WorkspaceCapabilities.None : WorkspaceCapabilities.CanEditText | WorkspaceCapabilities.CanFormatRichText | WorkspaceCapabilities.CanInsertTables | WorkspaceCapabilities.CanInsertImages | WorkspaceCapabilities.CanReplace | WorkspaceCapabilities.HasSpellCheck) |
         WorkspaceCapabilities.CanExportPdf |
         WorkspaceCapabilities.CanPrint |
         WorkspaceCapabilities.HasPages |
         WorkspaceCapabilities.HasRulers |
-        WorkspaceCapabilities.HasSpellCheck |
         WorkspaceCapabilities.CanSearch |
-        WorkspaceCapabilities.CanReplace |
         WorkspaceCapabilities.CanZoom;
 
     public override StatusBarSnapshot StatusSnapshot =>
@@ -91,6 +91,9 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         : base(filePath, DocumentFormatKind.RichDocument)
     {
         _spellCheck = spellCheck ?? new SpellCheckService();
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext is ".epub" or ".doc")
+            IsReadOnly = true;
     }
 
     public override async Task LoadAsync(CancellationToken ct = default)
@@ -99,7 +102,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         ApplyDocument(doc, clearHistory: true);
         IsDirty = false;
         UpdateMetadataBadges();
-        ScheduleSpellCheck();
+        if (!IsReadOnly) ScheduleSpellCheck();
     }
 
     public void LoadFromFlowDocument(FlowDocument doc)
@@ -160,8 +163,26 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         ScheduleSpellCheck();
     }
 
-    partial void OnUnsupportedElementsWarningChanged(string? value) =>
+    partial void OnUnsupportedElementsWarningChanged(string? value)
+    {
         OnPropertyChanged(nameof(HasUnsupportedElementsWarning));
+        OnPropertyChanged(nameof(CanConvertLegacyWithLibreOffice));
+    }
+
+    [RelayCommand]
+    private async Task ConvertLegacyWithLibreOfficeAsync()
+    {
+        try
+        {
+            string converted = await LegacyOle2Detector.ConvertWithLibreOfficeAsync(OriginalFilePath, ".docx");
+            if (RequestOpenConvertedFileAsync is not null)
+                await RequestOpenConvertedFileAsync.Invoke(converted);
+        }
+        catch (Exception ex)
+        {
+            UnsupportedElementsWarning = $"LibreOffice conversion failed: {ex.Message}";
+        }
+    }
 
     partial void OnCurrentPageChanged(int value) => OnPropertyChanged(nameof(StatusSnapshot));
     partial void OnTotalPagesChanged(int value) => OnPropertyChanged(nameof(StatusSnapshot));
@@ -235,6 +256,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
 
     public override void Undo()
     {
+        if (IsReadOnly) return;
         var entry = _history.Undo(Document, Selection);
         if (entry is null) return;
         ApplyDocument(entry.Snapshot, clearHistory: false);
@@ -247,6 +269,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
 
     public override void Redo()
     {
+        if (IsReadOnly) return;
         var entry = _history.Redo(Document, Selection);
         if (entry is null) return;
         ApplyDocument(entry.Snapshot, clearHistory: false);
@@ -272,26 +295,8 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         UpdateMetadataBadges();
     }
 
-    public override async Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
-    {
-        switch (format)
-        {
-            case ExportFormat.Pdf:
-                await ExportToPdfAsync(targetPath, ct);
-                return new ExportResult(true, targetPath, "Exported PDF");
-            case ExportFormat.Docx:
-                await RichDocService.SaveFlowAtomicAsync(targetPath, Document.Clone(includeBaselines: true), ct);
-                return new ExportResult(true, targetPath, "Exported DOCX");
-            case ExportFormat.Html:
-                await File.WriteAllTextAsync(targetPath, FlowClipboardCodec.SerializeHtmlFragment(Document.Blocks, Document.StyleSheet), ct);
-                return new ExportResult(true, targetPath, "Exported HTML");
-            case ExportFormat.PlainText:
-                await File.WriteAllTextAsync(targetPath, FlowClipboardCodec.SerializePlainText(Document.Blocks), ct);
-                return new ExportResult(true, targetPath, "Exported TXT");
-            default:
-                return await base.ExportAsync(format, targetPath, ct);
-        }
-    }
+    public override Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+        => DocumentExportService.Default.ExportFlowDocumentAsync(Document, format, targetPath, ct);
 
     public Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default) =>
         PdfFormatExporter.ExportFlowDocumentAsync(Document, targetPdfPath, ct);

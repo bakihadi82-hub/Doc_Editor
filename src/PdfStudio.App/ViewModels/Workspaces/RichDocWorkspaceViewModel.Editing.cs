@@ -8,6 +8,7 @@ public sealed partial class RichDocWorkspaceViewModel
 {
     public void InsertTextAtCaret(string text, bool isTyping = true)
     {
+        if (IsReadOnly) return;
         if (string.IsNullOrEmpty(text)) return;
         string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
         var sel = Selection.Normalized();
@@ -85,6 +86,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public void InsertNewLine(bool hardPageBreak = false)
     {
+        if (IsReadOnly) return;
         if (hardPageBreak) { InsertPageBreak(); return; }
         var sel = Selection.Normalized();
         RecordUndo(FlowTransactionKind.InsertText, sel.Start, breaksCoalescing: true);
@@ -156,6 +158,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public void DeleteBackward()
     {
+        if (IsReadOnly) return;
         var sel = Selection.Normalized();
         RecordUndo(FlowTransactionKind.DeleteRange, sel.Start, !sel.IsEmpty);
         if (!sel.IsEmpty)
@@ -238,6 +241,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public void DeleteForward()
     {
+        if (IsReadOnly) return;
         var sel = Selection.Normalized();
         RecordUndo(FlowTransactionKind.DeleteRange, sel.Start, !sel.IsEmpty);
         if (!sel.IsEmpty)
@@ -291,6 +295,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public void DeleteSelection()
     {
+        if (IsReadOnly) return;
         var sel = Selection.Normalized();
         if (sel.IsEmpty) return;
         RecordUndo(FlowTransactionKind.DeleteRange, sel.Start, breaksCoalescing: true);
@@ -351,6 +356,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public void HandleTab(bool shift)
     {
+        if (IsReadOnly) return;
         var caret = Selection.Active;
         var block = Document.Blocks[Math.Clamp(caret.BlockIndex, 0, Document.Blocks.Count - 1)];
         if (block is FlowTableBlock tbl && caret.IsInTable)
@@ -417,6 +423,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public void PasteBlocks(IReadOnlyList<FlowBlock> incoming)
     {
+        if (IsReadOnly) return;
         if (incoming.Count == 0) return;
         if (incoming.Count == 1 && incoming[0] is FlowParagraphBlock single)
         {
@@ -461,6 +468,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public void InsertPageBreak()
     {
+        if (IsReadOnly) return;
         RecordUndo(FlowTransactionKind.ParagraphMutation, Selection.Active, true);
         int ins = Math.Clamp(Selection.Active.BlockIndex + 1, 0, Document.Blocks.Count);
         Document.Blocks.Insert(ins, new FlowPageBreakBlock());
@@ -488,6 +496,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     public void InsertInlineImage(byte[] imageBytes, string mimeType, double widthPt, double heightPt, string altText = "")
     {
+        if (IsReadOnly) return;
         if (imageBytes.Length == 0) return;
         RecordUndo(FlowTransactionKind.ImageMutation, Selection.Active, true);
         double maxW = Math.Max(72, Document.PageSettings.ContentWidthPt);

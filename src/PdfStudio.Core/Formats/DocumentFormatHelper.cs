@@ -6,7 +6,8 @@ public enum DocumentFormatKind
     Spreadsheet,
     RichDocument,
     MarkdownText,
-    Image
+    Image,
+    Presentation
 }
 
 public sealed record FormatDescriptor(

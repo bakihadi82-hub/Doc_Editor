@@ -16,12 +16,14 @@ public sealed partial class MainWindowViewModel
     public RichDocWorkspaceViewModel? ActiveRichDocTab => ActiveTab as RichDocWorkspaceViewModel;
     public MarkdownTextWorkspaceViewModel? ActiveMarkdownTab => ActiveTab as MarkdownTextWorkspaceViewModel;
     public ImageWorkspaceViewModel? ActiveImageTab => ActiveTab as ImageWorkspaceViewModel;
+    public PresentationWorkspaceViewModel? ActivePresentationTab => ActiveTab as PresentationWorkspaceViewModel;
 
     public bool IsPdfWorkspaceActive => ActiveTab is PdfWorkspaceViewModel;
     public bool IsSpreadsheetWorkspaceActive => ActiveTab is SpreadsheetWorkspaceViewModel;
     public bool IsRichDocWorkspaceActive => ActiveTab is RichDocWorkspaceViewModel;
     public bool IsMarkdownWorkspaceActive => ActiveTab is MarkdownTextWorkspaceViewModel;
     public bool IsImageWorkspaceActive => ActiveTab is ImageWorkspaceViewModel;
+    public bool IsPresentationWorkspaceActive => ActiveTab is PresentationWorkspaceViewModel;
     public bool IsPdfOrImageWorkspaceActive => ActiveTab is PdfWorkspaceViewModel or ImageWorkspaceViewModel;
     public bool CanExportPdf => HasOpenDocument && ActiveTab is not null;
     public string ContextBarStatusText => ActiveTab?.ContextStatusText ?? "Ready";
@@ -113,11 +115,13 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(ActiveRichDocTab));
         OnPropertyChanged(nameof(ActiveMarkdownTab));
         OnPropertyChanged(nameof(ActiveImageTab));
+        OnPropertyChanged(nameof(ActivePresentationTab));
         OnPropertyChanged(nameof(IsPdfWorkspaceActive));
         OnPropertyChanged(nameof(IsSpreadsheetWorkspaceActive));
         OnPropertyChanged(nameof(IsRichDocWorkspaceActive));
         OnPropertyChanged(nameof(IsMarkdownWorkspaceActive));
         OnPropertyChanged(nameof(IsImageWorkspaceActive));
+        OnPropertyChanged(nameof(IsPresentationWorkspaceActive));
         OnPropertyChanged(nameof(IsPdfOrImageWorkspaceActive));
         OnPropertyChanged(nameof(IsPdfDarkInvertEnabled));
         OnPropertyChanged(nameof(CanExportPdf));
@@ -318,6 +322,11 @@ public sealed partial class MainWindowViewModel
             await tab.LoadAsync();
             tab.IsLoaded = true;
 
+            if (tab is SpreadsheetWorkspaceViewModel sheetTab)
+                sheetTab.RequestOpenConvertedFileAsync += path => LoadFileAsync(path);
+            if (tab is RichDocWorkspaceViewModel docTab)
+                docTab.RequestOpenConvertedFileAsync += path => LoadFileAsync(path);
+
             OpenTabs.Add(tab);
             RefreshFilteredOpenTabs();
             await ActivateNonPdfTabAsync(tab);
@@ -339,6 +348,7 @@ public sealed partial class MainWindowViewModel
     {
         RichDocWorkspaceViewModel r when r.StatusSnapshot.WordCount is int wc => $"{wc:N0} words",
         SpreadsheetWorkspaceViewModel s => s.Sheets.Count == 1 ? "1 sheet" : $"{s.Sheets.Count} sheets",
+        PresentationWorkspaceViewModel p => p.SlideCount == 1 ? "1 slide" : $"{p.SlideCount} slides",
         MarkdownTextWorkspaceViewModel m => m.LineCount == 1 ? "1 line" : $"{m.LineCount:N0} lines",
         ImageWorkspaceViewModel img => $"{img.ImageWidth} × {img.ImageHeight} px",
         _ => tab.FormatDisplayName

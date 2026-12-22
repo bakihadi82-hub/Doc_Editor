@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Editors.PresentationViewerView"
+             x:DataType="vm:PresentationWorkspaceViewModel"
+             UseLayoutRounding="True"
+             Background="{DynamicResource DeskCanvasBackgroundBrush}">
+  <Grid ColumnDefinitions="172,1,*">
+    <!-- Left Slide Thumbnail Rail -->
+    <Border Grid.Column="0" Background="{DynamicResource PanelSurfaceBrush}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Slides}" Margin="8">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PresentationSlideItemViewModel">
+              <Button Command="{Binding $parent[UserControl].((vm:PresentationWorkspaceViewModel)DataContext).SelectSlideCommand}"
+                      CommandParameter="{Binding}"
+                      Margin="0,0,0,8"
+                      Padding="4"
+                      CornerRadius="2"
+                      BorderThickness="1"
+                      HorizontalAlignment="Stretch"
+                      Background="{DynamicResource PaperSurfaceBrush}"
+                      BorderBrush="{DynamicResource HairlineBorderBrush}">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="20,*">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding SlideNumber}"
+                               FontSize="10.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               VerticalAlignment="Top" />
+                    <Border Grid.Column="1"
+                            BorderBrush="{DynamicResource PageBorderBrush}"
+                            BorderThickness="1"
+                            Background="#FFFFFF">
+                      <Image Source="{Binding Thumbnail}" Stretch="Uniform" Height="74" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Text="{Binding Title}"
+                             FontSize="11"
+                             TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             Margin="20,0,0,0" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+    <Border Grid.Column="1" Width="1" Background="{DynamicResource HairlineBorderBrush}" />
+
+    <!-- Slide Canvas + Collapsible Speaker Notes -->
+    <Grid Grid.Column="2" RowDefinitions="*,Auto">
+      <ScrollViewer Grid.Row="0"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto"
+                    Background="{DynamicResource DeskCanvasBackgroundBrush}"
+                    Padding="28,24">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#FFFFFF"
+                BorderBrush="{DynamicResource PageBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="0"
+                BoxShadow="{StaticResource PaperShadowBrush}">
+          <Image x:Name="ActiveSlideImage"
+                 Source="{Binding ActiveSlideBitmap}"
+                 Stretch="Uniform"
+                 MaxWidth="1120"
+                 MaxHeight="680"
+                 RenderOptions.BitmapInterpolationMode="HighQuality" />
+        </Border>
+      </ScrollViewer>
+
+      <Border Grid.Row="1"
+              IsVisible="{Binding ShowNotes}"
+              MinHeight="72"
+              MaxHeight="156"
+              Background="{DynamicResource RibbonSurfaceBrush}"
+              BorderBrush="{DynamicResource HairlineBorderBrush}"
+              BorderThickness="0,1,0,0"
+              Padding="14,8">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Grid.Row="0"
+                     Text="Speaker Notes"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextSecondaryBrush}"
+                     Margin="0,0,0,4" />
+          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <TextBlock Text="{Binding SpeakerNotes, TargetNullValue='No speaker notes for this slide.'}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

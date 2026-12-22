@@ -100,6 +100,25 @@ public sealed class SpreadsheetRowViewModel : ObservableObject
         if (changed) OnPropertyChanged("Item[]");
     }
 
+    public SpreadsheetCellMetadata? GetMetadata(int index) =>
+        index >= 0 && index < _metadata.Count ? _metadata[index] : null;
+
+    public void SetMetadata(int index, SpreadsheetCellMetadata? meta)
+    {
+        if (index < 0) return;
+        while (_metadata.Count <= index) _metadata.Add(null);
+        _metadata[index] = meta;
+        OnPropertyChanged("Item[]");
+    }
+
+    public void SetValueSilent(int index, string value)
+    {
+        if (index < 0) return;
+        while (_cells.Count <= index) { _cells.Add(string.Empty); _metadata.Add(null); }
+        _cells[index] = value ?? string.Empty;
+        OnPropertyChanged("Item[]");
+    }
+
     public List<string> ToList() => [.. _cells];
     public List<SpreadsheetCellMetadata?> ToMetadataList() => _metadata.Select(m => m?.Clone()).ToList();
 }
@@ -117,6 +136,9 @@ public sealed partial class SpreadsheetSheetViewModel : ObservableObject
     [ObservableProperty]
     private int _columnCount;
 
+    [ObservableProperty]
+    private bool _freezeTopRow;
+
     public ObservableCollection<SpreadsheetRowViewModel> Rows { get; } = [];
     public List<SpreadsheetColumnWidth> ColumnWidths { get; } = [];
     public bool FormulaMutated { get; set; }
@@ -126,6 +148,7 @@ public sealed partial class SpreadsheetSheetViewModel : ObservableObject
         _name = data.Name;
         _onEdited = onEdited;
         _columnCount = Math.Max(1, data.ColumnCount);
+        _freezeTopRow = data.FreezeTopRow;
         FormulaMutated = data.FormulaMutated;
 
         foreach (var cw in data.ColumnWidths)
@@ -160,7 +183,8 @@ public sealed partial class SpreadsheetSheetViewModel : ObservableObject
         var data = new SpreadsheetSheetData
         {
             Name = Name,
-            FormulaMutated = FormulaMutated
+            FormulaMutated = FormulaMutated,
+            FreezeTopRow = FreezeTopRow
         };
         foreach (var cw in ColumnWidths)
         {
@@ -231,7 +255,15 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
             string coord = SelectedRowIndex >= 0
                 ? $"{sheetName}!{SpreadsheetService.GetCellReference(SelectedRowIndex, Math.Max(0, SelectedColumnIndex))}"
                 : sheetName;
-            return new StatusBarSnapshot(ContextStatusText, FormatLabel: FormatBadgeText, SelectionOrPositionLabel: coord);
+            string ext = Path.GetExtension(OriginalFilePath).ToLowerInvariant();
+            string? encLabel = ext is ".csv" or ".tsv"
+                ? $"{_detectedEncodingName} ({(_detectedDelimiter == '\t' ? "Tab" : _detectedDelimiter.ToString())})"
+                : null;
+            return new StatusBarSnapshot(
+                ContextStatusText,
+                FormatLabel: FormatBadgeText,
+                EncodingLabel: encLabel,
+                SelectionOrPositionLabel: coord);
         }
     }
 
@@ -252,6 +284,10 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     public SpreadsheetWorkspaceViewModel(string filePath)
         : base(filePath, DocumentFormatKind.Spreadsheet)
     {
+        if (Path.GetExtension(filePath).Equals(".xls", StringComparison.OrdinalIgnoreCase))
+        {
+            IsReadOnly = true;
+        }
     }
 
     public override async Task LoadAsync(CancellationToken ct = default)
@@ -279,6 +315,9 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         try
         {
             _originalPackageBytes = data.OriginalPackageBytes;
+            _detectedDelimiter = data.DetectedDelimiter;
+            _detectedEncodingName = data.DetectedEncodingName;
+            LegacyBannerMessage = data.LegacyBannerMessage;
             Sheets.Clear();
             foreach (var sheet in data.Sheets)
             {
@@ -299,7 +338,13 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
 
     public SpreadsheetWorkbookData BuildWorkbookData()
     {
-        var wb = new SpreadsheetWorkbookData { OriginalPackageBytes = _originalPackageBytes };
+        var wb = new SpreadsheetWorkbookData
+        {
+            OriginalPackageBytes = _originalPackageBytes,
+            DetectedDelimiter = _detectedDelimiter,
+            DetectedEncodingName = _detectedEncodingName,
+            LegacyBannerMessage = LegacyBannerMessage
+        };
         foreach (var s in Sheets)
         {
             wb.Sheets.Add(s.ToData());
@@ -322,6 +367,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         _redoStack.Clear();
         IsDirty = true;
         NotifyUndoRedo();
+        SyncFormulaBarFromSelection();
         UpdateMetadataBadges();
     }
 
@@ -343,6 +389,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     {
         SelectedRowIndex = rowIdx;
         SelectedColumnIndex = colIdx;
+        SyncFormulaBarFromSelection();
         UpdateMetadataBadges();
     }
 
@@ -354,6 +401,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         ActiveSheet = sheet;
         SelectedRowIndex = sheet.Rows.Count > 0 ? 0 : -1;
         SelectedColumnIndex = 0;
+        SyncFormulaBarFromSelection();
         UpdateMetadataBadges();
         RequestRebuildColumns?.Invoke();
     }
@@ -792,6 +840,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
                 await ExportToPdfAsync(targetPath, ct);
                 return new ExportResult(true, targetPath, "Exported PDF");
             case ExportFormat.Xlsx:
+            case ExportFormat.Ods:
             case ExportFormat.Csv:
             case ExportFormat.Tsv:
                 await SpreadsheetService.SaveAtomicAsync(OriginalFilePath, targetPath, BuildWorkbookData(), ct);

@@ -30,6 +30,24 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     private bool _isMarkdownFile;
 
     [ObservableProperty]
+    private bool _isHtmlFile;
+
+    [ObservableProperty]
+    private string _encodingName = "UTF-8";
+
+    [ObservableProperty]
+    private string _lineEnding = "LF";
+
+    [ObservableProperty]
+    private bool _isLargeFileReadOnly;
+
+    [ObservableProperty]
+    private string? _largeFileWarning;
+
+    [ObservableProperty]
+    private string? _codeValidationStatus;
+
+    [ObservableProperty]
     private MarkdownViewMode _viewMode = MarkdownViewMode.Editor;
 
     [ObservableProperty]
@@ -53,25 +71,31 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     [ObservableProperty]
     private string _searchStatusLabel = "0 of 0";
 
+    public bool SupportsSplitPreview => IsMarkdownFile || IsHtmlFile;
+    public bool IsJsonFile => SyntaxExtension == ".json";
+    public bool IsXmlFile => SyntaxExtension == ".xml";
+    public bool CanFormatStructuredCode => IsJsonFile || IsXmlFile;
+    public bool HasLargeFileWarning => !string.IsNullOrWhiteSpace(LargeFileWarning);
+    public bool HasCodeValidationStatus => !string.IsNullOrWhiteSpace(CodeValidationStatus);
     public bool IsEditorMode => ViewMode == MarkdownViewMode.Editor;
     public bool IsSplitMode => ViewMode == MarkdownViewMode.SplitPreview;
     public bool IsReaderMode => ViewMode == MarkdownViewMode.CleanReader;
-    public bool ShowEditorPane => !IsMarkdownFile || ViewMode is MarkdownViewMode.Editor or MarkdownViewMode.SplitPreview;
-    public bool ShowPreviewPane => IsMarkdownFile && ViewMode is MarkdownViewMode.SplitPreview or MarkdownViewMode.CleanReader;
+    public bool ShowEditorPane => !SupportsSplitPreview || ViewMode is MarkdownViewMode.Editor or MarkdownViewMode.SplitPreview;
+    public bool ShowPreviewPane => SupportsSplitPreview && ViewMode is MarkdownViewMode.SplitPreview or MarkdownViewMode.CleanReader;
     public string SyntaxExtension => Path.GetExtension(OriginalFilePath).ToLowerInvariant();
     public IReadOnlyList<(int Offset, int Length)> SearchMatches => _matches;
     public int ActiveMatchIndex => _activeMatchIndex;
 
-    public override bool CanUndo => RequestCanUndo?.Invoke() ?? _undoStack.Count > 0;
-    public override bool CanRedo => RequestCanRedo?.Invoke() ?? _redoStack.Count > 0;
+    public override bool CanUndo => !IsReadOnly && (RequestCanUndo?.Invoke() ?? _undoStack.Count > 0);
+    public override bool CanRedo => !IsReadOnly && (RequestCanRedo?.Invoke() ?? _redoStack.Count > 0);
 
     public override WorkspaceCapabilities Capabilities =>
-        WorkspaceCapabilities.CanEditText |
+        (IsReadOnly ? WorkspaceCapabilities.None : WorkspaceCapabilities.CanEditText) |
         WorkspaceCapabilities.CanExportPdf |
         WorkspaceCapabilities.CanPrint |
         WorkspaceCapabilities.CanSearch |
-        WorkspaceCapabilities.CanReplace |
-        (IsMarkdownFile ? WorkspaceCapabilities.HasSplitPreview : WorkspaceCapabilities.None);
+        (IsReadOnly ? WorkspaceCapabilities.None : WorkspaceCapabilities.CanReplace) |
+        (SupportsSplitPreview ? WorkspaceCapabilities.HasSplitPreview : WorkspaceCapabilities.None);
 
     public override StatusBarSnapshot StatusSnapshot =>
         new(
@@ -79,7 +103,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
             WordCount: _cachedWordCount,
             LineCount: LineCount,
             FormatLabel: FormatBadgeText,
-            EncodingLabel: "UTF-8",
+            EncodingLabel: $"{EncodingName} • {LineEnding}",
             SelectionOrPositionLabel: $"Ln {CaretLine}, Col {CaretColumn}");
 
     public override IReadOnlyList<OutlineNode> NavigationOutline => BuildMarkdownOutline();
@@ -103,13 +127,34 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     public MarkdownTextWorkspaceViewModel(string filePath)
         : base(filePath, DocumentFormatKind.MarkdownText)
     {
-        _isMarkdownFile = string.Equals(Path.GetExtension(filePath), ".md", StringComparison.OrdinalIgnoreCase);
+        UpdateFileKindFlags(filePath);
+    }
+
+    private void UpdateFileKindFlags(string filePath)
+    {
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        IsMarkdownFile = ext == ".md";
+        IsHtmlFile = ext is ".html" or ".htm";
+        OnPropertyChanged(nameof(SupportsSplitPreview));
+        OnPropertyChanged(nameof(IsJsonFile));
+        OnPropertyChanged(nameof(IsXmlFile));
+        OnPropertyChanged(nameof(CanFormatStructuredCode));
+        OnPropertyChanged(nameof(ShowEditorPane));
+        OnPropertyChanged(nameof(ShowPreviewPane));
     }
 
     public override async Task LoadAsync(CancellationToken ct = default)
     {
-        string text = await MarkdownTextService.LoadAsync(OriginalFilePath, ct);
-        SetInitialText(text);
+        var result = await MarkdownTextService.LoadWithMetadataAsync(OriginalFilePath, ct);
+        EncodingName = result.EncodingName;
+        LineEnding = result.LineEnding;
+        IsLargeFileReadOnly = result.IsTruncatedLargeFile;
+        IsReadOnly = result.IsTruncatedLargeFile;
+        LargeFileWarning = result.IsTruncatedLargeFile
+            ? $"Large file ({DocumentFormatHelper.FormatFileSize(result.FileSizeBytes)}): opened the first 512 KB in read-only preview mode to keep the editor responsive."
+            : null;
+        OnPropertyChanged(nameof(HasLargeFileWarning));
+        SetInitialText(result.Content);
     }
 
     public void SetInitialText(string text)
@@ -136,7 +181,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         {
             IsDirty = !string.Equals(value, _committedBaseline, StringComparison.Ordinal);
             UpdateLineStats();
-            if (IsMarkdownFile && ShowPreviewPane)
+            if (SupportsSplitPreview && ShowPreviewPane)
             {
                 RequestMarkdownPreviewRefresh?.Invoke();
             }
@@ -147,7 +192,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
 
     public void UpdateTextFromEditor(string text)
     {
-        if (string.Equals(TextContent, text, StringComparison.Ordinal)) return;
+        if (IsReadOnly || string.Equals(TextContent, text, StringComparison.Ordinal)) return;
         if (!_suppressHistory && RequestEditorUndo is null)
         {
             _undoStack.Push(TextContent);
@@ -171,6 +216,10 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
 
     partial void OnCaretLineChanged(int value) => UpdateContextStatus();
     partial void OnCaretColumnChanged(int value) => UpdateContextStatus();
+    partial void OnEncodingNameChanged(string value) => UpdateContextStatus();
+    partial void OnLineEndingChanged(string value) => UpdateContextStatus();
+    partial void OnLargeFileWarningChanged(string? value) => OnPropertyChanged(nameof(HasLargeFileWarning));
+    partial void OnCodeValidationStatusChanged(string? value) => OnPropertyChanged(nameof(HasCodeValidationStatus));
 
     [RelayCommand]
     private void SetEditorMode() => ViewMode = MarkdownViewMode.Editor;
@@ -183,6 +232,52 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
 
     [RelayCommand]
     private void ToggleWordWrap() => WordWrap = !WordWrap;
+
+    [RelayCommand]
+    private void SetEncoding(string? encoding)
+    {
+        if (string.IsNullOrWhiteSpace(encoding)) return;
+        EncodingName = encoding;
+        IsDirty = true;
+    }
+
+    [RelayCommand]
+    private void SetLineEnding(string? eol)
+    {
+        if (string.IsNullOrWhiteSpace(eol)) return;
+        LineEnding = eol.ToUpperInvariant();
+        IsDirty = true;
+    }
+
+    [RelayCommand]
+    private void FormatStructuredCode()
+    {
+        if (IsReadOnly) return;
+        if (IsJsonFile)
+        {
+            if (MarkdownTextService.TryFormatJson(TextContent, out string formatted, out string? error))
+            {
+                UpdateTextFromEditor(formatted);
+                CodeValidationStatus = "Valid JSON (formatted)";
+            }
+            else
+            {
+                CodeValidationStatus = error;
+            }
+        }
+        else if (IsXmlFile)
+        {
+            if (MarkdownTextService.TryFormatXml(TextContent, out string formatted, out string? error))
+            {
+                UpdateTextFromEditor(formatted);
+                CodeValidationStatus = "Valid XML (formatted)";
+            }
+            else
+            {
+                CodeValidationStatus = error;
+            }
+        }
+    }
 
     public void RunSearch(string query)
     {
@@ -348,11 +443,11 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     public override async Task SaveAsync(string? targetPath = null, CancellationToken ct = default)
     {
         string resolved = string.IsNullOrWhiteSpace(targetPath) ? OriginalFilePath : targetPath;
-        await MarkdownTextService.SaveAtomicAsync(resolved, TextContent, ct);
+        await MarkdownTextService.SaveAtomicAsync(resolved, TextContent, EncodingName, LineEnding, ct);
         _committedBaseline = TextContent;
         OriginalFilePath = resolved;
         WorkingFilePath = resolved;
-        IsMarkdownFile = string.Equals(Path.GetExtension(resolved), ".md", StringComparison.OrdinalIgnoreCase);
+        UpdateFileKindFlags(resolved);
         OnPropertyChanged(nameof(Capabilities));
         _undoStack.Clear();
         _redoStack.Clear();
@@ -361,27 +456,15 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         UpdateLineStats();
     }
 
-    public override async Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
-    {
-        switch (format)
-        {
-            case ExportFormat.Pdf:
-                await ExportToPdfAsync(targetPath, ct);
-                return new ExportResult(true, targetPath, "Exported PDF");
-            case ExportFormat.Markdown:
-            case ExportFormat.PlainText:
-                await MarkdownTextService.SaveAtomicAsync(targetPath, TextContent, ct);
-                return new ExportResult(true, targetPath, $"Exported {format}");
-            default:
-                return await base.ExportAsync(format, targetPath, ct);
-        }
-    }
+    public override Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+        => DocumentExportService.Default.ExportMarkdownOrHtmlAsync(TextContent, IsHtmlFile, format, targetPath, EncodingName, LineEnding, ct);
 
-    public async Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
-    {
-        bool mono = SyntaxExtension is ".json" or ".xml" or ".log";
-        await PdfFormatExporter.ExportTextAsync(TextContent, targetPdfPath, mono, ct);
-    }
+    public Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
+        => PdfFormatExporter.ExportFlowDocumentAsync(
+            IsHtmlFile
+                ? PdfStudio.Core.Formats.Html.HtmlToFlowConverter.Convert(TextContent)
+                : FlowMarkdownConverter.FromMarkdown(TextContent),
+            targetPdfPath, ct);
 
     public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
     {
@@ -444,7 +527,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
 
     private void UpdateContextStatus()
     {
-        ContextStatusText = $"UTF-8 • {FormatDisplayName} • {LineCount} lines • Ln {CaretLine}, Col {CaretColumn}";
+        ContextStatusText = $"{EncodingName} • {LineEnding} • {FormatDisplayName} • {LineCount} lines • Ln {CaretLine}, Col {CaretColumn}";
         OnPropertyChanged(nameof(StatusSnapshot));
     }
 }

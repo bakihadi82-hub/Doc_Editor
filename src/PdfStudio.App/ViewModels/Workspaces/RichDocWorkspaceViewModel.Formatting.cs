@@ -224,6 +224,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void ApplyStyle(string? styleId)
     {
+        if (IsReadOnly) return;
         string norm = FlowStyleIds.Normalize(styleId);
         var style = Document.StyleSheet.Resolve(norm);
         MutateSelectedParagraphs(p =>
@@ -254,6 +255,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void SetMarginPreset(string? presetName)
     {
+        if (IsReadOnly) return;
         if (!Enum.TryParse<PageMarginPreset>(presetName, true, out var preset)) return;
         RecordUndo(FlowTransactionKind.PageSettingsMutation, Selection.Active, true);
         Document.PageSettings.ApplyMarginPreset(preset);
@@ -264,6 +266,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void SetPageOrientation(string? orientName)
     {
+        if (IsReadOnly) return;
         if (!Enum.TryParse<PageOrientation>(orientName, true, out var orient)) return;
         RecordUndo(FlowTransactionKind.PageSettingsMutation, Selection.Active, true);
         Document.PageSettings.Orientation = orient;
@@ -274,6 +277,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void SetPageSize(string? sizeName)
     {
+        if (IsReadOnly) return;
         if (!Enum.TryParse<PaperSizePreset>(sizeName, true, out var size)) return;
         RecordUndo(FlowTransactionKind.PageSettingsMutation, Selection.Active, true);
         Document.PageSettings.ApplyPaperSize(size);
@@ -284,6 +288,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void AddParagraphAfter()
     {
+        if (IsReadOnly) return;
         RecordUndo(FlowTransactionKind.ParagraphMutation, Selection.Active, true);
         int idx = SelectedBlock is not null ? Math.Clamp(Blocks.IndexOf(SelectedBlock) + 1, 0, Document.Blocks.Count) : Document.Blocks.Count;
         var kind = ActiveParagraph?.ListKind ?? FlowListKind.None;
@@ -297,6 +302,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void InsertTable()
     {
+        if (IsReadOnly) return;
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         int idx = SelectedBlock is not null ? Math.Clamp(Blocks.IndexOf(SelectedBlock) + 1, 0, Document.Blocks.Count) : Document.Blocks.Count;
         var tbl = new FlowTableBlock
@@ -317,6 +323,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void AddTableRow()
     {
+        if (IsReadOnly) return;
         if (SelectedBlock?.BackingTable is not { } tbl) return;
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         int cols = Math.Max(1, tbl.ColumnCount);
@@ -330,6 +337,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void DeleteTableRow()
     {
+        if (IsReadOnly) return;
         if (SelectedBlock?.BackingTable is not { } tbl || tbl.Rows.Count <= 1) return;
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         int rIdx = Selection.Active.IsInTable ? Math.Clamp(Selection.Active.TableRow, 0, tbl.Rows.Count - 1) : tbl.Rows.Count - 1;
@@ -342,6 +350,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void AddTableColumn()
     {
+        if (IsReadOnly) return;
         if (SelectedBlock?.BackingTable is not { } tbl) return;
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         foreach (var r in tbl.Rows) r.Cells.Add(new FlowTableCell());
@@ -352,6 +361,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void DeleteTableColumn()
     {
+        if (IsReadOnly) return;
         if (SelectedBlock?.BackingTable is not { } tbl || tbl.ColumnCount <= 1) return;
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         int cIdx = Selection.Active.IsInTable ? Math.Clamp(Selection.Active.TableCol, 0, tbl.ColumnCount - 1) : tbl.ColumnCount - 1;
@@ -364,6 +374,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void SetTableCellShading(string? hex)
     {
+        if (IsReadOnly) return;
         if (SelectedBlock?.BackingTable is not { } tbl) return;
         var cell = tbl.GetCell(Math.Max(0, Selection.Active.TableRow), Math.Max(0, Selection.Active.TableCol));
         if (cell is null) return;
@@ -375,6 +386,7 @@ public sealed partial class RichDocWorkspaceViewModel
     [RelayCommand]
     private void DeleteSelectedBlock()
     {
+        if (IsReadOnly) return;
         if (SelectedBlock is null || Document.Blocks.Count <= 1) return;
         RecordUndo(FlowTransactionKind.ParagraphMutation, Selection.Active, true);
         int idx = Blocks.IndexOf(SelectedBlock);
@@ -388,6 +400,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     private void ApplyInlineToggle(Func<FlowRun, bool> getter, Action<FlowRun, bool> setter)
     {
+        if (IsReadOnly) return;
         if (ActiveParagraph is not { } p) return;
         bool useBlockSelection = Selection.IsEmpty && SelectedBlock?.SelectionLength > 0;
         if (useBlockSelection)
@@ -421,6 +434,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     private void ApplyInlineFormat(Action<FlowRun> mutator)
     {
+        if (IsReadOnly) return;
         if (Document.Blocks.Count == 0) return;
         RecordUndo(FlowTransactionKind.FormatRange, Selection.Active, true);
         var norm = Selection.Normalized();
@@ -448,6 +462,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     private void MutateSelectedParagraphs(Action<FlowParagraphBlock> mutator)
     {
+        if (IsReadOnly) return;
         RecordUndo(FlowTransactionKind.ParagraphMutation, Selection.Active, true);
         var norm = Selection.Normalized();
         int a = Math.Clamp(norm.Start.BlockIndex, 0, Document.Blocks.Count - 1);

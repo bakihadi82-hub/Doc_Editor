@@ -22,6 +22,14 @@ public sealed class SpreadsheetCellMetadata
     public bool IsDateFormatted { get; set; }
     public string? NumberFormatCode { get; set; }
     public uint? NumberFormatId { get; set; }
+    public bool? IsBold { get; set; }
+    public bool? IsItalic { get; set; }
+    public string? HorizontalAlignment { get; set; }
+    public string? FillHex { get; set; }
+    public string? FontColorHex { get; set; }
+    public string? CustomNumberFormat { get; set; }
+    public bool StyleMutated { get; set; }
+    public bool FormulaMutated { get; set; }
 
     public SpreadsheetCellMetadata Clone() => new()
     {
@@ -35,7 +43,15 @@ public sealed class SpreadsheetCellMetadata
         SharedFormulaIndex = SharedFormulaIndex,
         IsDateFormatted = IsDateFormatted,
         NumberFormatCode = NumberFormatCode,
-        NumberFormatId = NumberFormatId
+        NumberFormatId = NumberFormatId,
+        IsBold = IsBold,
+        IsItalic = IsItalic,
+        HorizontalAlignment = HorizontalAlignment,
+        FillHex = FillHex,
+        FontColorHex = FontColorHex,
+        CustomNumberFormat = CustomNumberFormat,
+        StyleMutated = StyleMutated,
+        FormulaMutated = FormulaMutated
     };
 }
 
@@ -71,6 +87,7 @@ public sealed class SpreadsheetSheetData
     public List<List<SpreadsheetCellMetadata?>> CellMetadata { get; } = [];
     public List<SpreadsheetColumnWidth> ColumnWidths { get; } = [];
     public bool FormulaMutated { get; set; }
+    public bool FreezeTopRow { get; set; }
 
     public int ColumnCount => Rows.Count == 0 ? 0 : Rows.Max(r => r.Count);
 
@@ -109,7 +126,8 @@ public sealed class SpreadsheetSheetData
         var copy = new SpreadsheetSheetData
         {
             Name = Name,
-            FormulaMutated = FormulaMutated
+            FormulaMutated = FormulaMutated,
+            FreezeTopRow = FreezeTopRow
         };
         foreach (var row in Rows)
         {
@@ -131,12 +149,18 @@ public sealed class SpreadsheetWorkbookData
 {
     public List<SpreadsheetSheetData> Sheets { get; } = [];
     public byte[]? OriginalPackageBytes { get; set; }
+    public char DetectedDelimiter { get; set; } = ',';
+    public string DetectedEncodingName { get; set; } = "UTF-8";
+    public string? LegacyBannerMessage { get; set; }
 
     public SpreadsheetWorkbookData Clone()
     {
         var copy = new SpreadsheetWorkbookData
         {
-            OriginalPackageBytes = OriginalPackageBytes
+            OriginalPackageBytes = OriginalPackageBytes,
+            DetectedDelimiter = DetectedDelimiter,
+            DetectedEncodingName = DetectedEncodingName,
+            LegacyBannerMessage = LegacyBannerMessage
         };
         foreach (var sheet in Sheets)
         {
@@ -148,18 +172,26 @@ public sealed class SpreadsheetWorkbookData
 
 public static class SpreadsheetService
 {
+    static SpreadsheetService()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+    }
+
     private sealed record ResolvedCellStyle(uint? NumFmtId, string? FormatCode, bool IsDateFormat);
 
     public static Task<SpreadsheetWorkbookData> LoadAsync(string filePath, CancellationToken ct = default)
     {
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext == ".ods") return Odf.OdsSpreadsheetService.LoadAsync(filePath, ct);
+
         return Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
             return ext switch
             {
-                ".csv" => LoadDelimited(filePath, ',', Path.GetFileNameWithoutExtension(filePath), ct),
-                ".tsv" => LoadDelimited(filePath, '\t', Path.GetFileNameWithoutExtension(filePath), ct),
+                ".xls" => LegacyOle2Detector.LoadLegacyXlsPreview(filePath),
+                ".csv" => LoadDelimitedAuto(filePath, forcedDelimiter: null, Path.GetFileNameWithoutExtension(filePath), ct),
+                ".tsv" => LoadDelimitedAuto(filePath, forcedDelimiter: '\t', Path.GetFileNameWithoutExtension(filePath), ct),
                 _ => LoadXlsx(filePath, ct)
             };
         }, ct);
@@ -171,6 +203,9 @@ public static class SpreadsheetService
         SpreadsheetWorkbookData workbook,
         CancellationToken ct = default)
     {
+        string ext = Path.GetExtension(targetFilePath).ToLowerInvariant();
+        if (ext == ".ods") return Odf.OdsSpreadsheetService.SaveAtomicAsync(targetFilePath, workbook, ct);
+
         return Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
@@ -180,10 +215,10 @@ public static class SpreadsheetService
 
             try
             {
-                string ext = Path.GetExtension(targetFilePath).ToLowerInvariant();
                 if (ext == ".csv")
                 {
-                    SaveDelimited(tempPath, ',', workbook.Sheets.FirstOrDefault() ?? new SpreadsheetSheetData(), ct);
+                    char delim = workbook.DetectedDelimiter is ',' or ';' or '\t' ? workbook.DetectedDelimiter : ',';
+                    SaveDelimited(tempPath, delim, workbook.Sheets.FirstOrDefault() ?? new SpreadsheetSheetData(), ct);
                 }
                 else if (ext == ".tsv")
                 {
@@ -217,13 +252,21 @@ public static class SpreadsheetService
         }, ct);
     }
 
-    private static SpreadsheetWorkbookData LoadDelimited(string filePath, char delimiter, string sheetName, CancellationToken ct)
+    private static SpreadsheetWorkbookData LoadDelimitedAuto(string filePath, char? forcedDelimiter, string sheetName, CancellationToken ct)
     {
-        var workbook = new SpreadsheetWorkbookData();
+        byte[] rawBytes = File.ReadAllBytes(filePath);
+        var (encoding, encodingName, preambleLen) = DetectTextEncoding(rawBytes);
+        string text = encoding.GetString(rawBytes, preambleLen, rawBytes.Length - preambleLen);
+        char delimiter = forcedDelimiter ?? DetectCsvDelimiter(text);
+
+        var workbook = new SpreadsheetWorkbookData
+        {
+            DetectedDelimiter = delimiter,
+            DetectedEncodingName = encodingName
+        };
         var sheet = new SpreadsheetSheetData { Name = string.IsNullOrWhiteSpace(sheetName) ? "Sheet1" : sheetName };
 
-        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536);
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 65536);
+        using var reader = new StringReader(text);
 
         int maxCols = 0;
         var currentRow = new List<string>();
@@ -323,6 +366,78 @@ public static class SpreadsheetService
         }
     }
 
+    public static (Encoding Encoding, string Name, int PreambleLength) DetectTextEncoding(byte[] rawBytes)
+    {
+        if (rawBytes.Length >= 3 && rawBytes[0] == 0xEF && rawBytes[1] == 0xBB && rawBytes[2] == 0xBF)
+            return (new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), "UTF-8 BOM", 3);
+        if (rawBytes.Length >= 2 && rawBytes[0] == 0xFF && rawBytes[1] == 0xFE)
+            return (Encoding.Unicode, "UTF-16 LE", 2);
+        if (rawBytes.Length >= 2 && rawBytes[0] == 0xFE && rawBytes[1] == 0xFF)
+            return (Encoding.BigEndianUnicode, "UTF-16 BE", 2);
+
+        try
+        {
+            var strictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+            strictUtf8.GetCharCount(rawBytes);
+            return (strictUtf8, "UTF-8", 0);
+        }
+        catch (DecoderFallbackException)
+        {
+            return (Encoding.GetEncoding(1252), "Windows-1252", 0);
+        }
+    }
+
+    public static char DetectCsvDelimiter(string text)
+    {
+        char[] candidates = [',', ';', '\t'];
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n')
+            .Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0)
+            .Take(20)
+            .ToList();
+        if (lines.Count == 0) return ',';
+
+        char best = ',';
+        double bestScore = -1;
+        foreach (char delim in candidates)
+        {
+            var counts = lines.Select(l => CountDelimiterOutsideQuotes(l, delim)).ToList();
+            int nonZero = counts.Count(c => c > 0);
+            if (nonZero == 0) continue;
+            int modeCount = counts.GroupBy(c => c).OrderByDescending(g => g.Count()).First().Count();
+            double avg = counts.Average();
+            double consistency = (double)modeCount / counts.Count;
+            double score = consistency * 100.0 + avg;
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = delim;
+            }
+        }
+        return best;
+    }
+
+    private static int CountDelimiterOutsideQuotes(string line, char delim)
+    {
+        bool inQuotes = false;
+        int count = 0;
+        for (int i = 0; i < line.Length; i++)
+        {
+            char c = line[i];
+            if (c == '"')
+            {
+                if (inQuotes && i + 1 < line.Length && line[i + 1] == '"') { i++; continue; }
+                inQuotes = !inQuotes;
+            }
+            else if (!inQuotes && c == delim)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
     private static SpreadsheetWorkbookData LoadXlsx(string filePath, CancellationToken ct)
     {
         byte[] packageBytes = File.ReadAllBytes(filePath);
@@ -342,7 +457,8 @@ public static class SpreadsheetService
             ? Array.Empty<string>()
             : sst.Elements<SharedStringItem>().Select(item => item.InnerText).ToArray();
 
-        var styleLookup = BuildStyleLookup(wbPart.WorkbookStylesPart?.Stylesheet);
+        var stylesheet = wbPart.WorkbookStylesPart?.Stylesheet;
+        var styleLookup = BuildStyleLookup(stylesheet);
 
         foreach (var sheetEl in wbPart.Workbook.Sheets.Elements<Sheet>())
         {
@@ -355,6 +471,14 @@ public static class SpreadsheetService
             }
 
             var sheetDataModel = new SpreadsheetSheetData { Name = name };
+            var sheetView = wsPart.Worksheet?.GetFirstChild<SheetViews>()?.GetFirstChild<SheetView>();
+            if (sheetView?.GetFirstChild<Pane>() is { } pane &&
+                pane.State?.Value == PaneStateValues.Frozen &&
+                pane.VerticalSplit?.Value >= 1)
+            {
+                sheetDataModel.FreezeTopRow = true;
+            }
+
             var colsEl = wsPart.Worksheet?.GetFirstChild<Columns>();
             if (colsEl is not null)
             {
@@ -410,7 +534,7 @@ public static class SpreadsheetService
                             rowMeta.Add(null);
                         }
 
-                        var (display, meta) = ReadCellWithMetadata(cell, sharedStrings, styleLookup);
+                        var (display, meta) = ReadCellWithMetadata(cell, sharedStrings, styleLookup, stylesheet);
                         rowCells[colIdx] = display;
                         rowMeta[colIdx] = meta;
                     }
@@ -430,6 +554,7 @@ public static class SpreadsheetService
             workbook.Sheets.Add(new SpreadsheetSheetData { Name = "Sheet1" });
         }
 
+        SpreadsheetFormulaEngine.RecalculateWorkbook(workbook, onlyMissingValues: true);
         return workbook;
     }
 
@@ -758,7 +883,8 @@ public static class SpreadsheetService
     private static (string DisplayValue, SpreadsheetCellMetadata Metadata) ReadCellWithMetadata(
         Cell cell,
         string[] sharedStrings,
-        List<ResolvedCellStyle> styleLookup)
+        List<ResolvedCellStyle> styleLookup,
+        Stylesheet? stylesheet)
     {
         uint? styleIdx = cell.StyleIndex?.Value;
         ResolvedCellStyle? resolvedStyle = styleIdx is uint sIdx && sIdx < styleLookup.Count
@@ -832,6 +958,7 @@ public static class SpreadsheetService
             NumberFormatCode = resolvedStyle?.FormatCode,
             NumberFormatId = resolvedStyle?.NumFmtId
         };
+        SpreadsheetXlsxStyles.PopulateMetadataVisualStyles(meta, stylesheet, styleIdx);
 
         return (display, meta);
     }
@@ -893,7 +1020,7 @@ public static class SpreadsheetService
                     sheetsEl.AppendChild(sheetEl);
                 }
 
-                WriteSheetData(wsPart, model, out bool sheetFormulaChanged, ct);
+                WriteSheetData(wbPart, wsPart, model, out bool sheetFormulaChanged, ct);
                 if (sheetFormulaChanged) anyFormulaChanged = true;
                 wsPart.Worksheet!.Save();
             }
@@ -943,7 +1070,7 @@ public static class SpreadsheetService
                 string safeName = EnsureUniqueSheetName(model.Name, usedNames);
                 var wsPart = wbPart.AddNewPart<WorksheetPart>();
                 wsPart.Worksheet = new Worksheet(new SheetData());
-                WriteSheetData(wsPart, model, out _, ct);
+                WriteSheetData(wbPart, wsPart, model, out _, ct);
                 wsPart.Worksheet!.Save();
 
                 sheets.AppendChild(new Sheet
@@ -959,6 +1086,7 @@ public static class SpreadsheetService
     }
 
     private static void WriteSheetData(
+        WorkbookPart wbPart,
         WorksheetPart wsPart,
         SpreadsheetSheetData model,
         out bool formulasChangedOrRemoved,
@@ -975,6 +1103,7 @@ public static class SpreadsheetService
         }
 
         ApplyColumnWidths(wsPart.Worksheet, sheetData, model.ColumnWidths);
+        SpreadsheetXlsxStyles.ApplyFreezeTopRow(wsPart.Worksheet, model.FreezeTopRow);
 
         var existingRows = new Dictionary<uint, Row>();
         foreach (var existingRow in sheetData.Elements<Row>().ToList())
@@ -1030,6 +1159,7 @@ public static class SpreadsheetService
                 existingCellsByCol.TryGetValue(c, out var existingCell);
 
                 Cell? updatedCell = UpdateOrCreateCell(
+                    wbPart,
                     GetCellReference(r, c),
                     val,
                     meta,
@@ -1076,13 +1206,17 @@ public static class SpreadsheetService
     }
 
     private static Cell? UpdateOrCreateCell(
+        WorkbookPart wbPart,
         string cellRef,
         string val,
         SpreadsheetCellMetadata? meta,
         Cell? existingCell,
         ref bool formulasChangedOrRemoved)
     {
-        bool unedited = meta is not null && string.Equals(val, meta.LoadedDisplayValue, StringComparison.Ordinal);
+        bool styleDirty = meta?.StyleMutated == true;
+        bool formulaDirty = meta?.FormulaMutated == true;
+        bool unedited = meta is not null && !styleDirty && !formulaDirty &&
+                        string.Equals(val, meta.LoadedDisplayValue, StringComparison.Ordinal);
 
         if (unedited)
         {
@@ -1128,22 +1262,47 @@ public static class SpreadsheetService
             return cell;
         }
 
-        // User edited this cell.
-        if (meta?.FormulaText is not null || existingCell?.CellFormula is not null)
+        // User edited this cell value, formula, or visual style.
+        if (formulaDirty || (meta?.FormulaText is not null && !styleDirty) || existingCell?.CellFormula is not null && !styleDirty)
         {
-            formulasChangedOrRemoved = true;
+            if (formulaDirty || !string.Equals(val, meta?.LoadedDisplayValue, StringComparison.Ordinal))
+                formulasChangedOrRemoved = true;
         }
 
         var edited = existingCell ?? new Cell();
         edited.CellReference = cellRef;
-        if (meta?.StyleIndex is uint preservedStyle && edited.StyleIndex is null)
+        if (styleDirty && meta is not null)
+        {
+            edited.StyleIndex = SpreadsheetXlsxStyles.ApplyOrCreateStyleIndex(wbPart, meta);
+        }
+        else if (meta?.StyleIndex is uint preservedStyle && edited.StyleIndex is null)
         {
             edited.StyleIndex = preservedStyle;
+        }
+
+        if (styleDirty && !formulaDirty && string.Equals(val, meta?.LoadedDisplayValue, StringComparison.Ordinal) && existingCell is not null)
+        {
+            return edited;
         }
 
         edited.CellFormula = null;
         edited.CellValue = null;
         edited.InlineString = null;
+
+        if (!string.IsNullOrWhiteSpace(meta?.FormulaText) && (formulaDirty || string.Equals(val, meta.LoadedDisplayValue, StringComparison.Ordinal)))
+        {
+            edited.CellFormula = new CellFormula(meta.FormulaText.TrimStart('='));
+            string cached = !string.IsNullOrWhiteSpace(meta.OriginalRawValue) ? meta.OriginalRawValue : val;
+            if (!string.IsNullOrEmpty(cached))
+            {
+                if (double.TryParse(cached, NumberStyles.Float, CultureInfo.InvariantCulture, out double cNum))
+                    edited.DataType = CellValues.Number;
+                else
+                    edited.DataType = CellValues.String;
+                edited.CellValue = new CellValue(cached);
+            }
+            return edited;
+        }
 
         if (val.Length == 0)
         {

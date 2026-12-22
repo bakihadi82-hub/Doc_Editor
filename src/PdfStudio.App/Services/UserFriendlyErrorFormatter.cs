@@ -87,7 +87,9 @@ public static class UserFriendlyErrorFormatter
     public static bool IsBinaryFormat(string filePath)
     {
         string ext = Path.GetExtension(filePath).ToLowerInvariant();
-        return ext is ".pdf" or ".docx" or ".xlsx" or ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp";
+        return ext is ".pdf" or ".docx" or ".odt" or ".epub" or ".doc"
+            or ".xlsx" or ".ods" or ".xls" or ".pptx"
+            or ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif" or ".tiff" or ".tif";
     }
 
     private static bool IsSharingViolation(IOException ex)

@@ -175,6 +175,9 @@
           <Panel IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
             <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveSpreadsheetTab}">
               <Button Classes="ribbon-btn" Command="{Binding BeginCellEditCommand}"><TextBlock Text="Edit (F2)" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsActiveCellBold}" Command="{Binding ToggleCellBoldCommand}" ToolTip.Tip="Bold Cell"><TextBlock Text="B" FontWeight="Bold" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsActiveCellItalic}" Command="{Binding ToggleCellItalicCommand}" ToolTip.Tip="Italic Cell"><TextBlock Text="I" FontStyle="Italic" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding FreezeTopRow}" Command="{Binding ToggleFreezeTopRowCommand}" ToolTip.Tip="Freeze Top Row"><TextBlock Text="Freeze Row 1" /></Button>
               <Button Classes="ribbon-btn" Command="{Binding InsertRowBelowCommand}"><TextBlock Text="+ Row" /></Button>
               <Button Classes="ribbon-btn" Command="{Binding InsertColumnRightCommand}"><TextBlock Text="+ Col" /></Button>
               <Button Classes="ribbon-btn" Command="{Binding SortAscendingCommand}" ToolTip.Tip="Sort A→Z"><Path Classes="icon-stroke" Data="{StaticResource IconSortAsc}" Width="13" Height="13" /></Button>
@@ -184,9 +187,10 @@
 
           <Panel IsVisible="{Binding IsMarkdownWorkspaceActive}">
             <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveMarkdownTab}">
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsEditorMode}" Command="{Binding SetEditorModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Editor" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Split" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}" IsVisible="{Binding IsMarkdownFile}"><TextBlock Text="Reader" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsEditorMode}" Command="{Binding SetEditorModeCommand}" IsVisible="{Binding SupportsSplitPreview}"><TextBlock Text="Editor" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}" IsVisible="{Binding SupportsSplitPreview}"><TextBlock Text="Split" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}" IsVisible="{Binding SupportsSplitPreview}"><TextBlock Text="Reader" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding FormatStructuredCodeCommand}" IsVisible="{Binding CanFormatStructuredCode}" ToolTip.Tip="Format JSON / XML"><TextBlock Text="Format" /></Button>
               <Button Classes="ribbon-btn" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" ToolTip.Tip="Word Wrap"><Path Classes="icon-stroke" Data="{StaticResource IconWrap}" Width="13" Height="13" /></Button>
             </StackPanel>
           </Panel>
@@ -199,6 +203,14 @@
               <Button Classes="ribbon-btn" Command="{Binding FlipVerticalCommand}" ToolTip.Tip="Flip Vertical"><Path Classes="icon-stroke" Data="{StaticResource IconFlipV}" Width="13" Height="13" /></Button>
               <Button Classes="ribbon-btn" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop"><Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="13" Height="13" /></Button>
               <Button Classes="ribbon-btn" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize"><Path Classes="icon-stroke" Data="{StaticResource IconResize}" Width="13" Height="13" /></Button>
+            </StackPanel>
+          </Panel>
+
+          <Panel IsVisible="{Binding IsPresentationWorkspaceActive}">
+            <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActivePresentationTab}">
+              <Button Classes="ribbon-btn" Command="{Binding PreviousSlideCommand}" ToolTip.Tip="Previous Slide"><Path Classes="icon-stroke" Data="{StaticResource IconChevronLeft}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Command="{Binding NextSlideCommand}" ToolTip.Tip="Next Slide"><Path Classes="icon-stroke" Data="{StaticResource IconChevronRight}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding ShowNotes}" Command="{Binding ToggleNotesCommand}" ToolTip.Tip="Speaker Notes"><TextBlock Text="Notes" /></Button>
             </StackPanel>
           </Panel>
         </StackPanel>

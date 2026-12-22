@@ -6,49 +6,77 @@
              x:DataType="vm:MarkdownTextWorkspaceViewModel"
              UseLayoutRounding="True"
              Background="{DynamicResource DeskCanvasBackgroundBrush}">
-  <Grid>
-    <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="*" />
-      <ColumnDefinition Width="Auto" />
-      <ColumnDefinition Width="*" />
-    </Grid.ColumnDefinitions>
-
-    <!-- AvaloniaEdit Code & Text Surface (view mode, wrap, and find/replace live in shared top Ribbon / Status Bar) -->
-    <Border Grid.Column="0"
-            x:Name="EditorContainer"
-            IsVisible="{Binding ShowEditorPane}"
-            Background="{DynamicResource RibbonSurfaceBrush}">
-      <ae:TextEditor x:Name="CodeEditor"
-                     ShowLineNumbers="True"
-                     WordWrap="{Binding WordWrap}"
-                     FontFamily="{StaticResource MonoFont}"
-                     FontSize="13"
-                     Padding="12,12,12,24"
-                     Background="Transparent"
-                     Foreground="{DynamicResource TextPrimaryBrush}" />
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Row 0: >20 MB Large File Read-Only Guard Banner -->
+    <Border Grid.Row="0"
+            IsVisible="{Binding HasLargeFileWarning}"
+            Background="{DynamicResource WarningBannerBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="12,5">
+      <TextBlock Text="{Binding LargeFileWarning}"
+                 FontSize="12"
+                 Foreground="{DynamicResource TextPrimaryBrush}"
+                 TextWrapping="Wrap" />
     </Border>
 
-    <Border Grid.Column="1"
-            Width="1"
-            Background="{DynamicResource HairlineBorderBrush}"
-            IsVisible="{Binding IsSplitMode}" />
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
 
-    <!-- Live Markdown Preview Paper Sheet -->
-    <ScrollViewer x:Name="PreviewScroll"
-                  Grid.Column="2"
-                  IsVisible="{Binding ShowPreviewPane}"
-                  Background="{DynamicResource DeskCanvasBackgroundBrush}"
-                  Padding="24,20,24,28">
-      <Border MaxWidth="816"
-              HorizontalAlignment="Center"
-              Background="{DynamicResource PaperSurfaceBrush}"
-              BorderBrush="{DynamicResource PageBorderBrush}"
-              BorderThickness="1"
-              CornerRadius="0"
-              BoxShadow="{StaticResource PaperShadowBrush}"
-              Padding="48,40">
-        <StackPanel x:Name="PreviewHost" Spacing="10" />
+      <!-- AvaloniaEdit Code & Text Surface -->
+      <Border Grid.Column="0"
+              x:Name="EditorContainer"
+              IsVisible="{Binding ShowEditorPane}"
+              Background="{DynamicResource RibbonSurfaceBrush}">
+        <ae:TextEditor x:Name="CodeEditor"
+                       ShowLineNumbers="True"
+                       IsReadOnly="{Binding IsReadOnly}"
+                       WordWrap="{Binding WordWrap}"
+                       FontFamily="{StaticResource MonoFont}"
+                       FontSize="13"
+                       Padding="12,12,12,24"
+                       Background="Transparent"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
       </Border>
-    </ScrollViewer>
+
+      <Border Grid.Column="1"
+              Width="1"
+              Background="{DynamicResource HairlineBorderBrush}"
+              IsVisible="{Binding IsSplitMode}" />
+
+      <!-- Live Markdown / HTML Preview Paper Sheet -->
+      <ScrollViewer x:Name="PreviewScroll"
+                    Grid.Column="2"
+                    IsVisible="{Binding ShowPreviewPane}"
+                    Background="{DynamicResource DeskCanvasBackgroundBrush}"
+                    Padding="24,20,24,28">
+        <Border MaxWidth="816"
+                HorizontalAlignment="Center"
+                Background="{DynamicResource PaperSurfaceBrush}"
+                BorderBrush="{DynamicResource PageBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="0"
+                BoxShadow="{StaticResource PaperShadowBrush}"
+                Padding="48,40">
+          <StackPanel x:Name="PreviewHost" Spacing="10" />
+        </Border>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Row 2: Optional JSON/XML Validation Feedback Strip -->
+    <Border Grid.Row="2"
+            IsVisible="{Binding HasCodeValidationStatus}"
+            Background="{DynamicResource AppChromeBackgroundBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="10,4">
+      <TextBlock Text="{Binding CodeValidationStatus}"
+                 FontSize="11.5"
+                 Foreground="{DynamicResource TextSecondaryBrush}" />
+    </Border>
   </Grid>
 </UserControl>

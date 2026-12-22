@@ -12,9 +12,24 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
     private const int MaxUndoSnapshots = 20;
     private readonly List<SKBitmap> _undoStack = [];
     private readonly List<SKBitmap> _redoStack = [];
+    private readonly List<SKBitmap> _frames = [];
+    private readonly List<int> _frameDelaysMs = [];
+    private Avalonia.Threading.DispatcherTimer? _animTimer;
     private bool _suppressAspectSync;
 
     public SKBitmap? CurrentBitmap { get; private set; }
+
+    [ObservableProperty] private int _currentFrameIndex;
+    [ObservableProperty] private int _frameCount = 1;
+    [ObservableProperty] private bool _isAnimatedGif;
+    [ObservableProperty] private bool _isMultiPageTiff;
+    [ObservableProperty] private bool _isVectorSvg;
+    [ObservableProperty] private bool _isAnimationPlaying;
+
+    public bool HasMultipleFrames => FrameCount > 1;
+    public string FrameCounterText => IsMultiPageTiff
+        ? $"Page {CurrentFrameIndex + 1} / {FrameCount}"
+        : $"Frame {CurrentFrameIndex + 1} / {FrameCount}";
 
     [ObservableProperty]
     private int _imageWidth;
@@ -66,7 +81,7 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
             ContextStatusText,
             FormatLabel: FormatBadgeText,
             ZoomPercent: ZoomPercent,
-            SelectionOrPositionLabel: $"{ImageWidth} × {ImageHeight} px");
+            SelectionOrPositionLabel: HasMultipleFrames ? $"{ImageWidth} × {ImageHeight} px • {FrameCounterText}" : $"{ImageWidth} × {ImageHeight} px");
 
     public event Action? RequestInvalidateCanvas;
     public event Action? RequestFitToScreen;
@@ -78,13 +93,101 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
 
     public override async Task LoadAsync(CancellationToken ct = default)
     {
-        var bmp = await ImageDocumentService.LoadAsync(OriginalFilePath, ct);
-        SetBitmap(bmp, resetHistory: true);
+        var doc = await ImageDocumentService.LoadDocumentAsync(OriginalFilePath, ct);
+        StopAnimation();
+        DisposeFrames();
+        IsAnimatedGif = doc.IsAnimatedGif;
+        IsMultiPageTiff = doc.IsMultiPageTiff;
+        IsVectorSvg = doc.IsVectorSvg;
+        _frames.AddRange(doc.Frames);
+        _frameDelaysMs.AddRange(doc.FrameDelaysMs);
+        doc.Frames.Clear();
+
+        FrameCount = Math.Max(1, _frames.Count);
+        CurrentFrameIndex = 0;
+        OnPropertyChanged(nameof(HasMultipleFrames));
+        OnPropertyChanged(nameof(FrameCounterText));
+
+        if (_frames.Count > 0)
+            SetBitmap(ImageDocumentService.CloneBitmap(_frames[0]), resetHistory: true);
     }
 
     public void LoadBitmap(SKBitmap bitmap)
     {
+        StopAnimation();
+        DisposeFrames();
+        IsAnimatedGif = false;
+        IsMultiPageTiff = false;
+        IsVectorSvg = false;
+        FrameCount = 1;
+        CurrentFrameIndex = 0;
+        OnPropertyChanged(nameof(HasMultipleFrames));
+        OnPropertyChanged(nameof(FrameCounterText));
         SetBitmap(ImageDocumentService.CloneBitmap(bitmap), resetHistory: true);
+    }
+
+    [RelayCommand]
+    private void NextFrame()
+    {
+        if (_frames.Count <= 1) return;
+        SelectFrame((CurrentFrameIndex + 1) % _frames.Count);
+    }
+
+    [RelayCommand]
+    private void PreviousFrame()
+    {
+        if (_frames.Count <= 1) return;
+        SelectFrame((CurrentFrameIndex - 1 + _frames.Count) % _frames.Count);
+    }
+
+    [RelayCommand]
+    private void ToggleAnimationPlayback()
+    {
+        if (!IsAnimatedGif || _frames.Count <= 1) return;
+        if (IsAnimationPlaying) { StopAnimation(); return; }
+
+        int delay = _frameDelaysMs.Count > CurrentFrameIndex && _frameDelaysMs[CurrentFrameIndex] > 0
+            ? Math.Max(20, _frameDelaysMs[CurrentFrameIndex])
+            : 100;
+        _animTimer ??= new Avalonia.Threading.DispatcherTimer();
+        _animTimer.Interval = TimeSpan.FromMilliseconds(delay);
+        _animTimer.Tick -= OnAnimationTick;
+        _animTimer.Tick += OnAnimationTick;
+        _animTimer.Start();
+        IsAnimationPlaying = true;
+    }
+
+    private void OnAnimationTick(object? sender, EventArgs e)
+    {
+        if (_frames.Count <= 1) { StopAnimation(); return; }
+        SelectFrame((CurrentFrameIndex + 1) % _frames.Count);
+        if (_animTimer is not null && CurrentFrameIndex < _frameDelaysMs.Count && _frameDelaysMs[CurrentFrameIndex] > 0)
+            _animTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(20, _frameDelaysMs[CurrentFrameIndex]));
+    }
+
+    private void StopAnimation()
+    {
+        if (_animTimer is not null)
+        {
+            _animTimer.Stop();
+            _animTimer.Tick -= OnAnimationTick;
+        }
+        IsAnimationPlaying = false;
+    }
+
+    public void SelectFrame(int index)
+    {
+        if (_frames.Count == 0) return;
+        CurrentFrameIndex = Math.Clamp(index, 0, _frames.Count - 1);
+        SetBitmap(ImageDocumentService.CloneBitmap(_frames[CurrentFrameIndex]), resetHistory: true);
+        OnPropertyChanged(nameof(FrameCounterText));
+    }
+
+    private void DisposeFrames()
+    {
+        foreach (var f in _frames) f.Dispose();
+        _frames.Clear();
+        _frameDelaysMs.Clear();
     }
 
     private void SetBitmap(SKBitmap bitmap, bool resetHistory)
@@ -295,33 +398,22 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
         UpdateMetadataBadges();
     }
 
-    public override async Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+    public override Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
     {
         if (CurrentBitmap is null)
-        {
-            return new ExportResult(false, targetPath, "No image loaded.");
-        }
+            return Task.FromResult(new ExportResult(false, targetPath, "No image loaded."));
 
-        switch (format)
-        {
-            case ExportFormat.Pdf:
-                await ExportToPdfAsync(targetPath, ct);
-                return new ExportResult(true, targetPath, "Exported PDF");
-            case ExportFormat.Png:
-            case ExportFormat.Jpeg:
-            case ExportFormat.Webp:
-            case ExportFormat.Bmp:
-                await ImageDocumentService.SaveAtomicAsync(targetPath, CurrentBitmap, ct);
-                return new ExportResult(true, targetPath, $"Exported {format}");
-            default:
-                return await base.ExportAsync(format, targetPath, ct);
-        }
+        IReadOnlyList<SKBitmap> framesToExport = format == ExportFormat.Pdf && _frames.Count > 1
+            ? _frames
+            : [CurrentBitmap];
+        return DocumentExportService.Default.ExportImagesAsync(framesToExport, format, targetPath, ct);
     }
 
     public async Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
     {
         if (CurrentBitmap is null) return;
-        await PdfFormatExporter.ExportImageAsync(CurrentBitmap, targetPdfPath, ct);
+        IReadOnlyList<SKBitmap> framesToExport = _frames.Count > 1 ? _frames : [CurrentBitmap];
+        await PdfFormatExporter.ExportImagesAsync(framesToExport, targetPdfPath, ct);
     }
 
     public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
@@ -335,8 +427,10 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
 
     public void UpdateMetadataBadges()
     {
-        MicroMetadataBadge = $"{ImageWidth}×{ImageHeight}";
-        ContextStatusText = $"{ImageWidth} × {ImageHeight} px • {FormatBadgeText} • {ZoomPercent}%";
+        MicroMetadataBadge = HasMultipleFrames ? $"{FrameCount}F" : $"{ImageWidth}×{ImageHeight}";
+        ContextStatusText = HasMultipleFrames
+            ? $"{ImageWidth} × {ImageHeight} px • {FrameCounterText} • {FormatBadgeText} • {ZoomPercent}%"
+            : $"{ImageWidth} × {ImageHeight} px • {FormatBadgeText} • {ZoomPercent}%";
         OnPropertyChanged(nameof(StatusSnapshot));
     }
 
@@ -356,7 +450,10 @@ public sealed partial class ImageWorkspaceViewModel : DocumentTabViewModel
 
     public override ValueTask DisposeAsync()
     {
+        StopAnimation();
+        _animTimer = null;
         ClearHistory();
+        DisposeFrames();
         CurrentBitmap?.Dispose();
         CurrentBitmap = null;
         return ValueTask.CompletedTask;

@@ -147,37 +147,76 @@ public static class PdfFormatExporter
     }
 
     public static Task ExportImageAsync(SKBitmap bitmap, string targetPdfPath, CancellationToken ct = default)
+        => ExportImagesAsync([bitmap], targetPdfPath, ct);
+
+    public static Task ExportImagesAsync(IReadOnlyList<SKBitmap> frames, string targetPdfPath, CancellationToken ct = default)
     {
         return Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
             EncodingBootstrap.EnsureRegistered();
-            byte[] pngBytes = ImageDocumentService.EncodeBytes(bitmap, ".png");
-
             SavePdfAtomic(targetPdfPath, doc =>
             {
-                double imgW = bitmap.Width * 72.0 / 96.0;
-                double imgH = bitmap.Height * 72.0 / 96.0;
-                bool landscape = imgW > imgH;
-                double pageW = landscape ? 792 : 612;
-                double pageH = landscape ? 612 : 792;
-                const double margin = 24;
+                foreach (var bitmap in frames)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    byte[] pngBytes = ImageDocumentService.EncodeBytes(bitmap, ".png");
+                    double imgW = bitmap.Width * 72.0 / 96.0;
+                    double imgH = bitmap.Height * 72.0 / 96.0;
+                    bool landscape = imgW > imgH;
+                    double pageW = landscape ? 792 : 612;
+                    double pageH = landscape ? 612 : 792;
+                    const double margin = 24;
 
-                var page = doc.AddPage();
-                page.Width = pageW;
-                page.Height = pageH;
+                    var page = doc.AddPage();
+                    page.Width = pageW;
+                    page.Height = pageH;
 
-                double availW = pageW - margin * 2;
-                double availH = pageH - margin * 2;
-                double scale = Math.Min(availW / Math.Max(1, imgW), availH / Math.Max(1, imgH));
-                double drawW = imgW * scale;
-                double drawH = imgH * scale;
-                double left = (pageW - drawW) * 0.5;
-                double top = (pageH - drawH) * 0.5;
+                    double availW = pageW - margin * 2;
+                    double availH = pageH - margin * 2;
+                    double scale = Math.Min(availW / Math.Max(1, imgW), availH / Math.Max(1, imgH));
+                    double drawW = imgW * scale;
+                    double drawH = imgH * scale;
+                    double left = (pageW - drawW) * 0.5;
+                    double top = (pageH - drawH) * 0.5;
 
-                using var gfx = XGraphics.FromPdfPage(page);
-                using var xImg = XImage.FromStream(() => new MemoryStream(pngBytes, writable: false));
-                gfx.DrawImage(xImg, left, top, drawW, drawH);
+                    using var gfx = XGraphics.FromPdfPage(page);
+                    using var xImg = XImage.FromStream(() => new MemoryStream(pngBytes, writable: false));
+                    gfx.DrawImage(xImg, left, top, drawW, drawH);
+                }
+                if (doc.PageCount == 0) doc.AddPage();
+            });
+        }, ct);
+    }
+
+    public static Task ExportPresentationAsync(PdfStudio.Core.Formats.Pptx.PptxPresentationData deck, string targetPdfPath, CancellationToken ct = default)
+    {
+        return Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+            EncodingBootstrap.EnsureRegistered();
+            SavePdfAtomic(targetPdfPath, doc =>
+            {
+                double pageW = Math.Max(144, deck.SlideWidthPx * 72.0 / 96.0);
+                double pageH = Math.Max(108, deck.SlideHeightPx * 72.0 / 96.0);
+                int renderW = Math.Clamp((int)Math.Round(deck.SlideWidthPx * 2.0), 640, 2400);
+                int renderH = Math.Clamp((int)Math.Round(deck.SlideHeightPx * 2.0), 360, 1600);
+
+                foreach (var slide in deck.Slides)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    using var skSlide = PdfStudio.Core.Formats.Pptx.PptxSlideRenderer.RenderSlide(deck, slide, renderW, renderH);
+                    byte[] png = ImageDocumentService.EncodeBytes(skSlide, ".png");
+
+                    var page = doc.AddPage();
+                    page.Width = pageW;
+                    page.Height = pageH;
+                    using var gfx = XGraphics.FromPdfPage(page);
+                    using var xImg = XImage.FromStream(() => new MemoryStream(png, writable: false));
+                    gfx.DrawImage(xImg, 0, 0, pageW, pageH);
+                }
+
+                if (doc.PageCount == 0) doc.AddPage();
             });
         }, ct);
     }

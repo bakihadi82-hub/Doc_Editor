@@ -83,6 +83,13 @@
                     CommandParameter="MarkdownCode">
               <TextBlock Text="Markdown / Code" />
             </Button>
+            <Button Classes="ribbon-tab contextual"
+                    Classes.active="{Binding IsRibbonPresentationTab}"
+                    IsVisible="{Binding ShowPresentationTab}"
+                    Command="{Binding SelectRibbonTabCommand}"
+                    CommandParameter="Presentation">
+              <TextBlock Text="Slides" />
+            </Button>
           </StackPanel>
         </ScrollViewer>
 

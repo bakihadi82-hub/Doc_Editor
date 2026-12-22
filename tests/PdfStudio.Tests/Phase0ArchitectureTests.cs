@@ -127,7 +127,7 @@ public sealed class Phase0ArchitectureTests
         Assert.Equal(2, mdWs.NavigationOutline.Count);
         Assert.Equal(0, mdWs.NavigationOutline[0].Level);
         Assert.Equal(1, mdWs.NavigationOutline[1].Level);
-        Assert.Equal("UTF-8", mdWs.StatusSnapshot.EncodingLabel);
+        Assert.StartsWith("UTF-8", mdWs.StatusSnapshot.EncodingLabel);
         Assert.True(mdWs.StatusSnapshot.WordCount >= 5);
         var mdFind = await mdWs.FindAsync(new SearchQuery("foo"), ct);
         Assert.Equal(2, mdFind.TotalMatches);

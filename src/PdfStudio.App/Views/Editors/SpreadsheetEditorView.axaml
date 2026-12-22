@@ -5,17 +5,149 @@
              x:DataType="vm:SpreadsheetWorkspaceViewModel"
              UseLayoutRounding="True"
              Background="{DynamicResource DeskCanvasBackgroundBrush}">
-  <Grid RowDefinitions="*,28">
-    <!-- Virtualized DataGrid (all edit/sort/find tools live in the shared top Ribbon / Classic Toolbar) -->
+  <Grid RowDefinitions="Auto,Auto,Auto,*,28">
+    <!-- Row 0: Excel-Style Formula Bar (cell reference + fx + formula editor; formatting stays in shared top Ribbon) -->
+    <Border Grid.Row="0"
+            Height="28"
+            Background="{DynamicResource RibbonSurfaceBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="6,2">
+      <Grid ColumnDefinitions="64,Auto,1,*,Auto">
+        <Border Grid.Column="0"
+                Background="{DynamicResource InputBackgroundBrush}"
+                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="2"
+                Padding="6,0"
+                VerticalAlignment="Center"
+                Height="22">
+          <TextBlock x:Name="NameBoxText"
+                     Text="{Binding ActiveCellReference}"
+                     FontSize="11.5"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     VerticalAlignment="Center"
+                     HorizontalAlignment="Center" />
+        </Border>
+
+        <TextBlock Grid.Column="1"
+                   Text="fx"
+                   FontStyle="Italic"
+                   FontWeight="SemiBold"
+                   FontSize="12"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   VerticalAlignment="Center"
+                   Margin="10,0,8,0" />
+
+        <Border Grid.Column="2"
+                Width="1"
+                Height="16"
+                Background="{DynamicResource HairlineBorderBrush}"
+                VerticalAlignment="Center"
+                Margin="0,0,6,0" />
+
+        <TextBox Grid.Column="3"
+                 x:Name="FormulaBarInput"
+                 Text="{Binding FormulaBarText, Mode=TwoWay}"
+                 IsReadOnly="{Binding IsReadOnly}"
+                 PlaceholderText="Enter value or formula (e.g. =SUM(B2:B10))"
+                 FontSize="12"
+                 Height="22"
+                 MinHeight="22"
+                 Padding="6,2"
+                 VerticalContentAlignment="Center"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 KeyDown="FormulaBar_OnKeyDown" />
+
+        <Button Grid.Column="4"
+                Classes="qat-btn"
+                Width="22"
+                Height="22"
+                Command="{Binding CommitFormulaBarCommand}"
+                IsEnabled="{Binding !IsReadOnly}"
+                ToolTip.Tip="Commit Formula (Enter)"
+                Margin="4,0,0,0">
+          <Path Classes="icon-stroke" Data="{StaticResource IconCheck}" Width="12" Height="12" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Row 1: Legacy .xls Read-Only Preview Banner -->
+    <Border Grid.Row="1"
+            IsVisible="{Binding HasLegacyBanner}"
+            Background="{DynamicResource WarningBannerBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="10,5">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Grid.Column="0"
+                   Text="{Binding LegacyBannerMessage}"
+                   FontSize="12"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Center" />
+        <Button Grid.Column="1"
+                Classes="office-secondary"
+                Content="Convert with LibreOffice"
+                Command="{Binding ConvertLegacyWithLibreOfficeCommand}"
+                IsVisible="{Binding CanConvertLegacyWithLibreOffice}"
+                Padding="10,3"
+                Margin="8,0,0,0"
+                FontSize="11.5" />
+        <Button Grid.Column="2"
+                Classes="qat-btn"
+                Width="22"
+                Height="22"
+                Margin="6,0,0,0"
+                Command="{Binding DismissLegacyBannerCommand}"
+                ToolTip.Tip="Dismiss">
+          <Path Classes="icon-stroke" Data="{StaticResource IconClose}" Width="10" Height="10" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Row 2: Frozen Top Header Row Strip -->
+    <Border Grid.Row="2"
+            IsVisible="{Binding FreezeTopRow}"
+            Background="{DynamicResource AppChromeBackgroundBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="44,3,8,3">
+      <ItemsControl ItemsSource="{Binding FrozenHeaderCells}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Border MinWidth="96"
+                    Padding="6,2"
+                    BorderBrush="{DynamicResource HairlineBorderBrush}"
+                    BorderThickness="0,0,1,0">
+              <TextBlock Text="{Binding}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis"
+                         Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+
+    <!-- Row 3: Virtualized DataGrid -->
     <DataGrid x:Name="SheetGrid"
-              Grid.Row="0"
+              Grid.Row="3"
               ItemsSource="{Binding ActiveSheet.Rows}"
               SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
               AutoGenerateColumns="False"
               CanUserReorderColumns="False"
               CanUserResizeColumns="True"
               CanUserSortColumns="True"
-              IsReadOnly="False"
+              IsReadOnly="{Binding IsReadOnly}"
               SelectionMode="Single"
               HeadersVisibility="All"
               GridLinesVisibility="All"
@@ -26,8 +158,8 @@
               BorderThickness="0"
               FontSize="12" />
 
-    <!-- Bottom Worksheet Strip -->
-    <Border Grid.Row="1"
+    <!-- Row 4: Bottom Worksheet Strip -->
+    <Border Grid.Row="4"
             Background="{DynamicResource AppChromeBackgroundBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="0,1,0,0"

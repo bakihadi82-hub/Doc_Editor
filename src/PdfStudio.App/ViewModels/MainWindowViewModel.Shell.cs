@@ -25,7 +25,8 @@ public enum RibbonTabKind
     Spreadsheet,
     TableDesign,
     ImageTools,
-    MarkdownCode
+    MarkdownCode,
+    Presentation
 }
 
 public enum BackstagePageKind
@@ -83,12 +84,14 @@ public sealed partial class MainWindowViewModel
     public bool IsRibbonTableDesignTab => SelectedRibbonTab == RibbonTabKind.TableDesign;
     public bool IsRibbonImageToolsTab => SelectedRibbonTab == RibbonTabKind.ImageTools;
     public bool IsRibbonMarkdownCodeTab => SelectedRibbonTab == RibbonTabKind.MarkdownCode;
+    public bool IsRibbonPresentationTab => SelectedRibbonTab == RibbonTabKind.Presentation;
 
     public bool ShowPdfToolsTab => IsPdfWorkspaceActive;
     public bool ShowSpreadsheetTab => IsSpreadsheetWorkspaceActive;
     public bool ShowTableDesignTab => ActiveRichDocTab?.IsTableSelected == true;
     public bool ShowImageToolsTab => IsImageWorkspaceActive;
     public bool ShowMarkdownCodeTab => IsMarkdownWorkspaceActive;
+    public bool ShowPresentationTab => IsPresentationWorkspaceActive;
 
     public bool IsBackstageHome => ActiveBackstagePage == BackstagePageKind.Home;
     public bool IsBackstageNew => ActiveBackstagePage == BackstagePageKind.New;
@@ -113,6 +116,7 @@ public sealed partial class MainWindowViewModel
     {
         SpreadsheetWorkspaceViewModel => "Sheets",
         PdfWorkspaceViewModel => "Outline",
+        PresentationWorkspaceViewModel => "Slides",
         _ => "Headings"
     };
 
@@ -131,6 +135,7 @@ public sealed partial class MainWindowViewModel
             SpreadsheetWorkspaceViewModel => ActiveStatusSnapshot.SelectionOrPositionLabel ?? "Sheet1",
             MarkdownTextWorkspaceViewModel => ActiveStatusSnapshot.SelectionOrPositionLabel ?? "Ln 1, Col 1",
             ImageWorkspaceViewModel => ActiveStatusSnapshot.SelectionOrPositionLabel ?? "Image",
+            PresentationWorkspaceViewModel p => p.SlideCounterText,
             RichDocWorkspaceViewModel r => $"Page {r.CurrentPage} of {r.TotalPages}",
             _ => ActiveStatusSnapshot.SummaryText
         };
@@ -142,6 +147,7 @@ public sealed partial class MainWindowViewModel
             RichDocWorkspaceViewModel r when r.StatusSnapshot.WordCount is int wc => $"{wc:N0} words",
             MarkdownTextWorkspaceViewModel m when m.StatusSnapshot.WordCount is int wc => $"{wc:N0} words • {m.LineCount:N0} lines",
             SpreadsheetWorkspaceViewModel s when s.ActiveSheet is { } sh => $"{sh.Rows.Count:N0} rows × {sh.ColumnCount} cols",
+            PresentationWorkspaceViewModel p => p.SlideCount == 1 ? "1 slide" : $"{p.SlideCount} slides",
             PdfWorkspaceViewModel => ActivePageSizeLabel + " pt",
             _ => string.Empty
         };
@@ -195,6 +201,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsRibbonTableDesignTab));
         OnPropertyChanged(nameof(IsRibbonImageToolsTab));
         OnPropertyChanged(nameof(IsRibbonMarkdownCodeTab));
+        OnPropertyChanged(nameof(IsRibbonPresentationTab));
     }
 
     partial void OnActiveBackstagePageChanged(BackstagePageKind value)
@@ -236,6 +243,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(ShowTableDesignTab));
         OnPropertyChanged(nameof(ShowImageToolsTab));
         OnPropertyChanged(nameof(ShowMarkdownCodeTab));
+        OnPropertyChanged(nameof(ShowPresentationTab));
         OnPropertyChanged(nameof(IsLeftNavVisible));
         OnPropertyChanged(nameof(IsRightInspectorVisible));
         OnPropertyChanged(nameof(CanReplaceActiveWorkspace));
@@ -264,6 +272,7 @@ public sealed partial class MainWindowViewModel
             RibbonTabKind.TableDesign => !ShowTableDesignTab,
             RibbonTabKind.ImageTools => !ShowImageToolsTab,
             RibbonTabKind.MarkdownCode => !ShowMarkdownCodeTab,
+            RibbonTabKind.Presentation => !ShowPresentationTab,
             _ => false
         };
         if (invalidContextual)
@@ -352,6 +361,9 @@ public sealed partial class MainWindowViewModel
                 break;
             case SpreadsheetWorkspaceViewModel sheet when node.TargetPageIndex is int sIdx && sIdx >= 0 && sIdx < sheet.Sheets.Count:
                 sheet.SelectSheetCommand.Execute(sheet.Sheets[sIdx]);
+                break;
+            case PresentationWorkspaceViewModel pres when node.TargetPageIndex is int slIdx && slIdx >= 0 && slIdx < pres.SlideCount:
+                pres.SelectSlideIndex(slIdx);
                 break;
             case RichDocWorkspaceViewModel doc when Guid.TryParse(node.TargetAnchor, out var blockId):
                 var block = doc.Blocks.FirstOrDefault(b => b.Id == blockId);

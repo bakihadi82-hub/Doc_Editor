@@ -18,6 +18,7 @@ public static class DocumentFormatRegistration
         registry.RegisterWorkspaceFactory(DocumentFormatKind.RichDocument, path => new RichDocWorkspaceViewModel(path));
         registry.RegisterWorkspaceFactory(DocumentFormatKind.MarkdownText, path => new MarkdownTextWorkspaceViewModel(path));
         registry.RegisterWorkspaceFactory(DocumentFormatKind.Image, path => new ImageWorkspaceViewModel(path));
+        registry.RegisterWorkspaceFactory(DocumentFormatKind.Presentation, path => new PresentationWorkspaceViewModel(path));
         return registry;
     }
 

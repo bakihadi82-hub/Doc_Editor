@@ -166,26 +166,64 @@ public sealed class DocumentFormatRegistry : IDocumentFormatRegistry
                       WorkspaceCapabilities.CanPrint | WorkspaceCapabilities.CanSearch |
                       WorkspaceCapabilities.CanReplace;
 
+        var docReadOnlyCaps = WorkspaceCapabilities.HasPages | WorkspaceCapabilities.CanExportPdf |
+                              WorkspaceCapabilities.CanPrint | WorkspaceCapabilities.CanSearch |
+                              WorkspaceCapabilities.CanZoom;
+
+        var legacyDocCaps = WorkspaceCapabilities.CanExportPdf | WorkspaceCapabilities.CanSearch;
+
+        var presentationCaps = WorkspaceCapabilities.HasPages | WorkspaceCapabilities.CanExportPdf |
+                               WorkspaceCapabilities.CanPrint | WorkspaceCapabilities.CanSearch |
+                               WorkspaceCapabilities.CanZoom;
+
         var mdCaps = TextCapabilities | WorkspaceCapabilities.HasSplitPreview;
 
         var imgCaps = WorkspaceCapabilities.HasImageTools | WorkspaceCapabilities.CanExportPdf |
                       WorkspaceCapabilities.CanPrint | WorkspaceCapabilities.CanZoom;
 
         RegisterFormat(new(DocumentFormatKind.Pdf, "PDF", "#B72B2B", "PDF Document", ".pdf", pdfCaps, "PDF Documents"));
+
         RegisterFormat(new(DocumentFormatKind.Spreadsheet, "XLSX", "#107C41", "Excel Workbook", ".xlsx", sheetCaps, "Spreadsheets"));
+        RegisterFormat(new(DocumentFormatKind.Spreadsheet, "ODS", "#107C41", "OpenDocument Spreadsheet", ".ods", sheetCaps, "Spreadsheets"));
         RegisterFormat(new(DocumentFormatKind.Spreadsheet, "CSV", "#107C41", "CSV Spreadsheet", ".csv", sheetCaps, "Spreadsheets"));
         RegisterFormat(new(DocumentFormatKind.Spreadsheet, "TSV", "#107C41", "TSV Spreadsheet", ".tsv", sheetCaps, "Spreadsheets"));
-        RegisterFormat(new(DocumentFormatKind.RichDocument, "DOCX", "#185ABD", "Word Document", ".docx", docCaps, "Word Documents"));
+        RegisterFormat(new(DocumentFormatKind.Spreadsheet, "XLS", "#107C41", "Legacy Excel Workbook", ".xls", legacyDocCaps, "Spreadsheets"));
+
+        RegisterFormat(new(DocumentFormatKind.RichDocument, "DOCX", "#185ABD", "Word Document", ".docx", docCaps, "Word & Rich Documents"));
+        RegisterFormat(new(DocumentFormatKind.RichDocument, "ODT", "#185ABD", "OpenDocument Text", ".odt", docCaps, "Word & Rich Documents"));
+        RegisterFormat(new(DocumentFormatKind.RichDocument, "RTF", "#185ABD", "Rich Text Document", ".rtf", docCaps, "Word & Rich Documents"));
+        RegisterFormat(new(DocumentFormatKind.RichDocument, "EPUB", "#185ABD", "EPUB E-Book", ".epub", docReadOnlyCaps, "Word & Rich Documents"));
+        RegisterFormat(new(DocumentFormatKind.RichDocument, "DOC", "#185ABD", "Legacy Word Document", ".doc", legacyDocCaps, "Word & Rich Documents"));
+
+        RegisterFormat(new(DocumentFormatKind.Presentation, "PPTX", "#B7472A", "PowerPoint Presentation", ".pptx", presentationCaps, "Presentations"));
+
         RegisterFormat(new(DocumentFormatKind.MarkdownText, "MD", "#5B5FC7", "Markdown Document", ".md", mdCaps, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "HTML", "#5B5FC7", "HTML Document", ".html", mdCaps, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "HTML", "#5B5FC7", "HTML Document", ".htm", mdCaps, "Markdown, Code & Text"));
         RegisterFormat(new(DocumentFormatKind.MarkdownText, "TXT", "#5B5FC7", "Plain Text", ".txt", TextCapabilities, "Markdown, Code & Text"));
         RegisterFormat(new(DocumentFormatKind.MarkdownText, "JSON", "#5B5FC7", "JSON File", ".json", TextCapabilities, "Markdown, Code & Text"));
         RegisterFormat(new(DocumentFormatKind.MarkdownText, "XML", "#5B5FC7", "XML File", ".xml", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "YAML", "#5B5FC7", "YAML File", ".yaml", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "YAML", "#5B5FC7", "YAML File", ".yml", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "TOML", "#5B5FC7", "TOML Config", ".toml", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "INI", "#5B5FC7", "INI Config", ".ini", TextCapabilities, "Markdown, Code & Text"));
         RegisterFormat(new(DocumentFormatKind.MarkdownText, "LOG", "#5B5FC7", "Log File", ".log", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "CS", "#5B5FC7", "C# Source", ".cs", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "JS", "#5B5FC7", "JavaScript Source", ".js", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "TS", "#5B5FC7", "TypeScript Source", ".ts", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "PY", "#5B5FC7", "Python Source", ".py", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "CSS", "#5B5FC7", "CSS Stylesheet", ".css", TextCapabilities, "Markdown, Code & Text"));
+        RegisterFormat(new(DocumentFormatKind.MarkdownText, "SQL", "#5B5FC7", "SQL Script", ".sql", TextCapabilities, "Markdown, Code & Text"));
+
         RegisterFormat(new(DocumentFormatKind.Image, "PNG", "#0F766E", "PNG Image", ".png", imgCaps, "Images"));
         RegisterFormat(new(DocumentFormatKind.Image, "JPG", "#0F766E", "JPEG Image", ".jpg", imgCaps, "Images"));
         RegisterFormat(new(DocumentFormatKind.Image, "JPG", "#0F766E", "JPEG Image", ".jpeg", imgCaps, "Images"));
         RegisterFormat(new(DocumentFormatKind.Image, "WEBP", "#0F766E", "WebP Image", ".webp", imgCaps, "Images"));
         RegisterFormat(new(DocumentFormatKind.Image, "BMP", "#0F766E", "Bitmap Image", ".bmp", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Image, "GIF", "#0F766E", "GIF Image", ".gif", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Image, "TIFF", "#0F766E", "TIFF Image", ".tiff", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Image, "TIFF", "#0F766E", "TIFF Image", ".tif", imgCaps, "Images"));
+        RegisterFormat(new(DocumentFormatKind.Image, "SVG", "#0F766E", "SVG Vector Image", ".svg", imgCaps, "Images"));
     }
 
     private const WorkspaceCapabilities TextCapabilities =

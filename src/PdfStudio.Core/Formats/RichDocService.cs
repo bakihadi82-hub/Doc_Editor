@@ -463,10 +463,22 @@ public sealed class RichDocModel
 public static class RichDocService
 {
     public static Task<Documents.Flow.FlowDocument> LoadFlowAsync(string filePath, CancellationToken ct = default)
-        => Docx.FlowDocxReader.LoadAsync(filePath, ct);
+        => Path.GetExtension(filePath).ToLowerInvariant() switch
+        {
+            ".odt" => Odf.OdtDocumentService.LoadAsync(filePath, ct),
+            ".rtf" => Rtf.RtfDocumentService.LoadAsync(filePath, ct),
+            ".epub" => Epub.EpubDocumentService.LoadAsync(filePath, ct),
+            ".doc" => Task.Run(() => LegacyOle2Detector.LoadLegacyDocPreview(filePath), ct),
+            _ => Docx.FlowDocxReader.LoadAsync(filePath, ct)
+        };
 
     public static Task SaveFlowAtomicAsync(string targetFilePath, Documents.Flow.FlowDocument doc, CancellationToken ct = default)
-        => Docx.FlowDocxWriter.SaveAtomicAsync(targetFilePath, doc, ct);
+        => Path.GetExtension(targetFilePath).ToLowerInvariant() switch
+        {
+            ".odt" => Odf.OdtDocumentService.SaveAtomicAsync(targetFilePath, doc, ct),
+            ".rtf" => Rtf.RtfDocumentService.SaveAtomicAsync(targetFilePath, doc, ct),
+            _ => Docx.FlowDocxWriter.SaveAtomicAsync(targetFilePath, doc, ct)
+        };
 
     public static Task<RichDocModel> LoadAsync(string filePath, CancellationToken ct = default)
     {
