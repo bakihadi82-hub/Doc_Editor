@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonLayoutTabView"
              x:DataType="vm:MainWindowViewModel"
@@ -11,33 +12,33 @@
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
           <Button Classes="ribbon-large" Command="{Binding RotateSelectedLeftCommand}" ToolTip.Tip="Rotate Left (Ctrl+Shift+L) — Rotate the selected PDF page counter-clockwise.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="22" Height="22" />
+              <m3:SymbolIcon Data="{StaticResource IconRotateCcw}" IconSize="25" />
               <TextBlock Text="Rotate L" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Classes="ribbon-large" Command="{Binding RotateSelectedRightCommand}" ToolTip.Tip="Rotate Right (Ctrl+Shift+R) — Rotate the selected PDF page clockwise.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="22" Height="22" />
+              <m3:SymbolIcon Data="{StaticResource IconRotateCw}" IconSize="25" />
               <TextBlock Text="Rotate R" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
           <StackPanel Spacing="2" VerticalAlignment="Center">
             <Button Classes="ribbon-btn" Command="{Binding MergeDocumentsCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Merge PDFs — Append pages from one or more PDF files.">
               <StackPanel Orientation="Horizontal" Spacing="5">
-                <Path Classes="icon-stroke" Data="{StaticResource IconMerge}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconMerge}" IconSize="16" />
                 <TextBlock Text="Merge PDFs" />
               </StackPanel>
             </Button>
             <Button Classes="ribbon-btn" Command="{Binding ExtractSelectedPageCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Extract Page — Save the current page as a separate PDF file.">
               <StackPanel Orientation="Horizontal" Spacing="5">
-                <Path Classes="icon-stroke" Data="{StaticResource IconScissors}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconScissors}" IconSize="16" />
                 <TextBlock Text="Extract Page" />
               </StackPanel>
             </Button>
           </StackPanel>
           <Button Classes="ribbon-large" Command="{Binding DeleteSelectedPageCommand}" ToolTip.Tip="Delete Page (Del) — Remove the active page from the PDF.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconTrash}" Width="22" Height="22" Stroke="{DynamicResource DangerBrush}" />
+              <m3:SymbolIcon Data="{StaticResource IconTrash}" Foreground="{DynamicResource DangerBrush}" IconSize="25" />
               <TextBlock Text="Delete" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
@@ -53,7 +54,7 @@
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
           <Button Classes="ribbon-large" ToolTip.Tip="Margins — Choose document page margin presets.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconMargins}" Width="20" Height="20" />
+              <m3:SymbolIcon Data="{StaticResource IconMargins}" IconSize="23" />
               <TextBlock Text="Margins" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
             <Button.Flyout>
@@ -66,7 +67,7 @@
           </Button>
           <Button Classes="ribbon-large" ToolTip.Tip="Orientation — Switch between Portrait and Landscape.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconOrientation}" Width="20" Height="20" />
+              <m3:SymbolIcon Data="{StaticResource IconOrientation}" IconSize="23" />
               <TextBlock Text="Orientation" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
             <Button.Flyout>
@@ -78,7 +79,7 @@
           </Button>
           <Button Classes="ribbon-large" ToolTip.Tip="Page Size — Choose Letter, A4, or Legal paper.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconFileText}" Width="20" Height="20" />
+              <m3:SymbolIcon Data="{StaticResource IconFileText}" IconSize="23" />
               <TextBlock Text="Size" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
             <Button.Flyout>
@@ -91,7 +92,7 @@
           </Button>
           <Button Classes="ribbon-large" Command="{Binding DeleteSelectedBlockCommand}" ToolTip.Tip="Remove Block — Delete the currently selected block.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconTrash}" Width="20" Height="20" Stroke="{DynamicResource DangerBrush}" />
+              <m3:SymbolIcon Data="{StaticResource IconTrash}" Foreground="{DynamicResource DangerBrush}" IconSize="23" />
               <TextBlock Text="Remove" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
@@ -107,25 +108,25 @@
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
           <Button Classes="ribbon-large" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left — Rotate the image 90° counter-clockwise.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="22" Height="22" />
+              <m3:SymbolIcon Data="{StaticResource IconRotateCcw}" IconSize="25" />
               <TextBlock Text="Rotate L" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Classes="ribbon-large" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right — Rotate the image 90° clockwise.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="22" Height="22" />
+              <m3:SymbolIcon Data="{StaticResource IconRotateCw}" IconSize="25" />
               <TextBlock Text="Rotate R" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Classes="ribbon-large" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop — Select a region to crop the image.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="22" Height="22" />
+              <m3:SymbolIcon Data="{StaticResource IconCrop}" IconSize="25" />
               <TextBlock Text="Crop" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Classes="ribbon-large" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize — Change pixel dimensions with optional aspect lock.">
             <StackPanel Spacing="3" HorizontalAlignment="Center">
-              <Path Classes="icon-stroke" Data="{StaticResource IconResize}" Width="22" Height="22" />
+              <m3:SymbolIcon Data="{StaticResource IconResize}" IconSize="25" />
               <TextBlock Text="Resize" FontSize="11" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
@@ -141,13 +142,13 @@
         <StackPanel Grid.Row="0" Spacing="2" VerticalAlignment="Center">
           <Button Classes="ribbon-btn" Command="{Binding SortAscendingCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Sort A to Z — Sort the active column in ascending order.">
             <StackPanel Orientation="Horizontal" Spacing="5">
-              <Path Classes="icon-stroke" Data="{StaticResource IconSortAsc}" Width="13" Height="13" />
+              <m3:SymbolIcon Data="{StaticResource IconSortAsc}" IconSize="16" />
               <TextBlock Text="Sort Ascending (A→Z)" />
             </StackPanel>
           </Button>
           <Button Classes="ribbon-btn" Command="{Binding SortDescendingCommand}" HorizontalContentAlignment="Left" ToolTip.Tip="Sort Z to A — Sort the active column in descending order.">
             <StackPanel Orientation="Horizontal" Spacing="5">
-              <Path Classes="icon-stroke" Data="{StaticResource IconSortDesc}" Width="13" Height="13" />
+              <m3:SymbolIcon Data="{StaticResource IconSortDesc}" IconSize="16" />
               <TextBlock Text="Sort Descending (Z→A)" />
             </StackPanel>
           </Button>
@@ -164,7 +165,7 @@
           <Button Classes="ribbon-btn" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" HorizontalContentAlignment="Left"
                   ToolTip.Tip="Word Wrap — Wrap long lines inside the viewport width.">
             <StackPanel Orientation="Horizontal" Spacing="5">
-              <Path Classes="icon-stroke" Data="{StaticResource IconWrap}" Width="13" Height="13" />
+              <m3:SymbolIcon Data="{StaticResource IconWrap}" IconSize="16" />
               <TextBlock Text="Word Wrap" />
             </StackPanel>
           </Button>
@@ -180,14 +181,14 @@
         <Button Classes="ribbon-btn" Classes.active="{Binding IsLeftPanelOpen}" Command="{Binding ToggleLeftPanelCommand}" IsEnabled="{Binding HasOpenDocument}" HorizontalContentAlignment="Left"
                 ToolTip.Tip="Navigation Pane ([) — Show or hide headings, pages, and results.">
           <StackPanel Orientation="Horizontal" Spacing="5">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPanelLeft}" Width="13" Height="13" />
+            <m3:SymbolIcon Data="{StaticResource IconPanelLeft}" IconSize="16" />
             <TextBlock Text="Navigation Pane" />
           </StackPanel>
         </Button>
         <Button Classes="ribbon-btn" Classes.active="{Binding IsRightPanelOpen}" Command="{Binding ToggleRightPanelCommand}" IsEnabled="{Binding HasOpenDocument}" HorizontalContentAlignment="Left"
                 ToolTip.Tip="Inspector Pane (]) — Show or hide document properties and security.">
           <StackPanel Orientation="Horizontal" Spacing="5">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPanelRight}" Width="13" Height="13" />
+            <m3:SymbolIcon Data="{StaticResource IconPanelRight}" IconSize="16" />
             <TextBlock Text="Inspector Pane" />
           </StackPanel>
         </Button>

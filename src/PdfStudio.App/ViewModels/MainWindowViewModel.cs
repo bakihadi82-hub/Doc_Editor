@@ -34,8 +34,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     private bool _suppressZoomSync;
     private bool _suppressThemeSync;
     private bool _suppressSettingsPersist;
-    private ThemePreset _lastDarkTheme = ThemeManager.OfficeDarkGray;
-    private ThemePreset _lastLightTheme = ThemeManager.OfficeLight;
+    private ThemePreset _lastDarkTheme = ThemeManager.ExpressiveDark;
+    private ThemePreset _lastLightTheme = ThemeManager.ExpressiveLight;
 
     public const int DefaultVisibleThumbnailCount = ThumbnailManagerViewModel.DefaultVisibleThumbnailCount;
     public const int ThumbnailOverscanCount = ThumbnailManagerViewModel.ThumbnailOverscanCount;
@@ -53,7 +53,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     public int CachedThumbnailCount => Thumbnails.CachedThumbnailCount;
 
     [ObservableProperty] private bool _isDarkMode;
-    [ObservableProperty] private ThemePreset _selectedTheme = ThemeManager.OfficeLight;
+    [ObservableProperty] private ThemePreset _selectedTheme = ThemeManager.ExpressiveLight;
     [ObservableProperty] private bool _isLeftPanelOpen = true;
     [ObservableProperty] private bool _isRightPanelOpen;
     [ObservableProperty] private bool _isPagesTabActive = true;
@@ -201,6 +201,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
                 ? CommandBarMode.Classic
                 : CommandBarMode.Ribbon;
             _isCompactRibbon = loaded.IsCompactRibbon;
+            _reduceMotion = loaded.ReduceMotion;
+            Motion.M3MotionSettings.ReduceMotion = loaded.ReduceMotion;
             _measurementUnits = loaded.MeasurementUnits;
             _defaultDocumentFont = loaded.DefaultDocumentFont;
             _autoSaveIntervalSeconds = loaded.AutoSaveIntervalSeconds;
@@ -222,7 +224,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
     }
 
     partial void OnIsPagesTabActiveChanged(bool value) => OnPropertyChanged(nameof(IsOutlineTabActive));
-    partial void OnIsLeftPanelOpenChanged(bool value) => OnPropertyChanged(nameof(IsLeftNavVisible));
+    partial void OnIsLeftPanelOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsLeftNavVisible));
+        OnPropertyChanged(nameof(IsLeftRailVisible));
+        OnPropertyChanged(nameof(IsLeftRailCollapsed));
+    }
     partial void OnIsRightPanelOpenChanged(bool value) => OnPropertyChanged(nameof(IsRightInspectorVisible));
     partial void OnHasOpenDocumentChanged(bool value) => NotifyShellStateChanged();
     partial void OnDocumentTitleChanged(string value) => OnPropertyChanged(nameof(WindowHeaderTitle));
@@ -332,11 +339,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWorkspaceCo
             WindowLeft = WindowLeft,
             WindowTop = WindowTop,
             IsMaximized = IsWindowMaximized,
-            LeftSidebarWidth = Math.Clamp(LeftSidebarWidth, 180, 360),
+            LeftSidebarWidth = Math.Clamp(LeftSidebarWidth, 200, 360),
             IsLeftPanelOpen = IsLeftPanelOpen,
             IsRightPanelOpen = IsRightPanelOpen,
             UiMode = IsClassicMode ? "Classic" : "Ribbon",
             IsCompactRibbon = IsCompactRibbon,
+            ReduceMotion = ReduceMotion,
             MeasurementUnits = MeasurementUnits,
             DefaultDocumentFont = DefaultDocumentFont,
             AutoSaveIntervalSeconds = AutoSaveIntervalSeconds,

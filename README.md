@@ -17,12 +17,12 @@ A fast, native Windows multi-format document studio built with **.NET 10** (`net
 
 ## Themes
 
-Press `Ctrl+Shift+T` (or click the **Theme** button in the top bar) to switch between 6 built-in themes persisted in `%LocalAppData%\PdfStudio\settings.json`:
+Press `Ctrl+Alt+T` (or click the **Theme** button in the top bar) to switch between 3 built-in **Material 3 Expressive** themes persisted in `%LocalAppData%\PdfStudio\settings.json`:
 
 | Mode | Presets |
 | :--- | :--- |
-| **Dark** | `Obsidian` *(default)*, `Midnight Nord`, `Tokyo Night`, `Monokai Dimmed` |
-| **Light** | `Studio Light`, `Warm Paper` |
+| **Light** | `Expressive Indigo` *(default)*, `Warm Sage` |
+| **Dark** | `Expressive Dark` |
 
 ---
 

@@ -65,6 +65,7 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private int _autoSaveIntervalSeconds = 60;
     [ObservableProperty] private string _spellCheckLanguage = "en-US";
     [ObservableProperty] private bool _isQatMenuOpen;
+    [ObservableProperty] private bool _reduceMotion;
 
     public ObservableCollection<OutlineNode> ActiveNavigationOutline { get; } = [];
     public ObservableCollection<SearchResultItem> SearchResultItems { get; } = [];
@@ -105,7 +106,12 @@ public sealed partial class MainWindowViewModel
 
     public bool IsHeadingsNavTabActive => ActiveNavigationTab == NavigationPaneTabKind.Headings;
     public bool IsResultsNavTabActive => ActiveNavigationTab == NavigationPaneTabKind.Results;
+    public bool IsLeftRailVisible => HasOpenDocument;
+    public bool IsLeftRailCollapsed => HasOpenDocument && !IsLeftPanelOpen;
     public bool IsLeftNavVisible => HasOpenDocument && IsLeftPanelOpen;
+    public bool ShowPresentationSlideThumbnails => IsHeadingsNavTabActive && IsPresentationWorkspaceActive;
+    public bool ShowStandardOutlineList => IsHeadingsNavTabActive && !IsPresentationWorkspaceActive;
+    public bool ShowPdfPageQuickActions => IsPdfWorkspaceActive && IsPagesTabActive;
     public bool IsRightInspectorVisible => HasOpenDocument && IsRightPanelOpen;
     public bool CanReplaceActiveWorkspace => ActiveCapabilities.HasFlag(WorkspaceCapabilities.CanReplace);
     public bool CanZoomActiveWorkspace => HasOpenDocument && ActiveCapabilities.HasFlag(WorkspaceCapabilities.CanZoom);
@@ -125,9 +131,9 @@ public sealed partial class MainWindowViewModel
     public string WindowHeaderTitle => HasOpenDocument ? DocumentTitle : "Document Studio";
     public string WindowSaveStateBadge =>
         !HasOpenDocument ? string.Empty
-        : HasUnsavedChanges ? "— Unsaved"
-        : ActiveTab?.IsReadOnly == true ? "— Read-Only"
-        : "— Saved";
+        : HasUnsavedChanges ? "Unsaved"
+        : ActiveTab?.IsReadOnly == true ? "Read-Only"
+        : "Saved";
 
     public string StatusPageOrPositionText => !HasOpenDocument
         ? "Ready"
@@ -223,6 +229,15 @@ public sealed partial class MainWindowViewModel
         IsPagesTabActive = value == NavigationPaneTabKind.Pages;
         OnPropertyChanged(nameof(IsHeadingsNavTabActive));
         OnPropertyChanged(nameof(IsResultsNavTabActive));
+        OnPropertyChanged(nameof(ShowPresentationSlideThumbnails));
+        OnPropertyChanged(nameof(ShowStandardOutlineList));
+        OnPropertyChanged(nameof(ShowPdfPageQuickActions));
+    }
+
+    partial void OnReduceMotionChanged(bool value)
+    {
+        Motion.M3MotionSettings.ReduceMotion = value;
+        if (!_suppressSettingsPersist) SaveSettingsSnapshot();
     }
 
     partial void OnMeasurementUnitsChanged(string value)
@@ -251,7 +266,12 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(ShowImageToolsTab));
         OnPropertyChanged(nameof(ShowMarkdownCodeTab));
         OnPropertyChanged(nameof(ShowPresentationTab));
+        OnPropertyChanged(nameof(IsLeftRailVisible));
+        OnPropertyChanged(nameof(IsLeftRailCollapsed));
         OnPropertyChanged(nameof(IsLeftNavVisible));
+        OnPropertyChanged(nameof(ShowPresentationSlideThumbnails));
+        OnPropertyChanged(nameof(ShowStandardOutlineList));
+        OnPropertyChanged(nameof(ShowPdfPageQuickActions));
         OnPropertyChanged(nameof(IsRightInspectorVisible));
         OnPropertyChanged(nameof(CanReplaceActiveWorkspace));
         OnPropertyChanged(nameof(CanUseRegexSearch));
@@ -382,6 +402,22 @@ public sealed partial class MainWindowViewModel
 
     [RelayCommand] private void SelectHeadingsNavTab() => ActiveNavigationTab = NavigationPaneTabKind.Headings;
     [RelayCommand] private void SelectResultsNavTab() => ActiveNavigationTab = NavigationPaneTabKind.Results;
+
+    [RelayCommand]
+    private void SelectNavDestination(string? destination)
+    {
+        if (string.IsNullOrWhiteSpace(destination)) return;
+        if (!Enum.TryParse<NavigationPaneTabKind>(destination, ignoreCase: true, out var target)) return;
+
+        if (IsLeftPanelOpen && ActiveNavigationTab == target)
+        {
+            IsLeftPanelOpen = false;
+            return;
+        }
+
+        ActiveNavigationTab = target;
+        IsLeftPanelOpen = true;
+    }
 
     [RelayCommand]
     private void NavigateOutlineNode(OutlineNode? node)

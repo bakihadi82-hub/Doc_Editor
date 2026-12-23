@@ -22,23 +22,23 @@
 
 ---
 
-## Phase 1 — Authentic Office UI Overhaul (Implementing `DESIGN_SYSTEM.md`)
+## Phase 1 — Material 3 Expressive Desktop Shell
 
-**Objective:** Strip out every trace of the Linear/Figma AI-slop aesthetic and ship the Microsoft Word / LibreOffice Writer shell.
+**Objective:** Ship a cohesive, mouse-first multi-format desktop shell built around **Material 3 Expressive** tokens, tonal surfaces, iconography, and spring motion.
 
-1. **Theme & Typography Replacement:**
-   - Replace `Themes/DesignTokens.axaml`, `Themes/Typography.axaml`, `Themes/Controls.axaml`, and `Themes/ThemePreset.cs` with `Office Light` (default), `Office Classic Gray`, and `Office Dark Gray` using `Segoe UI Variable` / `Segoe UI`.
-   - Remove floating bottom tool docks (`FloatingBottomDock`) and recessed title-bar `Ctrl+K` pill.
-2. **Build the 6-Zone Office Shell:**
-   - `TitleBarView.axaml` (`32px`): Quick Access Toolbar (Save, Undo, Redo, Print) + centered filename + native Windows caption controls.
-   - `RibbonBarView.axaml`: Accent `File` button + `Home`, `Insert`, `Layout`, `Review`, `View` + contextual tabs (`PDF Tools`, `Spreadsheet`, `Table Design`, `Image Tools`, `Markdown`) + Compact Single-Line Ribbon toggle.
-   - `ClassicMenuBarView.axaml`: LibreOffice-style classic `Menu` (`File Edit View Insert Format Tools Window Help`) + Standard/Formatting toolbars, switchable from `View` or `File → Options`.
-   - `DocumentTabStripView.axaml` (`28px`): Clean document tabs with subtle format glyphs.
-   - `NavigationPaneView.axaml` (`240px`): Unified left pane hosting Headings/Outline, Page Thumbnails, and Search Results.
-   - `StatusBarView.axaml` (`24px`): Docked bottom bar with Page X of Y, Word/Char Count, Language/Spellcheck, Format/Encoding, View Mode toggles, and continuous Zoom Slider.
+1. **Theme & Typography System:**
+   - Implement `Themes/DesignTokens.axaml`, `Themes/Typography.axaml`, `Themes/Controls.axaml`, and `Themes/ThemePreset.cs` with `Expressive Indigo` (default), `Warm Sage`, and `Expressive Dark` using **Plus Jakarta Sans** and **JetBrains Mono**.
+   - Bundle official **Material Symbols Rounded** vector paths rendered on an optical 960×960 grid via `Controls/M3/SymbolIcon`.
+2. **Build the 6-Zone Shell:**
+   - `TitleBarView.axaml` (`40px`): Expressive Save split button, Quick Access Toolbar, centered title + save-state pill, search/theme buttons, and native Windows caption controls.
+   - `RibbonBarView.axaml`: Primary pill `File` button + `Home`, `Insert`, `Layout`, `Review`, `View` + tertiary tonal contextual tabs (`PDF Tools`, `Spreadsheet`, `Table Design`, `Image Tools`, `Markdown / Code`, `Slides`) + Compact Ribbon toggle.
+   - `ClassicMenuBarView.axaml`: Classic `Menu` (`File Edit View Insert Format Tools Window Help`) + Standard/Formatting toolbars, switchable from `View` or `File → Options`.
+   - `DocumentTabStripView.axaml` (`36px`): Rounded active document tab cards with subtle format icons and GPU offset transitions.
+   - `NavigationPaneView.axaml` (`56px` collapsed rail / resizable expanded rail): Unified left pane hosting Headings/Outline/Slides, Page Thumbnails, and Search Results.
+   - `StatusBarView.axaml` (`32px`): Docked bottom bar with Page X of Y, Word/Char Count, Language/Spellcheck, Format/Encoding, View Mode connected button groups, and continuous M3 Zoom Slider.
 3. **Backstage View (`BackstageView.axaml`):**
-   - Full-window `File` view with `Home` (templates + pinned/recent files), `New`, `Open`, `Info`, `Save / Save As`, `Print`, `Export`, and `Options`.
-4. **Acceptance Criteria:** Headless UI tests verify switching between Ribbon and Classic modes, theme switching (`Office Light` default), contextual tab activation per file type, and Backstage open/close (`Esc`).
+   - Full-window `File` view with expanded M3 Navigation Rail (`Home`, `New`, `Open`, `Info`, `Save / Save As`, `Print`, `Export`, and `Options`).
+4. **Acceptance Criteria:** Headless UI tests verify switching between Ribbon and Classic modes, theme switching (`Expressive Indigo` default), contextual tab activation per file type, and Backstage open/close (`Esc`).
 
 ---
 

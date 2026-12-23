@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Shell.Backstage.BackstageSaveExportPageView"
              x:DataType="vm:MainWindowViewModel"
@@ -7,7 +8,7 @@
   <StackPanel>
     <!-- Save As Page -->
     <StackPanel Spacing="18" IsVisible="{Binding IsBackstageSaveAs}">
-      <TextBlock Text="Save As" Classes="office-dialog-title" FontSize="22" />
+      <TextBlock Text="Save As" Classes="m3-headline-medium-emphasized" />
       <TextBlock Text="Save a copy of the current document in its native format or choose a new filename."
                  Classes="office-status" />
       <StackPanel Orientation="Horizontal" Spacing="10">
@@ -22,14 +23,14 @@
 
     <!-- Export Page (every button is wired to DocumentExportService) -->
     <StackPanel Spacing="18" IsVisible="{Binding IsBackstageExport}">
-      <TextBlock Text="Export" Classes="office-dialog-title" FontSize="22" />
+      <TextBlock Text="Export" Classes="m3-headline-medium-emphasized" />
       <TextBlock Text="Export or convert the active document using native renderers."
                  Classes="office-status" />
 
       <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="PDF" IsEnabled="{Binding CanExportPdf}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPdfDoc}" Width="22" Height="22" Stroke="#B72B2B" />
+            <m3:SymbolIcon Data="{StaticResource IconPdfDoc}" Foreground="#B72B2B" IconSize="25" />
             <TextBlock Text="Export as PDF (.pdf)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -37,37 +38,37 @@
         <!-- Rich Document targets -->
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Docx" IsVisible="{Binding IsRichDocWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconWordDoc}" Width="22" Height="22" Stroke="#185ABD" />
+            <m3:SymbolIcon Data="{StaticResource IconWordDoc}" Foreground="#3B5BA9" IconSize="25" />
             <TextBlock Text="Export as Word (.docx)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Odt" IsVisible="{Binding IsRichDocWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconWordDoc}" Width="22" Height="22" Stroke="#185ABD" />
+            <m3:SymbolIcon Data="{StaticResource IconWordDoc}" Foreground="#3B5BA9" IconSize="25" />
             <TextBlock Text="OpenDocument (.odt)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Rtf" IsVisible="{Binding IsRichDocWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconWordDoc}" Width="22" Height="22" Stroke="#185ABD" />
+            <m3:SymbolIcon Data="{StaticResource IconWordDoc}" Foreground="#3B5BA9" IconSize="25" />
             <TextBlock Text="Rich Text (.rtf)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Html" IsVisible="{Binding IsRichDocWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="22" Height="22" Stroke="#5B5FC7" />
+            <m3:SymbolIcon Data="{StaticResource IconMarkdownDoc}" Foreground="#5B5FC7" IconSize="25" />
             <TextBlock Text="Export as HTML (.html)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Markdown" IsVisible="{Binding IsRichDocWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="22" Height="22" Stroke="#5B5FC7" />
+            <m3:SymbolIcon Data="{StaticResource IconMarkdownDoc}" Foreground="#5B5FC7" IconSize="25" />
             <TextBlock Text="Export as Markdown (.md)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="PlainText" IsVisible="{Binding IsRichDocWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="22" Height="22" Stroke="#5B5FC7" />
+            <m3:SymbolIcon Data="{StaticResource IconMarkdownDoc}" Foreground="#5B5FC7" IconSize="25" />
             <TextBlock Text="Export as Text (.txt)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -75,25 +76,25 @@
         <!-- Spreadsheet targets -->
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Xlsx" IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSpreadsheetDoc}" Width="22" Height="22" Stroke="#107C41" />
+            <m3:SymbolIcon Data="{StaticResource IconSpreadsheetDoc}" Foreground="#107C41" IconSize="25" />
             <TextBlock Text="Export as Excel (.xlsx)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Ods" IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSpreadsheetDoc}" Width="22" Height="22" Stroke="#107C41" />
+            <m3:SymbolIcon Data="{StaticResource IconSpreadsheetDoc}" Foreground="#107C41" IconSize="25" />
             <TextBlock Text="OpenDocument (.ods)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Csv" IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSpreadsheetDoc}" Width="22" Height="22" Stroke="#107C41" />
+            <m3:SymbolIcon Data="{StaticResource IconSpreadsheetDoc}" Foreground="#107C41" IconSize="25" />
             <TextBlock Text="Export as CSV (.csv)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Tsv" IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSpreadsheetDoc}" Width="22" Height="22" Stroke="#107C41" />
+            <m3:SymbolIcon Data="{StaticResource IconSpreadsheetDoc}" Foreground="#107C41" IconSize="25" />
             <TextBlock Text="Export as TSV (.tsv)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -101,25 +102,25 @@
         <!-- Markdown / HTML / Code targets -->
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Docx" IsVisible="{Binding IsMarkdownWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconWordDoc}" Width="22" Height="22" Stroke="#185ABD" />
+            <m3:SymbolIcon Data="{StaticResource IconWordDoc}" Foreground="#3B5BA9" IconSize="25" />
             <TextBlock Text="Export as Word (.docx)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Html" IsVisible="{Binding IsMarkdownWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="22" Height="22" Stroke="#5B5FC7" />
+            <m3:SymbolIcon Data="{StaticResource IconMarkdownDoc}" Foreground="#5B5FC7" IconSize="25" />
             <TextBlock Text="Export as HTML (.html)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Markdown" IsVisible="{Binding IsMarkdownWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="22" Height="22" Stroke="#5B5FC7" />
+            <m3:SymbolIcon Data="{StaticResource IconMarkdownDoc}" Foreground="#5B5FC7" IconSize="25" />
             <TextBlock Text="Export as Markdown (.md)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="PlainText" IsVisible="{Binding IsMarkdownWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="22" Height="22" Stroke="#5B5FC7" />
+            <m3:SymbolIcon Data="{StaticResource IconMarkdownDoc}" Foreground="#5B5FC7" IconSize="25" />
             <TextBlock Text="Export as Text (.txt)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -127,7 +128,7 @@
         <!-- Presentation targets -->
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Png" IsVisible="{Binding IsPresentationWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconImageDoc}" Width="22" Height="22" Stroke="#B7472A" />
+            <m3:SymbolIcon Data="{StaticResource IconImageDoc}" Foreground="#B7472A" IconSize="25" />
             <TextBlock Text="Export Slide as PNG" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -135,25 +136,25 @@
         <!-- Image targets -->
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Png" IsVisible="{Binding IsImageWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconImageDoc}" Width="22" Height="22" Stroke="#0F766E" />
+            <m3:SymbolIcon Data="{StaticResource IconImageDoc}" Foreground="#0F766E" IconSize="25" />
             <TextBlock Text="Export as PNG (.png)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Jpeg" IsVisible="{Binding IsImageWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconImageDoc}" Width="22" Height="22" Stroke="#0F766E" />
+            <m3:SymbolIcon Data="{StaticResource IconImageDoc}" Foreground="#0F766E" IconSize="25" />
             <TextBlock Text="Export as JPEG (.jpg)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Webp" IsVisible="{Binding IsImageWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconImageDoc}" Width="22" Height="22" Stroke="#0F766E" />
+            <m3:SymbolIcon Data="{StaticResource IconImageDoc}" Foreground="#0F766E" IconSize="25" />
             <TextBlock Text="Export as WebP (.webp)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="170" Height="74" Command="{Binding ExportActiveFormatCommand}" CommandParameter="Bmp" IsVisible="{Binding IsImageWorkspaceActive}">
           <StackPanel Spacing="5" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconImageDoc}" Width="22" Height="22" Stroke="#0F766E" />
+            <m3:SymbolIcon Data="{StaticResource IconImageDoc}" Foreground="#0F766E" IconSize="25" />
             <TextBlock Text="Export as BMP (.bmp)" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>

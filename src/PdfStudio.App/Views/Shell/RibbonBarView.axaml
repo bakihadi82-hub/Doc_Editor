@@ -1,16 +1,17 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:ribbon="using:PdfStudio.App.Views.Shell.Ribbon"
              x:Class="PdfStudio.App.Views.Shell.RibbonBarView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True"
              IsVisible="{Binding IsRibbonMode}">
   <StackPanel>
-    <!-- Row 1: 28px Ribbon Tab Strip -->
-    <Border Height="28"
-            Background="{DynamicResource AppChromeBackgroundBrush}"
-            BorderBrush="{DynamicResource HairlineBorderBrush}"
+    <!-- Row 1: 36px M3 Expressive Ribbon Tab Strip -->
+    <Border Height="36"
+            Background="{DynamicResource M3SurfaceContainerBrush}"
+            BorderBrush="{DynamicResource M3OutlineVariantBrush}"
             BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <Button Grid.Column="0"
@@ -20,14 +21,14 @@
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Text="File (Alt+F)" FontWeight="SemiBold" FontSize="12" />
-              <TextBlock Text="Open Backstage view for new files, recent documents, export, and options." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="Open Backstage view for new files, recent documents, export, and options." FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </ToolTip.Tip>
           <TextBlock Text="File" />
         </Button>
 
         <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-          <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Bottom">
+          <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
             <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonHomeTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Home">
               <TextBlock Text="Home" />
             </Button>
@@ -44,8 +45,8 @@
               <TextBlock Text="View" />
             </Button>
 
-            <!-- Contextual Format Tabs -->
-            <Border Width="1" Height="16" Background="{DynamicResource HairlineBorderBrush}" Margin="6,0" VerticalAlignment="Center"
+            <!-- Contextual Format Tabs (M3 Tertiary Tonal Chips — no duplicate underline!) -->
+            <Border Width="1" Height="16" Background="{DynamicResource M3OutlineVariantBrush}" Margin="6,0" VerticalAlignment="Center"
                     IsVisible="{Binding HasOpenDocument}" />
 
             <Button Classes="ribbon-tab contextual"
@@ -94,27 +95,24 @@
         </ScrollViewer>
 
         <!-- Right-edge Command Bar Mode & Compact Ribbon toggles -->
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="0,0,6,0" VerticalAlignment="Center">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="0,0,8,0" VerticalAlignment="Center">
           <Button Classes="qat-btn"
                   Command="{Binding ToggleCompactRibbonCommand}"
                   IsVisible="{Binding !IsCompactRibbon}"
                   ToolTip.Tip="Collapse to Compact Ribbon">
-            <Path Classes="icon-stroke" Data="{StaticResource IconChevronUp}" Width="12" Height="12" />
+            <m3:SymbolIcon Data="{StaticResource IconChevronUp}" IconSize="17" />
           </Button>
           <Button Classes="qat-btn"
                   Command="{Binding ToggleCompactRibbonCommand}"
                   IsVisible="{Binding IsCompactRibbon}"
                   ToolTip.Tip="Expand Ribbon">
-            <Path Classes="icon-stroke" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+            <m3:SymbolIcon Data="{StaticResource IconChevronDown}" IconSize="17" />
           </Button>
-          <Button Classes="ribbon-btn"
-                  Height="22"
-                  Padding="6,0"
-                  FontSize="11">
+          <Button Classes="qat-btn">
             <ToolTip.Tip>
               <StackPanel Spacing="2" MaxWidth="220">
                 <TextBlock Text="User Interface Mode" FontWeight="SemiBold" FontSize="12" />
-                <TextBlock Text="Switch between Tabbed Ribbon and Classic Menus with Toolbars." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="Switch between Tabbed Ribbon and Classic Menus with Toolbars." FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
               </StackPanel>
             </ToolTip.Tip>
             <Button.Flyout>
@@ -124,16 +122,16 @@
                 <MenuItem Header="Classic Menu &amp; Toolbar" Command="{Binding SetClassicModeCommand}" />
               </MenuFlyout>
             </Button.Flyout>
-            <Path Classes="icon-stroke" Data="{StaticResource IconMenu}" Width="12" Height="12" />
+            <m3:SymbolIcon Data="{StaticResource IconMenu}" IconSize="17" />
           </Button>
         </StackPanel>
       </Grid>
     </Border>
 
-    <!-- Row 2A: Expanded 88px Grouped Ribbon Band -->
-    <Border Height="88"
-            Background="{DynamicResource RibbonSurfaceBrush}"
-            BorderBrush="{DynamicResource HairlineBorderBrush}"
+    <!-- Row 2A: Expanded 92px Grouped Ribbon Band -->
+    <Border Height="92"
+            Background="{DynamicResource M3SurfaceContainerLowBrush}"
+            BorderBrush="{DynamicResource M3OutlineVariantBrush}"
             BorderThickness="0,0,0,1"
             IsVisible="{Binding ShowExpandedRibbonBand}">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -149,7 +147,7 @@
       </ScrollViewer>
     </Border>
 
-    <!-- Row 2B: Compact Single-Line Ribbon Band (38px) -->
+    <!-- Row 2B: Compact Single-Line Ribbon Band (44px) -->
     <ribbon:RibbonCompactBandView IsVisible="{Binding ShowCompactRibbonBand}" />
   </StackPanel>
 </UserControl>

@@ -34,20 +34,20 @@ public sealed class MainWindowHeadlessTests
             window.Show();
 
             Assert.True(window.IsVisible);
-            Assert.Equal("Office Light", vm.SelectedTheme.Name);
+            Assert.Equal("Expressive Indigo", vm.SelectedTheme.Name);
             Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
             Assert.True(vm.IsLeftPanelOpen);
             Assert.False(vm.IsRightPanelOpen);
 
-            // Verify default Office Light tokens
-            AssertThemeBrushes(window, ThemeManager.OfficeLight);
+            // Verify default Material 3 Expressive Indigo tokens
+            AssertThemeBrushes(window, ThemeManager.ExpressiveLight);
 
-            // Verify all 3 authentic Office presets
+            // Verify all 3 Material 3 Expressive presets
             ThemePreset[] presets =
             [
-                ThemeManager.OfficeLight,
-                ThemeManager.OfficeClassicGray,
-                ThemeManager.OfficeDarkGray
+                ThemeManager.ExpressiveLight,
+                ThemeManager.WarmSage,
+                ThemeManager.ExpressiveDark
             ];
 
             foreach (var preset in presets)
@@ -58,14 +58,19 @@ public sealed class MainWindowHeadlessTests
                 AssertThemeBrushes(window, preset);
             }
 
-            // Persist Office Dark Gray and verify restoration in a fresh ViewModel instance
-            vm.SelectThemeCommand.Execute(ThemeManager.OfficeDarkGray);
+            // Persist Expressive Dark and verify restoration in a fresh ViewModel instance
+            vm.SelectThemeCommand.Execute(ThemeManager.ExpressiveDark);
             Assert.True(File.Exists(settingsPath));
 
             await using var engine2 = new PdfiumRenderEngine();
             var restoredVm = new MainWindowViewModel(engine2, settingsFilePath: settingsPath);
-            Assert.Equal(ThemeManager.OfficeDarkGray.Id, restoredVm.SelectedTheme.Id);
-            AssertThemeBrushes(window, ThemeManager.OfficeDarkGray);
+            Assert.Equal(ThemeManager.ExpressiveDark.Id, restoredVm.SelectedTheme.Id);
+            AssertThemeBrushes(window, ThemeManager.ExpressiveDark);
+
+            // Verify legacy theme ID migration
+            Assert.Equal(ThemeManager.ExpressiveLight.Id, ThemeManager.GetByIdOrName("office-light").Id);
+            Assert.Equal(ThemeManager.WarmSage.Id, ThemeManager.GetByIdOrName("office-classic-gray").Id);
+            Assert.Equal(ThemeManager.ExpressiveDark.Id, ThemeManager.GetByIdOrName("office-dark-gray").Id);
 
             // Toggle sidebars & command palette & zoom
             restoredVm.ToggleLeftPanelCommand.Execute(null);
@@ -83,7 +88,7 @@ public sealed class MainWindowHeadlessTests
         }
         finally
         {
-            ThemeManager.ApplyTheme(ThemeManager.OfficeLight);
+            ThemeManager.ApplyTheme(ThemeManager.ExpressiveLight);
             if (Directory.Exists(tempDir))
             {
                 Directory.Delete(tempDir, recursive: true);
@@ -177,7 +182,7 @@ public sealed class MainWindowHeadlessTests
         }
         finally
         {
-            ThemeManager.ApplyTheme(ThemeManager.OfficeLight);
+            ThemeManager.ApplyTheme(ThemeManager.ExpressiveLight);
             if (Directory.Exists(tempDir))
             {
                 Directory.Delete(tempDir, recursive: true);
@@ -209,6 +214,24 @@ public sealed class MainWindowHeadlessTests
 
         Assert.True(window.TryFindResource("AccentBrush", variant, out var accentRes));
         Assert.Equal(Color.Parse(preset.AccentHex), Assert.IsType<SolidColorBrush>(accentRes).Color);
+
+        Assert.True(window.TryFindResource("M3SurfaceContainerBrush", variant, out var m3ContainerRes));
+        Assert.Equal(Color.Parse(preset.SurfaceContainerHex), Assert.IsType<SolidColorBrush>(m3ContainerRes).Color);
+
+        Assert.True(window.TryFindResource("M3SurfaceContainerLowBrush", variant, out var m3LowRes));
+        Assert.Equal(Color.Parse(preset.SurfaceContainerLowHex), Assert.IsType<SolidColorBrush>(m3LowRes).Color);
+
+        Assert.True(window.TryFindResource("M3SurfaceDimBrush", variant, out var m3DimRes));
+        Assert.Equal(Color.Parse(preset.SurfaceDimHex), Assert.IsType<SolidColorBrush>(m3DimRes).Color);
+
+        Assert.True(window.TryFindResource("M3PrimaryBrush", variant, out var m3PrimaryRes));
+        Assert.Equal(Color.Parse(preset.PrimaryHex), Assert.IsType<SolidColorBrush>(m3PrimaryRes).Color);
+
+        Assert.True(window.TryFindResource("M3SecondaryContainerBrush", variant, out var m3SecRes));
+        Assert.Equal(Color.Parse(preset.SecondaryContainerHex), Assert.IsType<SolidColorBrush>(m3SecRes).Color);
+
+        Assert.True(window.TryFindResource("M3TertiaryContainerBrush", variant, out var m3TertRes));
+        Assert.Equal(Color.Parse(preset.TertiaryContainerHex), Assert.IsType<SolidColorBrush>(m3TertRes).Color);
     }
 
     [AvaloniaFact]
@@ -284,7 +307,7 @@ public sealed class MainWindowHeadlessTests
         }
         finally
         {
-            ThemeManager.ApplyTheme(ThemeManager.OfficeLight);
+            ThemeManager.ApplyTheme(ThemeManager.ExpressiveLight);
             if (Directory.Exists(tempDir))
             {
                 Directory.Delete(tempDir, recursive: true);

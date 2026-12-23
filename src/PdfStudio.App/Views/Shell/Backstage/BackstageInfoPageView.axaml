@@ -5,12 +5,12 @@
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True">
   <StackPanel Spacing="22">
-    <TextBlock Text="Document Info" Classes="office-dialog-title" FontSize="22" />
+    <TextBlock Text="Document Info" Classes="m3-headline-medium-emphasized" />
 
     <Border Background="{DynamicResource PanelSurfaceBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="1"
-            CornerRadius="3"
+            CornerRadius="12"
             Padding="16">
       <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="14">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Title" FontWeight="SemiBold" FontSize="12" />

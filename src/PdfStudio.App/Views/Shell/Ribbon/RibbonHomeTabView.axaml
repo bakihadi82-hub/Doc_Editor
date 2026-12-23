@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              xmlns:ribbon="using:PdfStudio.App.Views.Shell.Ribbon"
              x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonHomeTabView"
@@ -17,7 +18,7 @@
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Spacing="3" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Width="22" Height="22" />
+            <m3:SymbolIcon Data="{StaticResource IconFolderOpen}" IconSize="25" />
             <TextBlock Text="Open" FontSize="11" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -29,7 +30,7 @@
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Spacing="3" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSave}" Width="22" Height="22" />
+            <m3:SymbolIcon Data="{StaticResource IconSave}" IconSize="25" />
             <TextBlock Text="Save" FontSize="11" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -42,7 +43,7 @@
               </StackPanel>
             </ToolTip.Tip>
             <StackPanel Orientation="Horizontal" Spacing="5">
-              <Path Classes="icon-stroke" Data="{StaticResource IconSaveAs}" Width="13" Height="13" />
+              <m3:SymbolIcon Data="{StaticResource IconSaveAs}" IconSize="16" />
               <TextBlock Text="Save As" />
             </StackPanel>
           </Button>
@@ -54,7 +55,7 @@
               </StackPanel>
             </ToolTip.Tip>
             <StackPanel Orientation="Horizontal" Spacing="5">
-              <Path Classes="icon-stroke" Data="{StaticResource IconExportPdf}" Width="13" Height="13" />
+              <m3:SymbolIcon Data="{StaticResource IconExportPdf}" IconSize="16" />
               <TextBlock Text="Export PDF" />
             </StackPanel>
           </Button>
@@ -76,7 +77,7 @@
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Orientation="Horizontal" Spacing="5">
-            <Path Classes="icon-stroke" Data="{StaticResource IconUndo}" Width="13" Height="13" />
+            <m3:SymbolIcon Data="{StaticResource IconUndo}" IconSize="16" />
             <TextBlock Text="Undo" />
           </StackPanel>
         </Button>
@@ -88,7 +89,7 @@
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Orientation="Horizontal" Spacing="5">
-            <Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="13" Height="13" />
+            <m3:SymbolIcon Data="{StaticResource IconRedo}" IconSize="16" />
             <TextBlock Text="Redo" />
           </StackPanel>
         </Button>
@@ -111,21 +112,21 @@
             <Button Classes="ribbon-btn" Classes.active="{Binding IsSelectTool}" Command="{Binding SetSelectToolCommand}"
                     ToolTip.Tip="Select Text (V) — Select and copy text in the PDF.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconPointer}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconPointer}" IconSize="16" />
                 <TextBlock Text="Select" />
               </StackPanel>
             </Button>
             <Button Classes="ribbon-btn" Classes.active="{Binding IsHandTool}" Command="{Binding SetHandToolCommand}"
                     ToolTip.Tip="Hand Pan (H) — Drag to scroll the document viewport.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconHand}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconHand}" IconSize="16" />
                 <TextBlock Text="Hand" />
               </StackPanel>
             </Button>
             <Button Classes="ribbon-btn" Classes.active="{Binding IsEditTextTool}" Command="{Binding SetEditTextToolCommand}"
                     ToolTip.Tip="Edit PDF Text (E) — Edit existing text lines inline.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconEditText}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconEditText}" IconSize="16" />
                 <TextBlock Text="Edit Text" />
               </StackPanel>
             </Button>
@@ -134,21 +135,21 @@
             <Button Classes="ribbon-btn" Classes.active="{Binding IsHighlightTool}" Command="{Binding SetHighlightToolCommand}"
                     ToolTip.Tip="Highlight (U) — Highlight text passages in the PDF.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconHighlight}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconHighlight}" IconSize="16" />
                 <TextBlock Text="Highlight" />
               </StackPanel>
             </Button>
             <Button Classes="ribbon-btn" Classes.active="{Binding IsDrawTool}" Command="{Binding SetDrawToolCommand}"
                     ToolTip.Tip="Draw (P) — Sketch freehand ink annotations.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconPen}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconPen}" IconSize="16" />
                 <TextBlock Text="Draw" />
               </StackPanel>
             </Button>
             <Button Classes="ribbon-btn" Command="{Binding OpenSignatureModalCommand}"
                     ToolTip.Tip="Sign — Place a drawn or PNG signature stamp.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconSignature}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconSignature}" IconSize="16" />
                 <TextBlock Text="Sign" />
               </StackPanel>
             </Button>
@@ -169,13 +170,13 @@
             </Button>
             <Button Classes="ribbon-btn" Command="{Binding SortAscendingCommand}" ToolTip.Tip="Sort A to Z — Sort active column ascending.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconSortAsc}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconSortAsc}" IconSize="16" />
                 <TextBlock Text="Sort A→Z" />
               </StackPanel>
             </Button>
             <Button Classes="ribbon-btn" Command="{Binding SortDescendingCommand}" ToolTip.Tip="Sort Z to A — Sort active column descending.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconSortDesc}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconSortDesc}" IconSize="16" />
                 <TextBlock Text="Sort Z→A" />
               </StackPanel>
             </Button>
@@ -221,7 +222,7 @@
           <Button Classes="ribbon-btn" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" HorizontalContentAlignment="Left"
                   ToolTip.Tip="Word Wrap — Toggle soft line wrapping in the editor.">
             <StackPanel Orientation="Horizontal" Spacing="4">
-              <Path Classes="icon-stroke" Data="{StaticResource IconWrap}" Width="13" Height="13" />
+              <m3:SymbolIcon Data="{StaticResource IconWrap}" IconSize="16" />
               <TextBlock Text="Word Wrap" />
             </StackPanel>
           </Button>
@@ -236,29 +237,29 @@
       <Grid RowDefinitions="*,14" DataContext="{Binding ActiveImageTab}">
         <StackPanel Grid.Row="0" Spacing="3" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Classes="ribbon-btn" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left — Rotate image 90° counter-clockwise.">
-              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="13" Height="13" />
+            <Button Classes="ribbon-btn icon-btn" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left — Rotate image 90° counter-clockwise.">
+              <m3:SymbolIcon Data="{StaticResource IconRotateCcw}" IconSize="16" />
             </Button>
-            <Button Classes="ribbon-btn" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right — Rotate image 90° clockwise.">
-              <Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="13" Height="13" />
+            <Button Classes="ribbon-btn icon-btn" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right — Rotate image 90° clockwise.">
+              <m3:SymbolIcon Data="{StaticResource IconRotateCw}" IconSize="16" />
             </Button>
             <Button Classes="ribbon-btn" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop Image — Toggle interactive crop region.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconCrop}" IconSize="16" />
                 <TextBlock Text="Crop" />
               </StackPanel>
             </Button>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Classes="ribbon-btn" Command="{Binding FlipHorizontalCommand}" ToolTip.Tip="Flip Horizontal — Mirror image horizontally.">
-              <Path Classes="icon-stroke" Data="{StaticResource IconFlipH}" Width="13" Height="13" />
+            <Button Classes="ribbon-btn icon-btn" Command="{Binding FlipHorizontalCommand}" ToolTip.Tip="Flip Horizontal — Mirror image horizontally.">
+              <m3:SymbolIcon Data="{StaticResource IconFlipH}" IconSize="16" />
             </Button>
-            <Button Classes="ribbon-btn" Command="{Binding FlipVerticalCommand}" ToolTip.Tip="Flip Vertical — Mirror image vertically.">
-              <Path Classes="icon-stroke" Data="{StaticResource IconFlipV}" Width="13" Height="13" />
+            <Button Classes="ribbon-btn icon-btn" Command="{Binding FlipVerticalCommand}" ToolTip.Tip="Flip Vertical — Mirror image vertically.">
+              <m3:SymbolIcon Data="{StaticResource IconFlipV}" IconSize="16" />
             </Button>
             <Button Classes="ribbon-btn" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize Image — Scale image pixel dimensions.">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Path Classes="icon-stroke" Data="{StaticResource IconResize}" Width="13" Height="13" />
+                <m3:SymbolIcon Data="{StaticResource IconResize}" IconSize="16" />
                 <TextBlock Text="Resize" />
               </StackPanel>
             </Button>
@@ -281,7 +282,7 @@
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Orientation="Horizontal" Spacing="5">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="13" Height="13" />
+            <m3:SymbolIcon Data="{StaticResource IconSearch}" IconSize="16" />
             <TextBlock Text="Find" />
           </StackPanel>
         </Button>
@@ -293,7 +294,7 @@
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Orientation="Horizontal" Spacing="5">
-            <Path Classes="icon-stroke" Data="{StaticResource IconReplace}" Width="13" Height="13" />
+            <m3:SymbolIcon Data="{StaticResource IconReplace}" IconSize="16" />
             <TextBlock Text="Replace" />
           </StackPanel>
         </Button>

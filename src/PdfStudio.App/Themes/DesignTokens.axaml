@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:motion="using:PdfStudio.App.Motion">
 
-  <!-- Spacing Grid -->
+  <!-- Spacing Grid (4dp base) -->
   <x:Double x:Key="Space1">4</x:Double>
   <x:Double x:Key="Space2">8</x:Double>
   <x:Double x:Key="Space3">12</x:Double>
@@ -9,112 +10,250 @@
   <x:Double x:Key="Space6">24</x:Double>
   <x:Double x:Key="Space8">32</x:Double>
 
-  <!-- Crisp Desktop Office Corner Radii (max 3-4px on controls, 6px on dialogs, 0px on panes/paper) -->
-  <CornerRadius x:Key="BadgeCornerRadius">2</CornerRadius>
-  <CornerRadius x:Key="ControlCornerRadius">3</CornerRadius>
-  <CornerRadius x:Key="TabCornerRadius">3,3,0,0</CornerRadius>
-  <CornerRadius x:Key="DialogCornerRadius">6</CornerRadius>
+  <!-- Official Material 3 Expressive 10-Step Corner Radius Scale -->
+  <CornerRadius x:Key="M3ShapeNone">0</CornerRadius>
+  <CornerRadius x:Key="M3ShapeExtraSmall">4</CornerRadius>
+  <CornerRadius x:Key="M3ShapeSmall">8</CornerRadius>
+  <CornerRadius x:Key="M3ShapeMedium">12</CornerRadius>
+  <CornerRadius x:Key="M3ShapeLarge">16</CornerRadius>
+  <CornerRadius x:Key="M3ShapeLargeIncreased">20</CornerRadius>
+  <CornerRadius x:Key="M3ShapeExtraLarge">28</CornerRadius>
+  <CornerRadius x:Key="M3ShapeExtraLargeIncreased">32</CornerRadius>
+  <CornerRadius x:Key="M3ShapeExtraExtraLarge">48</CornerRadius>
+  <CornerRadius x:Key="M3ShapeFull">9999</CornerRadius>
+
+  <!-- Semantic Shape Aliases -->
+  <CornerRadius x:Key="BadgeCornerRadius">8</CornerRadius>
+  <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
+  <CornerRadius x:Key="TabCornerRadius">10</CornerRadius>
+  <CornerRadius x:Key="PopoverCornerRadius">16</CornerRadius>
+  <CornerRadius x:Key="DialogCornerRadius">28</CornerRadius>
+
+  <!-- Material 3 Expressive Spring Physics Easings -->
+  <motion:M3SpringEasing x:Key="M3SpringFastSpatial" DampingRatio="0.6" Stiffness="800" DurationSeconds="0.35" />
+  <motion:M3SpringEasing x:Key="M3SpringDefaultSpatial" DampingRatio="0.8" Stiffness="380" DurationSeconds="0.50" />
+  <motion:M3SpringEasing x:Key="M3SpringSlowSpatial" DampingRatio="0.8" Stiffness="200" DurationSeconds="0.65" />
+  <motion:M3SpringEasing x:Key="M3SpringFastEffects" DampingRatio="1.0" Stiffness="3800" DurationSeconds="0.15" />
+  <motion:M3SpringEasing x:Key="M3SpringDefaultEffects" DampingRatio="1.0" Stiffness="1600" DurationSeconds="0.20" />
 
   <!-- Shell Layout Dimensions -->
-  <x:Double x:Key="TitleBarHeight">32</x:Double>
-  <x:Double x:Key="RibbonTabStripHeight">28</x:Double>
-  <x:Double x:Key="RibbonBandHeight">88</x:Double>
-  <x:Double x:Key="RibbonCompactHeight">38</x:Double>
-  <x:Double x:Key="DocumentTabStripHeight">28</x:Double>
-  <x:Double x:Key="StatusBarHeight">24</x:Double>
-  <x:Double x:Key="LeftSidebarWidth">240</x:Double>
-  <x:Double x:Key="RightInspectorWidth">260</x:Double>
+  <x:Double x:Key="TitleBarHeight">40</x:Double>
+  <x:Double x:Key="RibbonTabStripHeight">36</x:Double>
+  <x:Double x:Key="RibbonBandHeight">92</x:Double>
+  <x:Double x:Key="RibbonCompactHeight">44</x:Double>
+  <x:Double x:Key="DocumentTabStripHeight">36</x:Double>
+  <x:Double x:Key="StatusBarHeight">32</x:Double>
+  <x:Double x:Key="LeftRailCollapsedWidth">56</x:Double>
+  <x:Double x:Key="LeftSidebarWidth">248</x:Double>
+  <x:Double x:Key="RightInspectorWidth">272</x:Double>
 
-  <BoxShadows x:Key="PageDropShadow">0 2 8 0 #22000000</BoxShadows>
-  <BoxShadows x:Key="PaperShadowBrush">0 2 8 0 #22000000</BoxShadows>
+  <BoxShadows x:Key="PageDropShadow">0 4 14 0 #24191B23</BoxShadows>
+  <BoxShadows x:Key="PaperShadowBrush">0 4 14 0 #24191B23</BoxShadows>
+  <BoxShadows x:Key="M3Elevation1Shadow">0 1 3 0 #1A191B23, 0 1 2 0 #0F191B23</BoxShadows>
+  <BoxShadows x:Key="M3Elevation2Shadow">0 3 10 0 #1F191B23, 0 1 4 0 #14191B23</BoxShadows>
+  <BoxShadows x:Key="M3Elevation3Shadow">0 8 24 0 #26191B23, 0 2 6 0 #14191B23</BoxShadows>
 
   <ResourceDictionary.ThemeDictionaries>
-    <!-- Default Theme: Office Light -->
+    <!-- Default Theme: Material 3 Expressive Indigo (Light) -->
     <ResourceDictionary x:Key="Light">
-      <SolidColorBrush x:Key="AppChromeBackgroundBrush" Color="#F3F3F3" />
-      <SolidColorBrush x:Key="RibbonSurfaceBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="DeskCanvasBackgroundBrush" Color="#E8EAED" />
+      <Color x:Key="SystemAccentColor">#3B5BA9</Color>
+
+      <SolidColorBrush x:Key="M3SurfaceBrush" Color="#F9F9FF" />
+      <SolidColorBrush x:Key="M3SurfaceDimBrush" Color="#D9D9E3" />
+      <SolidColorBrush x:Key="M3SurfaceBrightBrush" Color="#F9F9FF" />
+      <SolidColorBrush x:Key="M3SurfaceContainerLowestBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="M3SurfaceContainerLowBrush" Color="#F2F3FA" />
+      <SolidColorBrush x:Key="M3SurfaceContainerBrush" Color="#ECEDF4" />
+      <SolidColorBrush x:Key="M3SurfaceContainerHighBrush" Color="#E6E8F0" />
+      <SolidColorBrush x:Key="M3SurfaceContainerHighestBrush" Color="#E0E2EC" />
+
+      <SolidColorBrush x:Key="M3OnSurfaceBrush" Color="#191B23" />
+      <SolidColorBrush x:Key="M3OnSurfaceVariantBrush" Color="#444653" />
+      <SolidColorBrush x:Key="M3OutlineBrush" Color="#757785" />
+      <SolidColorBrush x:Key="M3OutlineVariantBrush" Color="#C5C6D4" />
+
+      <SolidColorBrush x:Key="M3PrimaryBrush" Color="#3B5BA9" />
+      <SolidColorBrush x:Key="M3PrimaryHoverBrush" Color="#4B68B0" />
+      <SolidColorBrush x:Key="M3PrimaryPressedBrush" Color="#536FB3" />
+      <SolidColorBrush x:Key="M3OnPrimaryBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="M3PrimaryContainerBrush" Color="#DAE2FF" />
+      <SolidColorBrush x:Key="M3OnPrimaryContainerBrush" Color="#001848" />
+
+      <SolidColorBrush x:Key="M3SecondaryBrush" Color="#575E72" />
+      <SolidColorBrush x:Key="M3OnSecondaryBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="M3SecondaryContainerBrush" Color="#DCE2F9" />
+      <SolidColorBrush x:Key="M3OnSecondaryContainerBrush" Color="#141B2C" />
+      <SolidColorBrush x:Key="M3TonalHoverBrush" Color="#CCD2E8" />
+      <SolidColorBrush x:Key="M3TonalPressedBrush" Color="#C4CBE1" />
+
+      <SolidColorBrush x:Key="M3TertiaryBrush" Color="#725573" />
+      <SolidColorBrush x:Key="M3OnTertiaryBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="M3TertiaryContainerBrush" Color="#FCD7FB" />
+      <SolidColorBrush x:Key="M3OnTertiaryContainerBrush" Color="#2A122C" />
+      <SolidColorBrush x:Key="M3TertiaryHoverBrush" Color="#EBC7EB" />
+      <SolidColorBrush x:Key="M3TertiaryPressedBrush" Color="#836984" />
+
+      <SolidColorBrush x:Key="M3ErrorBrush" Color="#BA1A1A" />
+      <SolidColorBrush x:Key="M3OnErrorBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="M3ErrorContainerBrush" Color="#FFDAD6" />
+      <SolidColorBrush x:Key="M3OnErrorContainerBrush" Color="#410002" />
+      <SolidColorBrush x:Key="M3WarningContainerBrush" Color="#FDEFC7" />
+      <SolidColorBrush x:Key="M3OnWarningContainerBrush" Color="#3B2800" />
+
+      <SolidColorBrush x:Key="M3InverseSurfaceBrush" Color="#2E3038" />
+      <SolidColorBrush x:Key="M3InverseOnSurfaceBrush" Color="#F0F0F7" />
+      <SolidColorBrush x:Key="M3InversePrimaryBrush" Color="#B1C5FF" />
+
+      <SolidColorBrush x:Key="M3StateHoverBrush" Color="#14191B23" />
+      <SolidColorBrush x:Key="M3StateFocusBrush" Color="#1A191B23" />
+      <SolidColorBrush x:Key="M3StatePressedBrush" Color="#1F191B23" />
+      <SolidColorBrush x:Key="M3DisabledContainerBrush" Color="#1F191B23" />
+      <SolidColorBrush x:Key="M3DisabledContentBrush" Color="#61191B23" />
+
+      <!-- Compatibility aliases -->
+      <SolidColorBrush x:Key="AppChromeBackgroundBrush" Color="#ECEDF4" />
+      <SolidColorBrush x:Key="RibbonSurfaceBrush" Color="#F2F3FA" />
+      <SolidColorBrush x:Key="DeskCanvasBackgroundBrush" Color="#D9D9E3" />
       <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#F7F7F7" />
-      <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#F3F3F3" />
-      <SolidColorBrush x:Key="RulerBackgroundBrush" Color="#F3F3F3" />
+      <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#F2F3FA" />
+      <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#ECEDF4" />
+      <SolidColorBrush x:Key="RulerBackgroundBrush" Color="#ECEDF4" />
       <SolidColorBrush x:Key="RulerActiveMarginBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="HairlineBorderBrush" Color="#D6D6D6" />
-      <SolidColorBrush x:Key="InputBorderBrush" Color="#B8B8B8" />
-      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1F1F1F" />
-      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#5C5C5C" />
-      <SolidColorBrush x:Key="TextDisabledBrush" Color="#A0A0A0" />
-      <SolidColorBrush x:Key="TextTertiaryBrush" Color="#5C5C5C" />
-      <SolidColorBrush x:Key="ControlHoverBrush" Color="#E5E5E5" />
-      <SolidColorBrush x:Key="ControlPressedBrush" Color="#D4D4D4" />
-      <SolidColorBrush x:Key="ControlCheckedBrush" Color="#CFE0F5" />
-      <SolidColorBrush x:Key="ControlCheckedBorderBrush" Color="#8AB4E8" />
-      <SolidColorBrush x:Key="AccentBrush" Color="#185ABD" />
-      <SolidColorBrush x:Key="AccentHoverBrush" Color="#144BA0" />
-      <SolidColorBrush x:Key="AccentSubtleBrush" Color="#1C185ABD" />
+      <SolidColorBrush x:Key="HairlineBorderBrush" Color="#C5C6D4" />
+      <SolidColorBrush x:Key="InputBorderBrush" Color="#757785" />
+      <SolidColorBrush x:Key="InputBackgroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#191B23" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#444653" />
+      <SolidColorBrush x:Key="TextDisabledBrush" Color="#61191B23" />
+      <SolidColorBrush x:Key="TextTertiaryBrush" Color="#444653" />
+      <SolidColorBrush x:Key="ControlHoverBrush" Color="#14191B23" />
+      <SolidColorBrush x:Key="ControlPressedBrush" Color="#1F191B23" />
+      <SolidColorBrush x:Key="ControlCheckedBrush" Color="#DCE2F9" />
+      <SolidColorBrush x:Key="ControlCheckedBorderBrush" Color="#C5C6D4" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#3B5BA9" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="#4B68B0" />
+      <SolidColorBrush x:Key="AccentSubtleBrush" Color="#1C3B5BA9" />
       <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="WarningBannerBrush" Color="#FFF4CE" />
-      <SolidColorBrush x:Key="DangerBrush" Color="#C42B1C" />
-      <SolidColorBrush x:Key="DangerSubtleBrush" Color="#18C42B1C" />
-      <SolidColorBrush x:Key="BackstageRailBrush" Color="#185ABD" />
-      <SolidColorBrush x:Key="PageBorderBrush" Color="#C6C6C6" />
-      <SolidColorBrush x:Key="ScrollTrackBrush" Color="#12000000" />
-      <SolidColorBrush x:Key="ScrollThumbBrush" Color="#667A7A7A" />
-      <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#995C5C5C" />
-      <SolidColorBrush x:Key="ScrollThumbPressedBrush" Color="#CC333333" />
-      <SolidColorBrush x:Key="ModalScrimBrush" Color="#44000000" />
-      <SolidColorBrush x:Key="CanvasBackgroundBrush" Color="#E8EAED" />
-      <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#F7F7F7" />
-      <SolidColorBrush x:Key="PanelSubtleBackgroundBrush" Color="#F3F3F3" />
-      <SolidColorBrush x:Key="FloatingToolbarBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="FloatingBorderBrush" Color="#D6D6D6" />
-      <BoxShadows x:Key="PaperShadowBrush">0 2 8 0 #22000000</BoxShadows>
-      <BoxShadows x:Key="ModalDialogShadow">0 8 28 0 #2E000000</BoxShadows>
-      <BoxShadows x:Key="PopoverShadow">0 4 14 0 #24000000</BoxShadows>
+      <SolidColorBrush x:Key="WarningBannerBrush" Color="#FDEFC7" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#BA1A1A" />
+      <SolidColorBrush x:Key="DangerSubtleBrush" Color="#18BA1A1A" />
+      <SolidColorBrush x:Key="BackstageRailBrush" Color="#F2F3FA" />
+      <SolidColorBrush x:Key="PageBorderBrush" Color="#C5C6D4" />
+      <SolidColorBrush x:Key="ScrollTrackBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollThumbBrush" Color="#54444653" />
+      <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#84444653" />
+      <SolidColorBrush x:Key="ScrollThumbPressedBrush" Color="#B8191B23" />
+      <SolidColorBrush x:Key="ModalScrimBrush" Color="#52000000" />
+      <SolidColorBrush x:Key="CanvasBackgroundBrush" Color="#D9D9E3" />
+      <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#F2F3FA" />
+      <SolidColorBrush x:Key="PanelSubtleBackgroundBrush" Color="#ECEDF4" />
+      <SolidColorBrush x:Key="FloatingToolbarBrush" Color="#E6E8F0" />
+      <SolidColorBrush x:Key="FloatingBorderBrush" Color="#C5C6D4" />
+
+      <BoxShadows x:Key="PaperShadowBrush">0 4 14 0 #24191B23</BoxShadows>
+      <BoxShadows x:Key="ModalDialogShadow">0 12 36 0 #2E191B23, 0 2 8 0 #14191B23</BoxShadows>
+      <BoxShadows x:Key="PopoverShadow">0 6 20 0 #24191B23, 0 2 6 0 #14191B23</BoxShadows>
     </ResourceDictionary>
 
-    <!-- Alternate Theme: Office Dark Gray -->
+    <!-- Alternate Theme: Material 3 Expressive Dark -->
     <ResourceDictionary x:Key="Dark">
-      <SolidColorBrush x:Key="AppChromeBackgroundBrush" Color="#202020" />
-      <SolidColorBrush x:Key="RibbonSurfaceBrush" Color="#2B2B2B" />
-      <SolidColorBrush x:Key="DeskCanvasBackgroundBrush" Color="#1A1A1A" />
+      <Color x:Key="SystemAccentColor">#B1C5FF</Color>
+
+      <SolidColorBrush x:Key="M3SurfaceBrush" Color="#11131A" />
+      <SolidColorBrush x:Key="M3SurfaceDimBrush" Color="#0E1016" />
+      <SolidColorBrush x:Key="M3SurfaceBrightBrush" Color="#373941" />
+      <SolidColorBrush x:Key="M3SurfaceContainerLowestBrush" Color="#0C0E14" />
+      <SolidColorBrush x:Key="M3SurfaceContainerLowBrush" Color="#191B23" />
+      <SolidColorBrush x:Key="M3SurfaceContainerBrush" Color="#1D2028" />
+      <SolidColorBrush x:Key="M3SurfaceContainerHighBrush" Color="#282A33" />
+      <SolidColorBrush x:Key="M3SurfaceContainerHighestBrush" Color="#33353E" />
+
+      <SolidColorBrush x:Key="M3OnSurfaceBrush" Color="#E2E2EC" />
+      <SolidColorBrush x:Key="M3OnSurfaceVariantBrush" Color="#C5C6D4" />
+      <SolidColorBrush x:Key="M3OutlineBrush" Color="#8E909E" />
+      <SolidColorBrush x:Key="M3OutlineVariantBrush" Color="#444653" />
+
+      <SolidColorBrush x:Key="M3PrimaryBrush" Color="#B1C5FF" />
+      <SolidColorBrush x:Key="M3PrimaryHoverBrush" Color="#A3B9F4" />
+      <SolidColorBrush x:Key="M3PrimaryPressedBrush" Color="#9CB3EF" />
+      <SolidColorBrush x:Key="M3OnPrimaryBrush" Color="#062B78" />
+      <SolidColorBrush x:Key="M3PrimaryContainerBrush" Color="#204290" />
+      <SolidColorBrush x:Key="M3OnPrimaryContainerBrush" Color="#DAE2FF" />
+
+      <SolidColorBrush x:Key="M3SecondaryBrush" Color="#BFC6DC" />
+      <SolidColorBrush x:Key="M3OnSecondaryBrush" Color="#293042" />
+      <SolidColorBrush x:Key="M3SecondaryContainerBrush" Color="#3F4759" />
+      <SolidColorBrush x:Key="M3OnSecondaryContainerBrush" Color="#DCE2F9" />
+      <SolidColorBrush x:Key="M3TonalHoverBrush" Color="#4C5366" />
+      <SolidColorBrush x:Key="M3TonalPressedBrush" Color="#525A6C" />
+
+      <SolidColorBrush x:Key="M3TertiaryBrush" Color="#DFBBD9" />
+      <SolidColorBrush x:Key="M3OnTertiaryBrush" Color="#412743" />
+      <SolidColorBrush x:Key="M3TertiaryContainerBrush" Color="#593E5A" />
+      <SolidColorBrush x:Key="M3OnTertiaryContainerBrush" Color="#FCD7FB" />
+      <SolidColorBrush x:Key="M3TertiaryHoverBrush" Color="#664A67" />
+      <SolidColorBrush x:Key="M3TertiaryPressedBrush" Color="#CCB0C7" />
+
+      <SolidColorBrush x:Key="M3ErrorBrush" Color="#FFB4AB" />
+      <SolidColorBrush x:Key="M3OnErrorBrush" Color="#690005" />
+      <SolidColorBrush x:Key="M3ErrorContainerBrush" Color="#93000A" />
+      <SolidColorBrush x:Key="M3OnErrorContainerBrush" Color="#FFDAD6" />
+      <SolidColorBrush x:Key="M3WarningContainerBrush" Color="#4A3812" />
+      <SolidColorBrush x:Key="M3OnWarningContainerBrush" Color="#FDEFC7" />
+
+      <SolidColorBrush x:Key="M3InverseSurfaceBrush" Color="#E2E2EC" />
+      <SolidColorBrush x:Key="M3InverseOnSurfaceBrush" Color="#2E3038" />
+      <SolidColorBrush x:Key="M3InversePrimaryBrush" Color="#3B5BA9" />
+
+      <SolidColorBrush x:Key="M3StateHoverBrush" Color="#14E2E2EC" />
+      <SolidColorBrush x:Key="M3StateFocusBrush" Color="#1AE2E2EC" />
+      <SolidColorBrush x:Key="M3StatePressedBrush" Color="#1FE2E2EC" />
+      <SolidColorBrush x:Key="M3DisabledContainerBrush" Color="#1FE2E2EC" />
+      <SolidColorBrush x:Key="M3DisabledContentBrush" Color="#61E2E2EC" />
+
+      <!-- Compatibility aliases -->
+      <SolidColorBrush x:Key="AppChromeBackgroundBrush" Color="#1D2028" />
+      <SolidColorBrush x:Key="RibbonSurfaceBrush" Color="#191B23" />
+      <SolidColorBrush x:Key="DeskCanvasBackgroundBrush" Color="#0E1016" />
       <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#252525" />
-      <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#202020" />
-      <SolidColorBrush x:Key="RulerBackgroundBrush" Color="#262626" />
-      <SolidColorBrush x:Key="RulerActiveMarginBrush" Color="#333333" />
-      <SolidColorBrush x:Key="HairlineBorderBrush" Color="#3A3A3A" />
-      <SolidColorBrush x:Key="InputBorderBrush" Color="#4D4D4D" />
-      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F2F2" />
-      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A8A8A8" />
-      <SolidColorBrush x:Key="TextDisabledBrush" Color="#666666" />
-      <SolidColorBrush x:Key="TextTertiaryBrush" Color="#A8A8A8" />
-      <SolidColorBrush x:Key="ControlHoverBrush" Color="#383838" />
-      <SolidColorBrush x:Key="ControlPressedBrush" Color="#444444" />
-      <SolidColorBrush x:Key="ControlCheckedBrush" Color="#1F3B5C" />
-      <SolidColorBrush x:Key="ControlCheckedBorderBrush" Color="#3B6EA5" />
-      <SolidColorBrush x:Key="AccentBrush" Color="#4C8EE0" />
-      <SolidColorBrush x:Key="AccentHoverBrush" Color="#629EE8" />
-      <SolidColorBrush x:Key="AccentSubtleBrush" Color="#2E4C8EE0" />
-      <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="WarningBannerBrush" Color="#433519" />
-      <SolidColorBrush x:Key="DangerBrush" Color="#F1707A" />
-      <SolidColorBrush x:Key="DangerSubtleBrush" Color="#2CF1707A" />
-      <SolidColorBrush x:Key="BackstageRailBrush" Color="#1F2937" />
-      <SolidColorBrush x:Key="PageBorderBrush" Color="#404040" />
-      <SolidColorBrush x:Key="ScrollTrackBrush" Color="#1FFFFFFF" />
-      <SolidColorBrush x:Key="ScrollThumbBrush" Color="#59A8A8A8" />
-      <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#99CFCFCF" />
-      <SolidColorBrush x:Key="ScrollThumbPressedBrush" Color="#CCF2F2F2" />
-      <SolidColorBrush x:Key="ModalScrimBrush" Color="#88000000" />
-      <SolidColorBrush x:Key="CanvasBackgroundBrush" Color="#1A1A1A" />
-      <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#252525" />
-      <SolidColorBrush x:Key="PanelSubtleBackgroundBrush" Color="#202020" />
-      <SolidColorBrush x:Key="FloatingToolbarBrush" Color="#2B2B2B" />
-      <SolidColorBrush x:Key="FloatingBorderBrush" Color="#3A3A3A" />
-      <BoxShadows x:Key="PaperShadowBrush">0 4 14 0 #66000000</BoxShadows>
-      <BoxShadows x:Key="ModalDialogShadow">0 12 32 0 #80000000</BoxShadows>
-      <BoxShadows x:Key="PopoverShadow">0 6 16 0 #66000000</BoxShadows>
+      <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#191B23" />
+      <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#1D2028" />
+      <SolidColorBrush x:Key="RulerBackgroundBrush" Color="#1D2028" />
+      <SolidColorBrush x:Key="RulerActiveMarginBrush" Color="#0C0E14" />
+      <SolidColorBrush x:Key="HairlineBorderBrush" Color="#444653" />
+      <SolidColorBrush x:Key="InputBorderBrush" Color="#8E909E" />
+      <SolidColorBrush x:Key="InputBackgroundBrush" Color="#0C0E14" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E2E2EC" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#C5C6D4" />
+      <SolidColorBrush x:Key="TextDisabledBrush" Color="#61E2E2EC" />
+      <SolidColorBrush x:Key="TextTertiaryBrush" Color="#C5C6D4" />
+      <SolidColorBrush x:Key="ControlHoverBrush" Color="#14E2E2EC" />
+      <SolidColorBrush x:Key="ControlPressedBrush" Color="#1FE2E2EC" />
+      <SolidColorBrush x:Key="ControlCheckedBrush" Color="#3F4759" />
+      <SolidColorBrush x:Key="ControlCheckedBorderBrush" Color="#444653" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#B1C5FF" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="#A3B9F4" />
+      <SolidColorBrush x:Key="AccentSubtleBrush" Color="#2EB1C5FF" />
+      <SolidColorBrush x:Key="AccentTextBrush" Color="#062B78" />
+      <SolidColorBrush x:Key="WarningBannerBrush" Color="#4A3812" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#FFB4AB" />
+      <SolidColorBrush x:Key="DangerSubtleBrush" Color="#2CFFB4AB" />
+      <SolidColorBrush x:Key="BackstageRailBrush" Color="#191B23" />
+      <SolidColorBrush x:Key="PageBorderBrush" Color="#444653" />
+      <SolidColorBrush x:Key="ScrollTrackBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollThumbBrush" Color="#60C5C6D4" />
+      <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#94C5C6D4" />
+      <SolidColorBrush x:Key="ScrollThumbPressedBrush" Color="#CCE2E2EC" />
+      <SolidColorBrush x:Key="ModalScrimBrush" Color="#99000000" />
+      <SolidColorBrush x:Key="CanvasBackgroundBrush" Color="#0E1016" />
+      <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#191B23" />
+      <SolidColorBrush x:Key="PanelSubtleBackgroundBrush" Color="#1D2028" />
+      <SolidColorBrush x:Key="FloatingToolbarBrush" Color="#282A33" />
+      <SolidColorBrush x:Key="FloatingBorderBrush" Color="#444653" />
+
+      <BoxShadows x:Key="PaperShadowBrush">0 6 18 0 #66000000</BoxShadows>
+      <BoxShadows x:Key="ModalDialogShadow">0 14 38 0 #80000000</BoxShadows>
+      <BoxShadows x:Key="PopoverShadow">0 8 22 0 #66000000</BoxShadows>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

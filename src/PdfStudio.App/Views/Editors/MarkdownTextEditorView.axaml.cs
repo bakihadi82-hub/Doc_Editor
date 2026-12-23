@@ -255,7 +255,7 @@ public partial class MarkdownTextEditorView : UserControl
         var textPrimary = new SolidColorBrush(Color.Parse("#1F1F1F"));
         var hairline = new SolidColorBrush(Color.Parse("#D6D6D6"));
         var panelBg = new SolidColorBrush(Color.Parse("#F3F3F3"));
-        var accent = ResolveBrush("AccentBrush", new SolidColorBrush(Color.Parse("#185ABD")));
+        var accent = ResolveBrush("AccentBrush", new SolidColorBrush(Color.Parse("#3B5BA9")));
 
         switch (block)
         {

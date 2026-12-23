@@ -1,42 +1,63 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              x:Class="PdfStudio.App.Views.Shell.TitleBarView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True">
-  <Border Height="32"
-          Background="{DynamicResource AppChromeBackgroundBrush}"
-          BorderBrush="{DynamicResource HairlineBorderBrush}"
+  <Border Height="40"
+          Background="{DynamicResource M3SurfaceContainerBrush}"
+          BorderBrush="{DynamicResource M3OutlineVariantBrush}"
           BorderThickness="0,0,0,1"
           PointerPressed="TitleBar_OnPointerPressed"
           DoubleTapped="TitleBar_OnDoubleTapped">
     <Grid ColumnDefinitions="Auto,*,Auto">
 
-      <!-- Left: App Icon + Quick Access Toolbar -->
-      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" Margin="8,0,0,0" VerticalAlignment="Center">
-        <Border Width="18" Height="18" CornerRadius="3" Background="{DynamicResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center">
-          <Path Data="{StaticResource IconFileText}"
-                Stroke="{DynamicResource AccentTextBrush}"
-                StrokeThickness="1.4"
-                Fill="Transparent"
-                Stretch="Uniform"
-                Width="11"
-                Height="11"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center" />
+      <!-- Left: Brand Emblem + Expressive Save Split Button + Quick Access Toolbar -->
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" Margin="10,0,0,0" VerticalAlignment="Center">
+        <Border Width="24"
+                Height="24"
+                CornerRadius="8"
+                Background="{DynamicResource M3PrimaryContainerBrush}"
+                Margin="0,0,6,0"
+                VerticalAlignment="Center">
+          <m3:SymbolIcon Data="{StaticResource IconFileTextFilled}"
+                         IconSize="15"
+                         Foreground="{DynamicResource M3OnPrimaryContainerBrush}" />
         </Border>
 
-        <Button Classes="qat-btn"
-                Command="{Binding SaveDocumentCommand}"
-                IsEnabled="{Binding HasOpenDocument}">
-          <ToolTip.Tip>
-            <StackPanel Spacing="2" MaxWidth="220">
-              <TextBlock Text="Save (Ctrl+S)" FontWeight="SemiBold" FontSize="12" />
-              <TextBlock Text="Save changes to the active document." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+        <!-- M3 Expressive Save Split Button -->
+        <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Classes="m3-split-leading"
+                  Command="{Binding SaveDocumentCommand}"
+                  IsEnabled="{Binding HasOpenDocument}">
+            <ToolTip.Tip>
+              <StackPanel Spacing="2" MaxWidth="220">
+                <TextBlock Text="Save (Ctrl+S)" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="Save changes to the active document." FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+            </ToolTip.Tip>
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <m3:SymbolIcon Data="{StaticResource IconSave}" IconSize="15" />
+              <TextBlock Text="Save" VerticalAlignment="Center" />
             </StackPanel>
-          </ToolTip.Tip>
-          <Path Classes="icon-stroke" Data="{StaticResource IconSave}" Width="14" Height="14" />
-        </Button>
+          </Button>
+          <Button Classes="m3-split-trailing"
+                  IsEnabled="{Binding HasOpenDocument}"
+                  ToolTip.Tip="Save options">
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="Save (Ctrl+S)" Command="{Binding SaveDocumentCommand}" />
+                <MenuItem Header="Save As… (Ctrl+Shift+S)" Command="{Binding SaveDocumentAsCommand}" />
+                <Separator />
+                <MenuItem Header="Export as PDF…" Command="{Binding ExportToPdfCommand}" />
+              </MenuFlyout>
+            </Button.Flyout>
+            <m3:SymbolIcon Data="{StaticResource IconChevronDown}" IconSize="15" />
+          </Button>
+        </StackPanel>
+
+        <Border Width="1" Height="16" Background="{DynamicResource M3OutlineVariantBrush}" Margin="4,0" Opacity="0.6" />
 
         <Button Classes="qat-btn"
                 Command="{Binding UndoCommand}"
@@ -44,10 +65,10 @@
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Text="Undo (Ctrl+Z)" FontWeight="SemiBold" FontSize="12" />
-              <TextBlock Text="Reverse the most recent edit." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="Reverse the most recent edit." FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </ToolTip.Tip>
-          <Path Classes="icon-stroke" Data="{StaticResource IconUndo}" Width="14" Height="14" />
+          <m3:SymbolIcon Data="{StaticResource IconUndo}" IconSize="17" />
         </Button>
 
         <Button Classes="qat-btn"
@@ -56,10 +77,10 @@
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Text="Redo (Ctrl+Y)" FontWeight="SemiBold" FontSize="12" />
-              <TextBlock Text="Reapply the last undone edit." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="Reapply the last undone edit." FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </ToolTip.Tip>
-          <Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="14" Height="14" />
+          <m3:SymbolIcon Data="{StaticResource IconRedo}" IconSize="17" />
         </Button>
 
         <Button Classes="qat-btn"
@@ -68,17 +89,17 @@
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Text="Print (Ctrl+P)" FontWeight="SemiBold" FontSize="12" />
-              <TextBlock Text="Open print preview and send to a printer." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="Open print preview and send to a printer." FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </ToolTip.Tip>
-          <Path Classes="icon-stroke" Data="{StaticResource IconPrint}" Width="14" Height="14" />
+          <m3:SymbolIcon Data="{StaticResource IconPrint}" IconSize="17" />
         </Button>
 
-        <Button Classes="qat-btn" Width="18">
+        <Button Classes="qat-btn" Width="24" Height="24">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
               <TextBlock Text="Customize Toolbar" FontWeight="SemiBold" FontSize="12" />
-              <TextBlock Text="Switch between Ribbon, Classic Menus, and themes." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="Switch between Ribbon, Classic Menus, and themes." FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </ToolTip.Tip>
           <Button.Flyout>
@@ -87,51 +108,73 @@
               <MenuItem Header="Classic Menu &amp; Toolbar Mode" Command="{Binding SetClassicModeCommand}" />
               <MenuItem Header="Toggle Compact Ribbon" Command="{Binding ToggleCompactRibbonCommand}" />
               <Separator />
-              <MenuItem Header="Themes…" Command="{Binding ToggleThemePickerCommand}" />
+              <MenuItem Header="Themes… (Ctrl+Alt+T)" Command="{Binding ToggleThemePickerCommand}" />
               <MenuItem Header="Command Palette (Ctrl+K)" Command="{Binding ToggleCommandPaletteCommand}" />
             </MenuFlyout>
           </Button.Flyout>
-          <Path Classes="icon-stroke" Data="{StaticResource IconChevronDown}" Width="10" Height="10" />
+          <m3:SymbolIcon Data="{StaticResource IconMoreVert}" IconSize="16" />
         </Button>
       </StackPanel>
 
-      <!-- Center: Clean Document Title & Save State -->
+      <!-- Center: Emphasized Document Title + Tonal Save-State Pill Badge -->
       <StackPanel Grid.Column="1"
                   Orientation="Horizontal"
-                  Spacing="6"
+                  Spacing="8"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"
                   IsHitTestVisible="False">
         <TextBlock Text="{Binding WindowHeaderTitle}"
-                   FontSize="12"
-                   FontWeight="Normal"
-                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   Classes="m3-title-small-emphasized"
                    MaxWidth="420"
-                   TextTrimming="CharacterEllipsis" />
-        <TextBlock Text="{Binding WindowSaveStateBadge}"
-                   FontSize="11.5"
-                   Foreground="{DynamicResource TextSecondaryBrush}"
-                   IsVisible="{Binding HasOpenDocument}" />
+                   TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+        <Border CornerRadius="10"
+                Padding="8,2"
+                Background="{DynamicResource M3SecondaryContainerBrush}"
+                IsVisible="{Binding HasOpenDocument}"
+                VerticalAlignment="Center">
+          <TextBlock Text="{Binding WindowSaveStateBadge}"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource M3OnSecondaryContainerBrush}" />
+        </Border>
       </StackPanel>
 
-      <!-- Right: Native Windows Caption Buttons (46x32) -->
+      <!-- Right: Quick Search Pill + Theme Picker + Native Windows Caption Buttons (46x40) -->
       <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button Classes="m3-text"
+                Height="28"
+                CornerRadius="14"
+                Padding="10,0,6,0"
+                Margin="0,0,4,0"
+                VerticalContentAlignment="Center"
+                Background="{DynamicResource M3SurfaceContainerHighBrush}"
+                Command="{Binding ToggleCommandPaletteCommand}"
+                ToolTip.Tip="Search commands (Ctrl+K)">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <m3:SymbolIcon Data="{StaticResource IconSearch}" IconSize="15" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+            <TextBlock Text="Commands" FontSize="11.5" LineHeight="14" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+            <Border CornerRadius="8" Padding="6,2" Background="{DynamicResource M3SurfaceContainerLowestBrush}" VerticalAlignment="Center">
+              <TextBlock Text="Ctrl+K" Classes="mono-micro" FontSize="10" LineHeight="12" VerticalAlignment="Center" />
+            </Border>
+          </StackPanel>
+        </Button>
+
+        <Button Classes="qat-btn"
+                Margin="0,0,6,0"
+                Command="{Binding ToggleThemePickerCommand}"
+                ToolTip.Tip="Themes (Ctrl+Alt+T)">
+          <m3:SymbolIcon Data="{StaticResource IconPalette}" IconSize="17" />
+        </Button>
+
         <Button Classes="caption-btn" Click="MinimizeButton_OnClick" ToolTip.Tip="Minimize">
-          <Path Data="{StaticResource IconMinimizeWin}"
-                Stroke="{Binding $parent[TemplatedControl].Foreground}"
-                StrokeThickness="1.2"
-                StrokeLineCap="Round"
-                Stretch="None"
-                Width="12"
-                Height="10"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center" />
+          <m3:SymbolIcon Data="{StaticResource IconMinimizeWin}" IconSize="16" />
         </Button>
         <Button Classes="caption-btn" Click="MaximizeButton_OnClick" ToolTip.Tip="Maximize / Restore">
-          <Path Classes="icon-stroke" Data="{StaticResource IconMaximizeWin}" Width="10" Height="10" />
+          <m3:SymbolIcon Data="{StaticResource IconMaximizeWin}" IconSize="13" />
         </Button>
         <Button Classes="caption-btn caption-close" Click="CloseButton_OnClick" ToolTip.Tip="Close">
-          <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="11" Height="11" />
+          <m3:SymbolIcon Data="{StaticResource IconCloseWin}" IconSize="16" />
         </Button>
       </StackPanel>
     </Grid>

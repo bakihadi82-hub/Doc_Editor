@@ -89,7 +89,7 @@ public sealed class FlowTextSource : ITextSource
         IBrush fg = ParseBrush(run.ForegroundHex ?? style.ForegroundHex, Brushes.Black);
         if (!string.IsNullOrWhiteSpace(run.HyperlinkUri) && string.IsNullOrWhiteSpace(run.ForegroundHex))
         {
-            fg = new SolidColorBrush(Color.Parse("#185ABD"));
+            fg = new SolidColorBrush(Color.Parse("#3B5BA9"));
         }
 
         IBrush? bg = !string.IsNullOrWhiteSpace(run.HighlightHex)

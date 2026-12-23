@@ -6,15 +6,15 @@ namespace PdfStudio.App.Controls.RichText;
 
 public sealed partial class RichDocumentCanvasControl
 {
-    private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.Parse("#33185ABD"));
+    private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.Parse("#333B5BA9"));
     private static readonly IBrush SearchMatchBrush = new SolidColorBrush(Color.Parse("#55FACC15"));
-    private static readonly IBrush ActiveCellBrush = new SolidColorBrush(Color.Parse("#14185ABD"));
+    private static readonly IBrush ActiveCellBrush = new SolidColorBrush(Color.Parse("#143B5BA9"));
     private static readonly IBrush HeaderFooterBrush = new SolidColorBrush(Color.Parse("#6B7280"));
-    private static readonly IPen PaperBorderPen = new Pen(new SolidColorBrush(Color.Parse("#C6C6C6")), 1);
-    private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#1F1F1F")), 1.5);
-    private static readonly IPen SpellSquigglePen = new Pen(new SolidColorBrush(Color.Parse("#C42B1C")), 1.1);
-    private static readonly IPen PageBreakPen = new Pen(new SolidColorBrush(Color.Parse("#9CA3AF")), 1, new DashStyle([4, 4], 0));
-    private static readonly IBrush PageBreakBg = new SolidColorBrush(Color.Parse("#14185ABD"));
+    private static readonly IPen PaperBorderPen = new Pen(new SolidColorBrush(Color.Parse("#C5C6D4")), 1);
+    private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#191B23")), 1.5);
+    private static readonly IPen SpellSquigglePen = new Pen(new SolidColorBrush(Color.Parse("#BA1A1A")), 1.1);
+    private static readonly IPen PageBreakPen = new Pen(new SolidColorBrush(Color.Parse("#8E909E")), 1, new DashStyle([4, 4], 0));
+    private static readonly IBrush PageBreakBg = new SolidColorBrush(Color.Parse("#143B5BA9"));
     private static readonly IBrush PaperBrush = Brushes.White;
 
     public override void Render(DrawingContext context)
@@ -117,7 +117,7 @@ public sealed partial class RichDocumentCanvasControl
                 context.DrawImage(b.DecodedImage, b.Bounds);
                 if (vm.Selection.Active.BlockIndex == b.BlockIndex && IsFocused)
                 {
-                    context.DrawRectangle(null, new Pen(new SolidColorBrush(Color.Parse("#185ABD")), 1.5), b.Bounds.Inflate(2));
+                    context.DrawRectangle(null, new Pen(new SolidColorBrush(Color.Parse("#3B5BA9")), 1.5), b.Bounds.Inflate(2));
                 }
                 continue;
             }

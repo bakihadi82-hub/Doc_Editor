@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:motion="using:PdfStudio.App.Motion"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Dialogs.SpellingDialogView"
              x:DataType="vm:MainWindowViewModel"

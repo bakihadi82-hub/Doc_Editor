@@ -67,7 +67,7 @@ public sealed class PageRulerControl : Control
         var activeBrush = TryFindBrush("RulerActiveMarginBrush", Brushes.White);
         var borderBrush = TryFindBrush("HairlineBorderBrush", new SolidColorBrush(Color.Parse("#D6D6D6")));
         var textBrush = TryFindBrush("TextSecondaryBrush", new SolidColorBrush(Color.Parse("#5C5C5C")));
-        var accentBrush = TryFindBrush("AccentBrush", new SolidColorBrush(Color.Parse("#185ABD")));
+        var accentBrush = TryFindBrush("AccentBrush", new SolidColorBrush(Color.Parse("#3B5BA9")));
         var borderPen = new Pen(borderBrush, 1);
         var tickPen = new Pen(textBrush, 1);
 

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Editors.SpreadsheetEditorView"
              x:DataType="vm:SpreadsheetWorkspaceViewModel"
@@ -8,8 +9,8 @@
   <Grid RowDefinitions="Auto,Auto,Auto,*,28">
     <!-- Row 0: Excel-Style Formula Bar (cell reference + fx + formula editor; formatting stays in shared top Ribbon) -->
     <Border Grid.Row="0"
-            Height="28"
-            Background="{DynamicResource RibbonSurfaceBrush}"
+            Height="34"
+            Background="{DynamicResource M3SurfaceContainerLowBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="0,0,0,1"
             Padding="6,2">
@@ -18,10 +19,10 @@
                 Background="{DynamicResource InputBackgroundBrush}"
                 BorderBrush="{DynamicResource HairlineBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="2"
+                CornerRadius="8"
                 Padding="6,0"
                 VerticalAlignment="Center"
-                Height="22">
+                Height="24">
           <TextBlock x:Name="NameBoxText"
                      Text="{Binding ActiveCellReference}"
                      FontSize="11.5"
@@ -53,8 +54,8 @@
                  IsReadOnly="{Binding IsReadOnly}"
                  PlaceholderText="Enter value or formula (e.g. =SUM(B2:B10))"
                  FontSize="12"
-                 Height="22"
-                 MinHeight="22"
+                 Height="24"
+                 MinHeight="24"
                  Padding="6,2"
                  VerticalContentAlignment="Center"
                  BorderThickness="0"
@@ -64,12 +65,12 @@
         <Button Grid.Column="4"
                 Classes="qat-btn"
                 Width="22"
-                Height="22"
+                Height="24"
                 Command="{Binding CommitFormulaBarCommand}"
                 IsEnabled="{Binding !IsReadOnly}"
                 ToolTip.Tip="Commit Formula (Enter)"
                 Margin="4,0,0,0">
-          <Path Classes="icon-stroke" Data="{StaticResource IconCheck}" Width="12" Height="12" />
+          <m3:SymbolIcon Data="{StaticResource IconCheck}" IconSize="15" />
         </Button>
       </Grid>
     </Border>
@@ -99,11 +100,11 @@
         <Button Grid.Column="2"
                 Classes="qat-btn"
                 Width="22"
-                Height="22"
+                Height="24"
                 Margin="6,0,0,0"
                 Command="{Binding DismissLegacyBannerCommand}"
                 ToolTip.Tip="Dismiss">
-          <Path Classes="icon-stroke" Data="{StaticResource IconClose}" Width="10" Height="10" />
+          <m3:SymbolIcon Data="{StaticResource IconClose}" IconSize="13" />
         </Button>
       </Grid>
     </Border>
@@ -181,7 +182,7 @@
                           CommandParameter="{Binding}"
                           Classes="ribbon-btn"
                           Classes.active="{Binding IsActive}"
-                          Height="22"
+                          Height="24"
                           Padding="10,0">
                     <TextBlock Text="{Binding Name}" FontSize="11.5" VerticalAlignment="Center" />
                   </Button>
@@ -193,8 +194,8 @@
                     ToolTip.Tip="Add Worksheet"
                     Classes="qat-btn"
                     Width="22"
-                    Height="22">
-              <Path Classes="icon-stroke" Data="{StaticResource IconPlus}" Width="11" Height="11" />
+                    Height="24">
+              <m3:SymbolIcon Data="{StaticResource IconPlus}" IconSize="14" />
             </Button>
           </StackPanel>
         </ScrollViewer>

@@ -16,10 +16,10 @@
         WindowStartupLocation="CenterScreen"
         WindowDecorations="BorderOnly"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="32"
+        ExtendClientAreaTitleBarHeightHint="40"
         UseLayoutRounding="True"
         DragDrop.AllowDrop="True"
-        Background="{DynamicResource DeskCanvasBackgroundBrush}">
+        Background="{DynamicResource M3SurfaceDimBrush}">
 
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+F" Command="{Binding OpenSearchBarCommand}" />
@@ -65,9 +65,9 @@
     <KeyBinding Gesture="Ctrl+Alt+T" Command="{Binding ToggleThemePickerCommand}" />
   </Window.KeyBindings>
 
-  <!-- 6-Zone Desktop Office Shell -->
-  <Grid RowDefinitions="32,Auto,Auto,Auto,*,24">
-    <!-- Row 0: Title Bar + QAT (32px) -->
+  <!-- 6-Zone Material 3 Expressive Desktop Shell -->
+  <Grid RowDefinitions="40,Auto,Auto,Auto,*,32">
+    <!-- Row 0: Title Bar + Expressive Save Split Button + QAT (40px) -->
     <shell:TitleBarView Grid.Row="0" />
 
     <!-- Row 1: Unified Shared Top Command Bar (Ribbon OR Classic Menu + Toolbar) -->
@@ -76,27 +76,26 @@
       <shell:ClassicMenuBarView />
     </Panel>
 
-    <!-- Row 2: Flat Office Document Tab Strip (28px, visible when a document is open) -->
+    <!-- Row 2: Document Tab Strip (36px, visible when a document is open) -->
     <shell:DocumentTabStripView Grid.Row="2" />
 
     <!-- Row 3: Crash Recovery Banner (only visible when unrecovered drafts exist) -->
     <shell:RecoveryBannerView Grid.Row="3" />
 
-    <!-- Row 4: Resizable 3-Pane Workspace Desk -->
-    <Grid Grid.Row="4" ColumnDefinitions="Auto,Auto,*,Auto">
-      <shell:NavigationPaneView Grid.Column="0"
-                                Width="{Binding LeftSidebarWidth}"
-                                MinWidth="180"
-                                MaxWidth="360" />
+    <!-- Row 4: Resizable 3-Pane Workspace Desk (Column 0 width synced cleanly in code-behind) -->
+    <Grid x:Name="WorkspaceGrid" Grid.Row="4" ColumnDefinitions="0,Auto,*,Auto">
+      <shell:NavigationPaneView x:Name="LeftNavigationPane" Grid.Column="0" />
 
-      <GridSplitter Grid.Column="1"
+      <GridSplitter x:Name="LeftNavSplitter"
+                    Grid.Column="1"
                     Width="4"
                     ResizeDirection="Columns"
                     Background="Transparent"
-                    IsVisible="{Binding IsLeftNavVisible}" />
+                    IsVisible="{Binding IsLeftNavVisible}"
+                    DragCompleted="LeftNavSplitter_OnDragCompleted" />
 
       <Grid Grid.Column="2"
-            Background="{DynamicResource DeskCanvasBackgroundBrush}"
+            Background="{DynamicResource M3SurfaceDimBrush}"
             PointerMoved="Canvas_OnPointerMoved">
         <shell:StartWorkspaceView />
 

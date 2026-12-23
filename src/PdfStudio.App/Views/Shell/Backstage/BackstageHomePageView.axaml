@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              xmlns:themes="using:PdfStudio.App.Themes"
              x:Class="PdfStudio.App.Views.Shell.Backstage.BackstageHomePageView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True">
   <StackPanel Spacing="24">
-    <TextBlock Text="Home" Classes="office-dialog-title" FontSize="22" />
+    <TextBlock Text="Home" Classes="m3-headline-medium-emphasized" />
 
     <!-- Quick New Strip -->
     <StackPanel Spacing="10">
@@ -14,25 +15,25 @@
       <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
         <Button Classes="office-secondary" Width="136" Height="74" Command="{Binding NewRichDocumentCommand}">
           <StackPanel Spacing="6" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconWordDoc}" Width="24" Height="24" Stroke="#185ABD" />
+            <m3:SymbolIcon Data="{StaticResource IconWordDoc}" Foreground="#3B5BA9" IconSize="27" />
             <TextBlock Text="Blank Document" FontSize="11.5" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="136" Height="74" Command="{Binding NewSpreadsheetDocumentCommand}">
           <StackPanel Spacing="6" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconSpreadsheetDoc}" Width="24" Height="24" Stroke="#107C41" />
+            <m3:SymbolIcon Data="{StaticResource IconSpreadsheetDoc}" Foreground="#107C41" IconSize="27" />
             <TextBlock Text="Blank Workbook" FontSize="11.5" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="136" Height="74" Command="{Binding NewMarkdownDocumentCommand}">
           <StackPanel Spacing="6" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconMarkdownDoc}" Width="24" Height="24" Stroke="#5B5FC7" />
+            <m3:SymbolIcon Data="{StaticResource IconMarkdownDoc}" Foreground="#5B5FC7" IconSize="27" />
             <TextBlock Text="Markdown Note" FontSize="11.5" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="office-secondary" Width="136" Height="74" Command="{Binding NewBlankPdfDocumentCommand}">
           <StackPanel Spacing="6" HorizontalAlignment="Center">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPdfDoc}" Width="24" Height="24" Stroke="#B72B2B" />
+            <m3:SymbolIcon Data="{StaticResource IconPdfDoc}" Foreground="#B72B2B" IconSize="27" />
             <TextBlock Text="Blank PDF" FontSize="11.5" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -68,7 +69,7 @@
                         HorizontalContentAlignment="Left"
                         Padding="4,3">
                   <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Path Data="{StaticResource IconFileText}" Stroke="{Binding FormatBadgeBrush}" StrokeThickness="1.5" Fill="Transparent" Stretch="Uniform" Width="15" Height="15" VerticalAlignment="Center" />
+                    <m3:SymbolIcon Data="{StaticResource IconFileText}" Foreground="{Binding FormatBadgeBrush}" VerticalAlignment="Center" IconSize="17" />
                     <StackPanel Spacing="1">
                       <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding ParentFolder}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
@@ -78,10 +79,10 @@
                 <TextBlock Grid.Column="1" Text="{Binding SubtitleLabel}" Classes="office-status" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="2" Text="{Binding LastOpenedDisplay}" Classes="office-status" VerticalAlignment="Center" />
                 <Button Grid.Column="3" Classes="qat-btn" Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).TogglePinRecentFileCommand}" CommandParameter="{Binding}" ToolTip.Tip="Pin / Unpin">
-                  <Path Classes="icon-stroke" Data="{StaticResource IconPin}" Stroke="{DynamicResource AccentBrush}" Width="12" Height="12" />
+                  <m3:SymbolIcon Data="{StaticResource IconPin}" Foreground="{DynamicResource AccentBrush}" IconSize="15" />
                 </Button>
                 <Button Grid.Column="4" Classes="qat-btn" Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RemoveRecentFileCommand}" CommandParameter="{Binding}" ToolTip.Tip="Remove">
-                  <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="10" Height="10" />
+                  <m3:SymbolIcon Data="{StaticResource IconCloseWin}" IconSize="13" />
                 </Button>
               </Grid>
             </Border>

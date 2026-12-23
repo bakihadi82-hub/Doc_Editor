@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:motion="using:PdfStudio.App.Motion"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Dialogs.GoToDialogView"
              x:DataType="vm:MainWindowViewModel"
@@ -7,7 +8,7 @@
              IsHitTestVisible="{Binding IsPageJumpEditing}">
   <Grid Classes="office-modal-overlay" Classes.open="{Binding IsPageJumpEditing}">
     <Border Background="{DynamicResource ModalScrimBrush}" />
-    <Border Width="340" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="office-dialog-card" Padding="20">
+    <Border Width="340" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" Padding="20">
       <StackPanel Spacing="12">
         <TextBlock Text="Go To" Classes="office-dialog-title" />
         <TextBlock Text="{Binding GoToPromptLabel}"

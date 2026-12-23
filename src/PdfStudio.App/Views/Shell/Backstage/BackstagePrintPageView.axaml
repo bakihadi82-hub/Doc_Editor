@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Shell.Backstage.BackstagePrintPageView"
              x:DataType="vm:PrintPreviewViewModel"
@@ -14,7 +15,7 @@
       <ScrollViewer>
         <StackPanel Spacing="18">
           <StackPanel Spacing="4">
-            <TextBlock Text="Print" Classes="office-dialog-title" FontSize="22" />
+            <TextBlock Text="Print" Classes="m3-headline-medium-emphasized" />
             <TextBlock Text="{Binding DocumentName}"
                        FontSize="12"
                        Foreground="{DynamicResource TextSecondaryBrush}"
@@ -30,7 +31,7 @@
                     Padding="18,12"
                     MinWidth="112">
               <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                <Path Classes="icon-stroke" Data="{StaticResource IconPrint}" Stroke="#FFFFFF" Width="16" Height="16" />
+                <m3:SymbolIcon Data="{StaticResource IconPrint}" Foreground="#FFFFFF" IconSize="19" />
                 <TextBlock Text="Print" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
               </StackPanel>
             </Button>
@@ -108,7 +109,7 @@
                        FontSize="12" />
               <TextBlock Text="{Binding PageRangeError}"
                          FontSize="11"
-                         Foreground="#C42B1C"
+                         Foreground="{DynamicResource M3ErrorBrush}"
                          TextWrapping="Wrap"
                          IsVisible="{Binding HasPageRangeError}" />
             </StackPanel>
@@ -147,7 +148,7 @@
           </Border>
 
           <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasPreview}">
-            <Path Classes="icon-stroke" Data="{StaticResource IconPrint}" Width="32" Height="32" Stroke="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+            <m3:SymbolIcon Data="{StaticResource IconPrint}" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" IconSize="28" />
             <TextBlock Text="Preparing print preview…" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding IsRenderingPreview}" HorizontalAlignment="Center" />
             <TextBlock Text="No preview available." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding !IsRenderingPreview}" HorizontalAlignment="Center" />
           </StackPanel>
@@ -173,7 +174,7 @@
                     IsEnabled="{Binding CanPreviousPage}"
                     Padding="8,4"
                     ToolTip.Tip="Previous Page">
-              <Path Classes="icon-stroke" Data="{StaticResource IconChevronLeft}" Width="12" Height="12" />
+              <m3:SymbolIcon Data="{StaticResource IconChevronLeft}" IconSize="15" />
             </Button>
             <TextBlock Text="{Binding PreviewPageLabel}"
                        FontSize="12"
@@ -186,7 +187,7 @@
                     IsEnabled="{Binding CanNextPage}"
                     Padding="8,4"
                     ToolTip.Tip="Next Page">
-              <Path Classes="icon-stroke" Data="{StaticResource IconChevronRight}" Width="12" Height="12" />
+              <m3:SymbolIcon Data="{StaticResource IconChevronRight}" IconSize="15" />
             </Button>
           </StackPanel>
         </Grid>

@@ -1,44 +1,63 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              x:Class="PdfStudio.App.Views.Dialogs.CommandPaletteDialogView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True"
              IsHitTestVisible="{Binding IsCommandPaletteOpen}">
+  <!-- Deliberately zero entrance animation: Ctrl+K Command Palette opens instantaneously (0ms) -->
   <Grid Classes="office-modal-overlay" Classes.open="{Binding IsCommandPaletteOpen}">
     <Border Background="{DynamicResource ModalScrimBrush}" PointerPressed="ModalBackdrop_OnPointerPressed" />
-    <Border Width="480" VerticalAlignment="Top" Margin="0,68,0,0" Classes="office-dialog-card">
+    <Border Width="520"
+            VerticalAlignment="Top"
+            Margin="0,72,0,0"
+            Background="{DynamicResource M3SurfaceContainerHighBrush}"
+            BorderBrush="{DynamicResource M3OutlineVariantBrush}"
+            BorderThickness="1"
+            CornerRadius="24"
+            BoxShadow="{StaticResource M3Elevation3Shadow}">
       <StackPanel>
-        <Border Padding="12,10" BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="0,0,0,1">
+        <Border Padding="16,12" BorderBrush="{DynamicResource M3OutlineVariantBrush}" BorderThickness="0,0,0,1">
           <Grid ColumnDefinitions="Auto,*,Auto">
-            <Path Grid.Column="0" Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="14" Height="14" VerticalAlignment="Center" />
+            <m3:SymbolIcon Grid.Column="0" Data="{StaticResource IconSearch}" IconSize="18" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
             <TextBox Grid.Column="1"
                      x:Name="CommandSearchBox"
                      Text="{Binding CommandSearchQuery}"
-                     PlaceholderText="Type a command…"
+                     PlaceholderText="Search commands…"
                      Background="Transparent"
                      BorderThickness="0"
-                     FontSize="12.5"
-                     Margin="8,0"
+                     FontSize="13.5"
+                     Margin="10,0"
+                     Padding="4,4"
                      VerticalAlignment="Center" />
-            <TextBlock Grid.Column="2" Text="Esc" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+            <Border Grid.Column="2" CornerRadius="6" Padding="6,2" Background="{DynamicResource M3SurfaceContainerHighestBrush}" VerticalAlignment="Center">
+              <TextBlock Text="Esc" Classes="mono-micro" FontSize="10.5" />
+            </Border>
           </Grid>
         </Border>
 
-        <ScrollViewer MaxHeight="340">
-          <ItemsControl ItemsSource="{Binding FilteredCommands}" Margin="6">
+        <ScrollViewer MaxHeight="360">
+          <ItemsControl ItemsSource="{Binding FilteredCommands}" Margin="8">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:CommandPaletteItem">
-                <Button Classes="office-ghost"
+                <Button Classes="m3-text"
+                        CornerRadius="12"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch"
                         Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ExecutePaletteCommandCommand}"
                         CommandParameter="{Binding}"
-                        Padding="8,6">
-                  <Grid ColumnDefinitions="80,*,Auto">
-                    <TextBlock Grid.Column="0" Text="{Binding Category}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="{Binding Shortcut}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        Padding="12,8">
+                  <Grid ColumnDefinitions="88,*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding Category}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" />
+                    <Border Grid.Column="2"
+                            CornerRadius="6"
+                            Padding="6,2"
+                            Background="{DynamicResource M3SurfaceContainerHighestBrush}"
+                            IsVisible="{Binding Shortcut, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock Text="{Binding Shortcut}" Classes="mono-micro" FontSize="10.5" />
+                    </Border>
                   </Grid>
                 </Button>
               </DataTemplate>

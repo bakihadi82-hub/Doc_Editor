@@ -45,6 +45,8 @@ public partial class MainWindow : Window
             vm.RequestInsertImageFile += PickInsertImageFileAsync;
             vm.RequestCopyToClipboard += CopyTextToClipboardAsync;
             vm.RequestConfirmedWindowClose += OnConfirmedWindowClose;
+            vm.PropertyChanged += OnViewModelPropertyChanged;
+            SyncLeftNavColumnWidth();
         }
     }
 
@@ -65,7 +67,55 @@ public partial class MainWindow : Window
         _vm.RequestInsertImageFile -= PickInsertImageFileAsync;
         _vm.RequestCopyToClipboard -= CopyTextToClipboardAsync;
         _vm.RequestConfirmedWindowClose -= OnConfirmedWindowClose;
+        _vm.PropertyChanged -= OnViewModelPropertyChanged;
         _vm = null;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainWindowViewModel.HasOpenDocument)
+            or nameof(MainWindowViewModel.IsLeftPanelOpen)
+            or nameof(MainWindowViewModel.IsLeftNavVisible)
+            or nameof(MainWindowViewModel.IsLeftRailCollapsed)
+            or nameof(MainWindowViewModel.LeftSidebarWidth))
+        {
+            SyncLeftNavColumnWidth();
+        }
+    }
+
+    private void SyncLeftNavColumnWidth()
+    {
+        if (WorkspaceGrid.ColumnDefinitions.Count == 0) return;
+        var col = WorkspaceGrid.ColumnDefinitions[0];
+        if (_vm is null || !_vm.HasOpenDocument)
+        {
+            col.MinWidth = 0;
+            col.MaxWidth = 0;
+            col.Width = new GridLength(0);
+        }
+        else if (!_vm.IsLeftPanelOpen)
+        {
+            col.MinWidth = 56;
+            col.MaxWidth = 56;
+            col.Width = new GridLength(56);
+        }
+        else
+        {
+            double width = Math.Clamp(_vm.LeftSidebarWidth, 200, 360);
+            col.MinWidth = 200;
+            col.MaxWidth = 360;
+            col.Width = new GridLength(width);
+        }
+    }
+
+    private void LeftNavSplitter_OnDragCompleted(object? sender, VectorEventArgs e)
+    {
+        if (_vm is null || !_vm.IsLeftPanelOpen || WorkspaceGrid.ColumnDefinitions.Count == 0) return;
+        double actual = WorkspaceGrid.ColumnDefinitions[0].ActualWidth;
+        if (actual >= 180)
+        {
+            _vm.LeftSidebarWidth = Math.Clamp(actual, 200, 360);
+        }
     }
 
     private void OnConfirmedWindowClose()

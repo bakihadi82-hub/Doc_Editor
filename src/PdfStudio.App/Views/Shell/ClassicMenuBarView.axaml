@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Shell.ClassicMenuBarView"
              x:DataType="vm:MainWindowViewModel"
@@ -7,8 +8,8 @@
              IsVisible="{Binding IsClassicMode}">
   <StackPanel>
     <!-- Native Menu Bar (24px) — no duplicate InputGesture so Window.KeyBindings remains single executor -->
-    <Border Height="24"
-            Background="{DynamicResource AppChromeBackgroundBrush}"
+    <Border Height="28"
+            Background="{DynamicResource M3SurfaceContainerBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="*,Auto">
@@ -119,7 +120,7 @@
 
         <Button Grid.Column="1"
                 Classes="ribbon-btn"
-                Height="20"
+                Height="24"
                 Margin="0,0,6,0"
                 Padding="6,0"
                 FontSize="11"
@@ -131,24 +132,24 @@
     </Border>
 
     <!-- Single-row Standard + Formatting Toolbar (32px) sharing the exact same commands -->
-    <Border Height="32"
-            Background="{DynamicResource RibbonSurfaceBrush}"
+    <Border Height="40"
+            Background="{DynamicResource M3SurfaceContainerLowBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="0,0,0,1"
             Padding="8,0">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-          <Button Classes="ribbon-btn" Command="{Binding OpenDocumentCommand}" ToolTip.Tip="Open (Ctrl+O)"><Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Width="14" Height="14" /></Button>
-          <Button Classes="ribbon-btn" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Save (Ctrl+S)"><Path Classes="icon-stroke" Data="{StaticResource IconSave}" Width="14" Height="14" /></Button>
-          <Button Classes="ribbon-btn" Command="{Binding SaveDocumentAsCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Save As (F12)"><Path Classes="icon-stroke" Data="{StaticResource IconSaveAs}" Width="14" Height="14" /></Button>
-          <Button Classes="ribbon-btn" Command="{Binding ExportToPdfCommand}" IsEnabled="{Binding CanExportPdf}" ToolTip.Tip="Export PDF"><Path Classes="icon-stroke" Data="{StaticResource IconExportPdf}" Width="14" Height="14" /></Button>
+          <Button Classes="ribbon-btn icon-btn" Command="{Binding OpenDocumentCommand}" ToolTip.Tip="Open (Ctrl+O)"><m3:SymbolIcon Data="{StaticResource IconFolderOpen}" IconSize="17" /></Button>
+          <Button Classes="ribbon-btn icon-btn" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Save (Ctrl+S)"><m3:SymbolIcon Data="{StaticResource IconSave}" IconSize="17" /></Button>
+          <Button Classes="ribbon-btn icon-btn" Command="{Binding SaveDocumentAsCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Save As (F12)"><m3:SymbolIcon Data="{StaticResource IconSaveAs}" IconSize="17" /></Button>
+          <Button Classes="ribbon-btn icon-btn" Command="{Binding ExportToPdfCommand}" IsEnabled="{Binding CanExportPdf}" ToolTip.Tip="Export PDF"><m3:SymbolIcon Data="{StaticResource IconExportPdf}" IconSize="17" /></Button>
 
           <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
 
-          <Button Classes="ribbon-btn" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="Undo (Ctrl+Z)"><Path Classes="icon-stroke" Data="{StaticResource IconUndo}" Width="14" Height="14" /></Button>
-          <Button Classes="ribbon-btn" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="Redo (Ctrl+Y)"><Path Classes="icon-stroke" Data="{StaticResource IconRedo}" Width="14" Height="14" /></Button>
-          <Button Classes="ribbon-btn" Command="{Binding OpenSearchBarCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Find (Ctrl+F)"><Path Classes="icon-stroke" Data="{StaticResource IconSearch}" Width="14" Height="14" /></Button>
-          <Button Classes="ribbon-btn" Command="{Binding OpenReplaceBarCommand}" IsEnabled="{Binding CanReplaceActiveWorkspace}" ToolTip.Tip="Replace (Ctrl+H)"><Path Classes="icon-stroke" Data="{StaticResource IconReplace}" Width="14" Height="14" /></Button>
+          <Button Classes="ribbon-btn icon-btn" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="Undo (Ctrl+Z)"><m3:SymbolIcon Data="{StaticResource IconUndo}" IconSize="17" /></Button>
+          <Button Classes="ribbon-btn icon-btn" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="Redo (Ctrl+Y)"><m3:SymbolIcon Data="{StaticResource IconRedo}" IconSize="17" /></Button>
+          <Button Classes="ribbon-btn icon-btn" Command="{Binding OpenSearchBarCommand}" IsEnabled="{Binding HasOpenDocument}" ToolTip.Tip="Find (Ctrl+F)"><m3:SymbolIcon Data="{StaticResource IconSearch}" IconSize="17" /></Button>
+          <Button Classes="ribbon-btn icon-btn" Command="{Binding OpenReplaceBarCommand}" IsEnabled="{Binding CanReplaceActiveWorkspace}" ToolTip.Tip="Replace (Ctrl+H)"><m3:SymbolIcon Data="{StaticResource IconReplace}" IconSize="17" /></Button>
 
           <Border Width="1" Height="18" Background="{DynamicResource HairlineBorderBrush}" Margin="5,0" />
 
@@ -156,23 +157,23 @@
           <Panel IsVisible="{Binding IsRichDocWorkspaceActive}">
             <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveRichDocTab}">
               <Button Classes="ribbon-btn" Classes.active="{Binding IsHeadingActive}" Command="{Binding CycleHeadingCommand}" MinWidth="46"><TextBlock Text="{Binding HeadingLabel}" FontWeight="SemiBold" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" Width="24"><TextBlock Text="B" FontWeight="Bold" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" Width="24"><TextBlock Text="I" FontStyle="Italic" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" Width="24"><TextBlock Text="U" TextDecorations="Underline" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}" ToolTip.Tip="Bullets"><Path Classes="icon-stroke" Data="{StaticResource IconBulletList}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}" ToolTip.Tip="Numbering"><Path Classes="icon-stroke" Data="{StaticResource IconNumberList}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Command="{Binding InsertTableCommand}" ToolTip.Tip="Insert Table"><Path Classes="icon-stroke" Data="{StaticResource IconTable}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" Width="26" Padding="0"><TextBlock Text="B" FontWeight="Bold" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" Width="26" Padding="0"><TextBlock Text="I" FontStyle="Italic" /></Button>
+              <Button Classes="ribbon-btn" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" Width="26" Padding="0"><TextBlock Text="U" TextDecorations="Underline" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}" ToolTip.Tip="Bullets"><m3:SymbolIcon Data="{StaticResource IconBulletList}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}" ToolTip.Tip="Numbering"><m3:SymbolIcon Data="{StaticResource IconNumberList}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding InsertTableCommand}" ToolTip.Tip="Insert Table"><m3:SymbolIcon Data="{StaticResource IconTable}" IconSize="16" /></Button>
             </StackPanel>
           </Panel>
 
           <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsPdfWorkspaceActive}">
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsSelectTool}" Command="{Binding SetSelectToolCommand}" ToolTip.Tip="Select (V)"><Path Classes="icon-stroke" Data="{StaticResource IconPointer}" Width="13" Height="13" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsHandTool}" Command="{Binding SetHandToolCommand}" ToolTip.Tip="Hand (H)"><Path Classes="icon-stroke" Data="{StaticResource IconHand}" Width="13" Height="13" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsEditTextTool}" Command="{Binding SetEditTextToolCommand}" ToolTip.Tip="Edit PDF Text (E)"><Path Classes="icon-stroke" Data="{StaticResource IconEditText}" Width="13" Height="13" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsHighlightTool}" Command="{Binding SetHighlightToolCommand}" ToolTip.Tip="Highlight (U)"><Path Classes="icon-stroke" Data="{StaticResource IconHighlight}" Width="13" Height="13" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsDrawTool}" Command="{Binding SetDrawToolCommand}" ToolTip.Tip="Draw (P)"><Path Classes="icon-stroke" Data="{StaticResource IconPen}" Width="13" Height="13" /></Button>
-            <Button Classes="ribbon-btn" Classes.active="{Binding IsRedactTool}" Command="{Binding SetRedactToolCommand}" ToolTip.Tip="Redact (R)"><Path Classes="icon-stroke" Data="{StaticResource IconRedact}" Width="13" Height="13" /></Button>
-            <Button Classes="ribbon-btn" Command="{Binding OpenSignatureModalCommand}" ToolTip.Tip="Sign"><Path Classes="icon-stroke" Data="{StaticResource IconSignature}" Width="13" Height="13" /></Button>
+            <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsSelectTool}" Command="{Binding SetSelectToolCommand}" ToolTip.Tip="Select (V)"><m3:SymbolIcon Data="{StaticResource IconPointer}" IconSize="16" /></Button>
+            <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsHandTool}" Command="{Binding SetHandToolCommand}" ToolTip.Tip="Hand (H)"><m3:SymbolIcon Data="{StaticResource IconHand}" IconSize="16" /></Button>
+            <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsEditTextTool}" Command="{Binding SetEditTextToolCommand}" ToolTip.Tip="Edit PDF Text (E)"><m3:SymbolIcon Data="{StaticResource IconEditText}" IconSize="16" /></Button>
+            <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsHighlightTool}" Command="{Binding SetHighlightToolCommand}" ToolTip.Tip="Highlight (U)"><m3:SymbolIcon Data="{StaticResource IconHighlight}" IconSize="16" /></Button>
+            <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsDrawTool}" Command="{Binding SetDrawToolCommand}" ToolTip.Tip="Draw (P)"><m3:SymbolIcon Data="{StaticResource IconPen}" IconSize="16" /></Button>
+            <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsRedactTool}" Command="{Binding SetRedactToolCommand}" ToolTip.Tip="Redact (R)"><m3:SymbolIcon Data="{StaticResource IconRedact}" IconSize="16" /></Button>
+            <Button Classes="ribbon-btn icon-btn" Command="{Binding OpenSignatureModalCommand}" ToolTip.Tip="Sign"><m3:SymbolIcon Data="{StaticResource IconSignature}" IconSize="16" /></Button>
           </StackPanel>
 
           <Panel IsVisible="{Binding IsSpreadsheetWorkspaceActive}">
@@ -183,8 +184,8 @@
               <Button Classes="ribbon-btn" Classes.active="{Binding FreezeTopRow}" Command="{Binding ToggleFreezeTopRowCommand}" ToolTip.Tip="Freeze Top Row"><TextBlock Text="Freeze Row 1" /></Button>
               <Button Classes="ribbon-btn" Command="{Binding InsertRowBelowCommand}"><TextBlock Text="+ Row" /></Button>
               <Button Classes="ribbon-btn" Command="{Binding InsertColumnRightCommand}"><TextBlock Text="+ Col" /></Button>
-              <Button Classes="ribbon-btn" Command="{Binding SortAscendingCommand}" ToolTip.Tip="Sort A→Z"><Path Classes="icon-stroke" Data="{StaticResource IconSortAsc}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Command="{Binding SortDescendingCommand}" ToolTip.Tip="Sort Z→A"><Path Classes="icon-stroke" Data="{StaticResource IconSortDesc}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding SortAscendingCommand}" ToolTip.Tip="Sort A→Z"><m3:SymbolIcon Data="{StaticResource IconSortAsc}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding SortDescendingCommand}" ToolTip.Tip="Sort Z→A"><m3:SymbolIcon Data="{StaticResource IconSortDesc}" IconSize="16" /></Button>
             </StackPanel>
           </Panel>
 
@@ -194,25 +195,25 @@
               <Button Classes="ribbon-btn" Classes.active="{Binding IsSplitMode}" Command="{Binding SetSplitPreviewModeCommand}" IsVisible="{Binding SupportsSplitPreview}"><TextBlock Text="Split" /></Button>
               <Button Classes="ribbon-btn" Classes.active="{Binding IsReaderMode}" Command="{Binding SetCleanReaderModeCommand}" IsVisible="{Binding SupportsSplitPreview}"><TextBlock Text="Reader" /></Button>
               <Button Classes="ribbon-btn" Command="{Binding FormatStructuredCodeCommand}" IsVisible="{Binding CanFormatStructuredCode}" ToolTip.Tip="Format JSON / XML"><TextBlock Text="Format" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" ToolTip.Tip="Word Wrap"><Path Classes="icon-stroke" Data="{StaticResource IconWrap}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding WordWrap}" Command="{Binding ToggleWordWrapCommand}" ToolTip.Tip="Word Wrap"><m3:SymbolIcon Data="{StaticResource IconWrap}" IconSize="16" /></Button>
             </StackPanel>
           </Panel>
 
           <Panel IsVisible="{Binding IsImageWorkspaceActive}">
             <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActiveImageTab}">
-              <Button Classes="ribbon-btn" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left"><Path Classes="icon-stroke" Data="{StaticResource IconRotateCcw}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right"><Path Classes="icon-stroke" Data="{StaticResource IconRotateCw}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Command="{Binding FlipHorizontalCommand}" ToolTip.Tip="Flip Horizontal"><Path Classes="icon-stroke" Data="{StaticResource IconFlipH}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Command="{Binding FlipVerticalCommand}" ToolTip.Tip="Flip Vertical"><Path Classes="icon-stroke" Data="{StaticResource IconFlipV}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop"><Path Classes="icon-stroke" Data="{StaticResource IconCrop}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize"><Path Classes="icon-stroke" Data="{StaticResource IconResize}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding Rotate90CcwCommand}" ToolTip.Tip="Rotate Left"><m3:SymbolIcon Data="{StaticResource IconRotateCcw}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding Rotate90CwCommand}" ToolTip.Tip="Rotate Right"><m3:SymbolIcon Data="{StaticResource IconRotateCw}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding FlipHorizontalCommand}" ToolTip.Tip="Flip Horizontal"><m3:SymbolIcon Data="{StaticResource IconFlipH}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding FlipVerticalCommand}" ToolTip.Tip="Flip Vertical"><m3:SymbolIcon Data="{StaticResource IconFlipV}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Classes.active="{Binding IsCropping}" Command="{Binding ToggleCropModeCommand}" ToolTip.Tip="Crop"><m3:SymbolIcon Data="{StaticResource IconCrop}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding OpenResizePanelCommand}" ToolTip.Tip="Resize"><m3:SymbolIcon Data="{StaticResource IconResize}" IconSize="16" /></Button>
             </StackPanel>
           </Panel>
 
           <Panel IsVisible="{Binding IsPresentationWorkspaceActive}">
             <StackPanel Orientation="Horizontal" Spacing="2" DataContext="{Binding ActivePresentationTab}">
-              <Button Classes="ribbon-btn" Command="{Binding PreviousSlideCommand}" ToolTip.Tip="Previous Slide"><Path Classes="icon-stroke" Data="{StaticResource IconChevronLeft}" Width="13" Height="13" /></Button>
-              <Button Classes="ribbon-btn" Command="{Binding NextSlideCommand}" ToolTip.Tip="Next Slide"><Path Classes="icon-stroke" Data="{StaticResource IconChevronRight}" Width="13" Height="13" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding PreviousSlideCommand}" ToolTip.Tip="Previous Slide"><m3:SymbolIcon Data="{StaticResource IconChevronLeft}" IconSize="16" /></Button>
+              <Button Classes="ribbon-btn icon-btn" Command="{Binding NextSlideCommand}" ToolTip.Tip="Next Slide"><m3:SymbolIcon Data="{StaticResource IconChevronRight}" IconSize="16" /></Button>
               <Button Classes="ribbon-btn" Classes.active="{Binding ShowNotes}" Command="{Binding ToggleNotesCommand}" ToolTip.Tip="Speaker Notes"><TextBlock Text="Notes" /></Button>
             </StackPanel>
           </Panel>

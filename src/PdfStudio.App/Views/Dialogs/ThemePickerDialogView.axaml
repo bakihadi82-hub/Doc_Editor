@@ -2,59 +2,60 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              xmlns:themes="using:PdfStudio.App.Themes"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
+             xmlns:motion="using:PdfStudio.App.Motion"
              x:Class="PdfStudio.App.Views.Dialogs.ThemePickerDialogView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True"
              IsHitTestVisible="{Binding IsThemePickerOpen}">
   <Grid Classes="office-modal-overlay" Classes.open="{Binding IsThemePickerOpen}">
     <Border Background="Transparent" PointerPressed="ThemePickerBackdrop_OnPointerPressed" />
-    <Border Width="296"
+    <Border Width="316"
             HorizontalAlignment="Right"
             VerticalAlignment="Top"
-            Margin="0,62,12,0"
-            Classes="office-dialog-card"
-            Padding="12">
-      <StackPanel Spacing="10">
+            Margin="0,48,14,0"
+            Classes="m3-popover-card"
+            Padding="14"
+            motion:M3Motion.EntrancePreset="PopoverTopRight">
+      <StackPanel Spacing="12">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="Office Theme" Classes="office-section-title" VerticalAlignment="Center" />
+          <TextBlock Text="Appearance" Classes="m3-title-small-emphasized" VerticalAlignment="Center" />
           <Button Grid.Column="1" Classes="qat-btn" Command="{Binding CloseThemePickerCommand}">
-            <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="10" Height="10" />
+            <m3:SymbolIcon Data="{StaticResource IconCloseWin}" IconSize="16" />
           </Button>
         </Grid>
 
         <ItemsControl ItemsSource="{Binding ThemeOptions}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <StackPanel Spacing="2" />
+              <StackPanel Spacing="4" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="themes:ThemeOptionViewModel">
-              <Button Classes="office-ghost"
+              <Button Classes="m3-text"
                       Classes.active="{Binding IsSelected}"
                       Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).SelectThemeCommand}"
                       CommandParameter="{Binding}"
                       HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Stretch"
-                      Padding="8,6">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <Border Width="11" Height="11" Background="{Binding ChromeBrush}" BorderBrush="{Binding BorderBrush}" BorderThickness="1" />
-                    <Border Width="11" Height="11" Background="{Binding RibbonBrush}" BorderBrush="{Binding BorderBrush}" BorderThickness="1" />
-                    <Border Width="11" Height="11" Background="{Binding DeskBrush}" BorderBrush="{Binding BorderBrush}" BorderThickness="1" />
-                    <Border Width="11" Height="11" Background="{Binding AccentBrush}" />
+                      CornerRadius="12"
+                      Padding="10,8">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                    <Border Width="14" Height="14" CornerRadius="7" Background="{Binding PrimaryBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="0.75" />
+                    <Border Width="14" Height="14" CornerRadius="7" Background="{Binding SecondaryContainerBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="0.75" />
+                    <Border Width="14" Height="14" CornerRadius="7" Background="{Binding TertiaryContainerBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="0.75" />
                   </StackPanel>
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <TextBlock Text="{Binding CategoryLabel}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
+                    <TextBlock Text="{Binding CategoryLabel}" FontSize="10.5" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
                   </StackPanel>
-                  <Path Grid.Column="2"
-                        Classes="icon-stroke"
-                        Data="{StaticResource IconCheck}"
-                        Width="13"
-                        Height="13"
-                        IsVisible="{Binding IsSelected}"
-                        VerticalAlignment="Center" />
+                  <m3:SymbolIcon Grid.Column="2"
+                                 Data="{StaticResource IconCheck}"
+                                 IconSize="17"
+                                 Foreground="{DynamicResource M3PrimaryBrush}"
+                                 IsVisible="{Binding IsSelected}" />
                 </Grid>
               </Button>
             </DataTemplate>

@@ -2,91 +2,127 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              xmlns:themes="using:PdfStudio.App.Themes"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
+             xmlns:motion="using:PdfStudio.App.Motion"
              x:Class="PdfStudio.App.Views.Shell.StartWorkspaceView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True"
              HorizontalAlignment="Center"
              VerticalAlignment="Center"
              IsVisible="{Binding !HasOpenDocument}">
-  <Border Classes="office-dialog-card"
-          Padding="28,24"
-          Width="560">
-    <StackPanel Spacing="18">
-      <StackPanel Spacing="4">
-        <TextBlock Text="Document Studio" Classes="office-dialog-title" FontSize="20" />
-        <TextBlock Text="Open existing PDF, Word, Excel, CSV, Markdown, text, or image files — or create a new document."
-                   Classes="office-status"
-                   TextWrapping="Wrap" />
-      </StackPanel>
+  <Border Background="{DynamicResource M3SurfaceContainerLowestBrush}"
+          BorderBrush="{DynamicResource M3OutlineVariantBrush}"
+          BorderThickness="1"
+          CornerRadius="28"
+          BoxShadow="{StaticResource M3Elevation2Shadow}"
+          Padding="34,30"
+          Width="748"
+          motion:M3Motion.EntrancePreset="Dialog">
+    <StackPanel Spacing="22">
+      <!-- Expressive Welcome Header -->
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+        <Border Grid.Column="0"
+                Width="44"
+                Height="44"
+                CornerRadius="14"
+                Background="{DynamicResource M3PrimaryContainerBrush}"
+                VerticalAlignment="Center">
+          <m3:SymbolIcon Data="{StaticResource IconFileTextFilled}"
+                         IconSize="24"
+                         Foreground="{DynamicResource M3OnPrimaryContainerBrush}" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+          <TextBlock Text="Document Studio" Classes="m3-display-small-emphasized" FontSize="26" LineHeight="32" />
+          <TextBlock Text="Open PDF, Word, Excel, PowerPoint, CSV, Markdown, text, or image files — or start fresh."
+                     Classes="m3-body-small"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
 
-      <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
-        <Button Classes="office-primary" Command="{Binding OpenDocumentCommand}" Padding="16,6" ToolTip.Tip="Open File(s) (Ctrl+O)">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Path Classes="icon-stroke" Data="{StaticResource IconFolderOpen}" Width="14" Height="14" Stroke="{DynamicResource AccentTextBrush}" />
-            <TextBlock Text="Open File(s)…" />
+      <!-- Primary Open + M3 Tonal Quick-Create Actions -->
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="m3-filled" Padding="16,0" Command="{Binding OpenDocumentCommand}" ToolTip.Tip="Open File(s) (Ctrl+O)">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <m3:SymbolIcon Data="{StaticResource IconFolderOpen}" IconSize="17" />
+            <TextBlock Text="Open File(s)…" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <Button Classes="office-secondary" Command="{Binding NewRichDocumentCommand}" ToolTip.Tip="New Word Document (.docx)">
-          <TextBlock Text="Blank Document" />
+        <Button Classes="m3-tonal" Padding="14,0" Command="{Binding NewRichDocumentCommand}" ToolTip.Tip="New Word Document (.docx)">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <m3:SymbolIcon Data="{StaticResource IconWordDoc}" IconSize="17" />
+            <TextBlock Text="Document" VerticalAlignment="Center" />
+          </StackPanel>
         </Button>
-        <Button Classes="office-secondary" Command="{Binding NewSpreadsheetDocumentCommand}" ToolTip.Tip="New Excel Workbook (.xlsx)">
-          <TextBlock Text="Blank Workbook" />
+        <Button Classes="m3-tonal" Padding="14,0" Command="{Binding NewSpreadsheetDocumentCommand}" ToolTip.Tip="New Excel Workbook (.xlsx)">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <m3:SymbolIcon Data="{StaticResource IconSpreadsheetDoc}" IconSize="17" />
+            <TextBlock Text="Workbook" VerticalAlignment="Center" />
+          </StackPanel>
         </Button>
-        <Button Classes="office-secondary" Command="{Binding NewMarkdownDocumentCommand}" ToolTip.Tip="New Markdown Document (.md)">
-          <TextBlock Text="Markdown" />
+        <Button Classes="m3-tonal" Padding="14,0" Command="{Binding NewMarkdownDocumentCommand}" ToolTip.Tip="New Markdown Document (.md)">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <m3:SymbolIcon Data="{StaticResource IconMarkdownDoc}" IconSize="17" />
+            <TextBlock Text="Markdown" VerticalAlignment="Center" />
+          </StackPanel>
         </Button>
-        <Button Classes="office-secondary" Command="{Binding NewBlankPdfDocumentCommand}" ToolTip.Tip="New Blank PDF">
-          <TextBlock Text="Blank PDF" />
+        <Button Classes="m3-tonal" Padding="14,0" Command="{Binding NewBlankPdfDocumentCommand}" ToolTip.Tip="New Blank PDF">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <m3:SymbolIcon Data="{StaticResource IconPdfDoc}" IconSize="17" />
+            <TextBlock Text="Blank PDF" VerticalAlignment="Center" />
+          </StackPanel>
         </Button>
-      </WrapPanel>
+      </StackPanel>
 
-      <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" IsVisible="{Binding HasRecentFiles}" />
+      <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Opacity="0.7" IsVisible="{Binding HasRecentFiles}" />
 
-      <StackPanel Spacing="6" IsVisible="{Binding HasRecentFiles}">
+      <!-- Recent Documents Card List -->
+      <StackPanel Spacing="10" IsVisible="{Binding HasRecentFiles}">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Grid.Column="0" Text="Recent Documents" Classes="office-section-title" />
-          <Button Grid.Column="1" Classes="office-ghost" Command="{Binding OpenBackstageCommand}" CommandParameter="Home" Padding="6,2">
-            <TextBlock Text="View All in File →" FontSize="11.5" Foreground="{DynamicResource AccentBrush}" />
+          <TextBlock Grid.Column="0" Text="Recent Documents" Classes="m3-title-small-emphasized" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="m3-text" Command="{Binding OpenBackstageCommand}" CommandParameter="Home" Padding="10,4">
+            <TextBlock Text="View all in File" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource M3PrimaryBrush}" />
           </Button>
         </Grid>
 
-        <ScrollViewer MaxHeight="240">
+        <ScrollViewer MaxHeight="252">
           <ItemsControl ItemsSource="{Binding RecentFiles}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Spacing="2" />
+                <StackPanel Spacing="3" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="themes:RecentFileEntry">
                 <Border Classes="recent-item"
-                        CornerRadius="3"
+                        CornerRadius="12"
+                        Background="{DynamicResource M3SurfaceContainerLowBrush}"
                         Padding="4,3">
                   <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
                     <Button Grid.Column="0"
-                            Classes="office-ghost"
+                            Classes="m3-text"
                             Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).OpenRecentFileCommand}"
                             CommandParameter="{Binding}"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Stretch"
-                            Padding="6,4">
-                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                        <Path Grid.Column="0"
-                              Data="{StaticResource IconFileText}"
-                              Stroke="{Binding FormatBadgeBrush}"
-                              StrokeThickness="1.5"
-                              Fill="Transparent"
-                              Stretch="Uniform"
-                              Width="15"
-                              Height="15"
-                              VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" Spacing="1">
-                          <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Text="{Binding ParentFolder}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            Padding="8,6">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Border Grid.Column="0"
+                                Width="32"
+                                Height="32"
+                                CornerRadius="10"
+                                Background="{Binding FormatBadgeBackgroundBrush}"
+                                VerticalAlignment="Center">
+                          <m3:SymbolIcon Data="{StaticResource IconFileText}"
+                                         Foreground="{Binding FormatBadgeBrush}"
+                                         IconSize="17" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding FileName}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding ParentFolder}" FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
-                          <TextBlock Text="{Binding SubtitleLabel}" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
-                          <TextBlock Text="{Binding LastOpenedDisplay}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                          <TextBlock Text="{Binding SubtitleLabel}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource M3OnSurfaceBrush}" HorizontalAlignment="Right" />
+                          <TextBlock Text="{Binding LastOpenedDisplay}" FontSize="10.5" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" HorizontalAlignment="Right" />
                         </StackPanel>
                       </Grid>
                     </Button>
@@ -96,7 +132,7 @@
                             CommandParameter="{Binding}"
                             ToolTip.Tip="Pin / Unpin"
                             VerticalAlignment="Center">
-                      <Path Classes="icon-stroke" Data="{StaticResource IconPin}" Width="11" Height="11" />
+                      <m3:SymbolIcon Data="{StaticResource IconPin}" IconSize="15" />
                     </Button>
                     <Button Grid.Column="2"
                             Classes="qat-btn recent-remove-btn"
@@ -104,7 +140,7 @@
                             CommandParameter="{Binding}"
                             ToolTip.Tip="Remove from Recent"
                             VerticalAlignment="Center">
-                      <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="10" Height="10" />
+                      <m3:SymbolIcon Data="{StaticResource IconCloseWin}" IconSize="15" />
                     </Button>
                   </Grid>
                 </Border>

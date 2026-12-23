@@ -1,5 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:motion="using:PdfStudio.App.Motion"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Dialogs.SignatureDialogView"
              x:DataType="vm:MainWindowViewModel"
@@ -7,12 +9,12 @@
              IsHitTestVisible="{Binding IsSignatureModalOpen}">
   <Grid Classes="office-modal-overlay" Classes.open="{Binding IsSignatureModalOpen}">
     <Border Background="{DynamicResource ModalScrimBrush}" PointerPressed="SignatureBackdrop_OnPointerPressed" />
-    <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Classes="office-dialog-card" Padding="20">
+    <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" Padding="20">
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="Signature" Classes="office-dialog-title" VerticalAlignment="Center" />
           <Button Grid.Column="1" Classes="qat-btn" Command="{Binding CloseSignatureModalCommand}">
-            <Path Classes="icon-stroke" Data="{StaticResource IconCloseWin}" Width="11" Height="11" />
+            <m3:SymbolIcon Data="{StaticResource IconCloseWin}" IconSize="14" />
           </Button>
         </Grid>
 
