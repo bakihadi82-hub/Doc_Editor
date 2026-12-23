@@ -59,7 +59,7 @@ public partial class MarkdownTextEditorView : UserControl
 
     private void OnThemeVariantChanged(object? sender, EventArgs e)
     {
-        if (_vm is not null && _vm.IsMarkdownFile && _vm.ShowPreviewPane)
+        if (_vm is not null && _vm.SupportsSplitPreview && _vm.ShowPreviewPane)
         {
             RefreshMarkdownPreview();
         }
@@ -67,7 +67,7 @@ public partial class MarkdownTextEditorView : UserControl
 
     private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e)
     {
-        if (_vm is not null && _vm.IsMarkdownFile && _vm.ShowPreviewPane)
+        if (_vm is not null && _vm.SupportsSplitPreview && _vm.ShowPreviewPane)
         {
             RefreshMarkdownPreview();
         }
@@ -79,6 +79,7 @@ public partial class MarkdownTextEditorView : UserControl
         {
             _vm.PropertyChanged -= OnVmPropertyChanged;
             _vm.RequestSelectRange -= OnRequestSelectRange;
+            _vm.RequestScrollToLine -= OnRequestScrollToLine;
             _vm.RequestRefreshSearchHighlights -= OnRefreshSearchHighlights;
             _vm.RequestMarkdownPreviewRefresh -= RefreshMarkdownPreview;
             _vm.RequestCanUndo = null;
@@ -94,6 +95,7 @@ public partial class MarkdownTextEditorView : UserControl
         {
             _vm.PropertyChanged += OnVmPropertyChanged;
             _vm.RequestSelectRange += OnRequestSelectRange;
+            _vm.RequestScrollToLine += OnRequestScrollToLine;
             _vm.RequestRefreshSearchHighlights += OnRefreshSearchHighlights;
             _vm.RequestMarkdownPreviewRefresh += RefreshMarkdownPreview;
 
@@ -122,6 +124,7 @@ public partial class MarkdownTextEditorView : UserControl
                 break;
             case nameof(MarkdownTextWorkspaceViewModel.ViewMode):
             case nameof(MarkdownTextWorkspaceViewModel.IsMarkdownFile):
+            case nameof(MarkdownTextWorkspaceViewModel.IsHtmlFile):
                 UpdateColumnLayout();
                 RefreshMarkdownPreview();
                 break;
@@ -145,26 +148,20 @@ public partial class MarkdownTextEditorView : UserControl
     private void ApplySyntaxHighlighting()
     {
         if (_vm is null) return;
-        string ext = _vm.SyntaxExtension;
-        var def = HighlightingManager.Instance.GetDefinitionByExtension(ext);
-        if (def is null && ext == ".md")
-        {
-            def = HighlightingManager.Instance.GetDefinition("MarkDown");
-        }
-        CodeEditor.SyntaxHighlighting = def;
+        CodeEditor.SyntaxHighlighting = CodeSyntaxHighlighter.Resolve(_vm.SyntaxExtension);
     }
 
     private void UpdateColumnLayout()
     {
         if (_vm is null) return;
-        if (_vm.IsMarkdownFile && _vm.ViewMode == MarkdownViewMode.SplitPreview)
+        if (_vm.SupportsSplitPreview && _vm.ViewMode == MarkdownViewMode.SplitPreview)
         {
             Grid.SetColumn(EditorContainer, 0);
             Grid.SetColumnSpan(EditorContainer, 1);
             Grid.SetColumn(PreviewScroll, 2);
             Grid.SetColumnSpan(PreviewScroll, 1);
         }
-        else if (_vm.IsMarkdownFile && _vm.ViewMode == MarkdownViewMode.CleanReader)
+        else if (_vm.SupportsSplitPreview && _vm.ViewMode == MarkdownViewMode.CleanReader)
         {
             Grid.SetColumn(PreviewScroll, 0);
             Grid.SetColumnSpan(PreviewScroll, 3);
@@ -198,6 +195,16 @@ public partial class MarkdownTextEditorView : UserControl
         CodeEditor.ScrollTo(loc.Line, loc.Column);
     }
 
+    private void OnRequestScrollToLine(int oneBasedLine)
+    {
+        if (CodeEditor.Document is null) return;
+        int line = Math.Clamp(oneBasedLine, 1, Math.Max(1, CodeEditor.Document.LineCount));
+        var docLine = CodeEditor.Document.GetLineByNumber(line);
+        CodeEditor.TextArea.Caret.Offset = docLine.Offset;
+        CodeEditor.ScrollTo(line, 1);
+        CodeEditor.Focus();
+    }
+
     private void OnRefreshSearchHighlights()
     {
         if (_vm is null) return;
@@ -205,37 +212,23 @@ public partial class MarkdownTextEditorView : UserControl
         CodeEditor.TextArea.TextView.Redraw();
     }
 
-    private void OnFindBoxKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (_vm is null) return;
-        if (e.Key == Key.Enter)
-        {
-            _vm.RunSearch(FindBox.Text ?? string.Empty);
-            e.Handled = true;
-        }
-    }
-
-    private void OnReplaceClick(object? sender, RoutedEventArgs e)
-    {
-        if (_vm is null) return;
-        string q = FindBox.Text ?? string.Empty;
-        if (_vm.SearchMatches.Count == 0 && !string.IsNullOrEmpty(q))
-        {
-            _vm.RunSearch(q);
-        }
-        _vm.ReplaceCurrentMatch(q);
-    }
-
-    private void OnReplaceAllClick(object? sender, RoutedEventArgs e)
-    {
-        if (_vm is null) return;
-        _vm.ReplaceAllMatches(FindBox.Text ?? string.Empty);
-    }
-
     private void RefreshMarkdownPreview()
     {
         PreviewHost.Children.Clear();
-        if (_vm is null || !_vm.IsMarkdownFile || !_vm.ShowPreviewPane) return;
+        if (_vm is null || !_vm.SupportsSplitPreview || !_vm.ShowPreviewPane) return;
+
+        if (_vm.IsHtmlFile)
+        {
+            string md = PdfStudio.Core.Formats.FlowMarkdownConverter.ToMarkdown(
+                PdfStudio.Core.Formats.Html.HtmlToFlowConverter.Convert(_vm.TextContent ?? string.Empty));
+            var htmlAsMd = Markdown.Parse(md, Pipeline);
+            foreach (var block in htmlAsMd)
+            {
+                var ctrl = RenderMarkdownBlock(block);
+                if (ctrl is not null) PreviewHost.Children.Add(ctrl);
+            }
+            return;
+        }
 
         var doc = Markdown.Parse(_vm.TextContent ?? string.Empty, Pipeline);
         foreach (var block in doc)
@@ -259,11 +252,10 @@ public partial class MarkdownTextEditorView : UserControl
 
     private Control? RenderMarkdownBlock(MarkdigBlock block)
     {
-        var textPrimary = ResolveBrush("TextPrimaryBrush", Brushes.White);
-        var textSecondary = ResolveBrush("TextSecondaryBrush", Brushes.Gray);
-        var hairline = ResolveBrush("HairlineBorderBrush", Brushes.DimGray);
-        var panelBg = ResolveBrush("PanelBackgroundBrush", Brushes.Black);
-        var accent = ResolveBrush("AccentBrush", Brushes.CornflowerBlue);
+        var textPrimary = new SolidColorBrush(Color.Parse("#1F1F1F"));
+        var hairline = new SolidColorBrush(Color.Parse("#D6D6D6"));
+        var panelBg = new SolidColorBrush(Color.Parse("#F3F3F3"));
+        var accent = ResolveBrush("AccentBrush", new SolidColorBrush(Color.Parse("#3B5BA9")));
 
         switch (block)
         {
@@ -443,7 +435,7 @@ public partial class MarkdownTextEditorView : UserControl
                     target.Add(new Run($" {code.Content} ")
                     {
                         FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
-                        Background = ResolveBrush("PanelBackgroundBrush", Brushes.Black)
+                        Background = new SolidColorBrush(Color.Parse("#F3F3F3"))
                     });
                     break;
                 case EmphasisInline emph:

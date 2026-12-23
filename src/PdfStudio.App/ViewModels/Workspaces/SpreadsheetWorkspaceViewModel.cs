@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PdfStudio.Core.Documents;
 using PdfStudio.Core.Formats;
 using PdfStudio.Editing.PdfSharp;
 
@@ -99,6 +100,25 @@ public sealed class SpreadsheetRowViewModel : ObservableObject
         if (changed) OnPropertyChanged("Item[]");
     }
 
+    public SpreadsheetCellMetadata? GetMetadata(int index) =>
+        index >= 0 && index < _metadata.Count ? _metadata[index] : null;
+
+    public void SetMetadata(int index, SpreadsheetCellMetadata? meta)
+    {
+        if (index < 0) return;
+        while (_metadata.Count <= index) _metadata.Add(null);
+        _metadata[index] = meta;
+        OnPropertyChanged("Item[]");
+    }
+
+    public void SetValueSilent(int index, string value)
+    {
+        if (index < 0) return;
+        while (_cells.Count <= index) { _cells.Add(string.Empty); _metadata.Add(null); }
+        _cells[index] = value ?? string.Empty;
+        OnPropertyChanged("Item[]");
+    }
+
     public List<string> ToList() => [.. _cells];
     public List<SpreadsheetCellMetadata?> ToMetadataList() => _metadata.Select(m => m?.Clone()).ToList();
 }
@@ -116,6 +136,9 @@ public sealed partial class SpreadsheetSheetViewModel : ObservableObject
     [ObservableProperty]
     private int _columnCount;
 
+    [ObservableProperty]
+    private bool _freezeTopRow;
+
     public ObservableCollection<SpreadsheetRowViewModel> Rows { get; } = [];
     public List<SpreadsheetColumnWidth> ColumnWidths { get; } = [];
     public bool FormulaMutated { get; set; }
@@ -125,6 +148,7 @@ public sealed partial class SpreadsheetSheetViewModel : ObservableObject
         _name = data.Name;
         _onEdited = onEdited;
         _columnCount = Math.Max(1, data.ColumnCount);
+        _freezeTopRow = data.FreezeTopRow;
         FormulaMutated = data.FormulaMutated;
 
         foreach (var cw in data.ColumnWidths)
@@ -159,7 +183,8 @@ public sealed partial class SpreadsheetSheetViewModel : ObservableObject
         var data = new SpreadsheetSheetData
         {
             Name = Name,
-            FormulaMutated = FormulaMutated
+            FormulaMutated = FormulaMutated,
+            FreezeTopRow = FreezeTopRow
         };
         foreach (var cw in ColumnWidths)
         {
@@ -185,6 +210,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     private bool _syncingSearchQuery;
     private readonly List<SpreadsheetCellMatch> _searchMatches = [];
     private int _activeSearchMatchIndex = -1;
+    private SearchQuery _lastSearchQuery = new(string.Empty);
     private int _lastSortedColumn = -1;
     private bool _lastSortAscending;
 
@@ -213,6 +239,40 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
 
     public override bool CanUndo => _undoStack.Count > 0;
     public override bool CanRedo => _redoStack.Count > 0;
+
+    public override WorkspaceCapabilities Capabilities =>
+        WorkspaceCapabilities.CanEditText |
+        WorkspaceCapabilities.HasFormulaBar |
+        WorkspaceCapabilities.CanExportPdf |
+        WorkspaceCapabilities.CanPrint |
+        WorkspaceCapabilities.CanSearch |
+        WorkspaceCapabilities.CanReplace;
+
+    public override StatusBarSnapshot StatusSnapshot
+    {
+        get
+        {
+            string sheetName = ActiveSheet?.Name ?? "Sheet1";
+            string coord = SelectedRowIndex >= 0
+                ? $"{sheetName}!{SpreadsheetService.GetCellReference(SelectedRowIndex, Math.Max(0, SelectedColumnIndex))}"
+                : sheetName;
+            string ext = Path.GetExtension(OriginalFilePath).ToLowerInvariant();
+            string? encLabel = ext is ".csv" or ".tsv"
+                ? $"{_detectedEncodingName} ({(_detectedDelimiter == '\t' ? "Tab" : _detectedDelimiter.ToString())})"
+                : null;
+            return new StatusBarSnapshot(
+                ContextStatusText,
+                FormatLabel: FormatBadgeText,
+                EncodingLabel: encLabel,
+                SelectionOrPositionLabel: coord);
+        }
+    }
+
+    public override IReadOnlyList<OutlineNode> NavigationOutline =>
+        Sheets.Select((s, idx) => new OutlineNode(s.Name, TargetPageIndex: idx, Level: 0)).ToList();
+
+    public override SearchSummary CurrentSearchSummary => new(_searchMatches.Count, _activeSearchMatchIndex);
+
     public IReadOnlyList<SpreadsheetCellMatch> SearchMatches => _searchMatches;
     public int ActiveSearchMatchIndex => _activeSearchMatchIndex;
     public int SearchMatchCount => _searchMatches.Count;
@@ -225,9 +285,13 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     public SpreadsheetWorkspaceViewModel(string filePath)
         : base(filePath, DocumentFormatKind.Spreadsheet)
     {
+        if (Path.GetExtension(filePath).Equals(".xls", StringComparison.OrdinalIgnoreCase))
+        {
+            IsReadOnly = true;
+        }
     }
 
-    public async Task LoadAsync(CancellationToken ct = default)
+    public override async Task LoadAsync(CancellationToken ct = default)
     {
         var data = await SpreadsheetService.LoadAsync(OriginalFilePath, ct);
         ApplyWorkbookData(data);
@@ -252,6 +316,9 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         try
         {
             _originalPackageBytes = data.OriginalPackageBytes;
+            _detectedDelimiter = data.DetectedDelimiter;
+            _detectedEncodingName = data.DetectedEncodingName;
+            LegacyBannerMessage = data.LegacyBannerMessage;
             Sheets.Clear();
             foreach (var sheet in data.Sheets)
             {
@@ -272,7 +339,13 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
 
     public SpreadsheetWorkbookData BuildWorkbookData()
     {
-        var wb = new SpreadsheetWorkbookData { OriginalPackageBytes = _originalPackageBytes };
+        var wb = new SpreadsheetWorkbookData
+        {
+            OriginalPackageBytes = _originalPackageBytes,
+            DetectedDelimiter = _detectedDelimiter,
+            DetectedEncodingName = _detectedEncodingName,
+            LegacyBannerMessage = LegacyBannerMessage
+        };
         foreach (var s in Sheets)
         {
             wb.Sheets.Add(s.ToData());
@@ -295,6 +368,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         _redoStack.Clear();
         IsDirty = true;
         NotifyUndoRedo();
+        SyncFormulaBarFromSelection();
         UpdateMetadataBadges();
     }
 
@@ -316,6 +390,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     {
         SelectedRowIndex = rowIdx;
         SelectedColumnIndex = colIdx;
+        SyncFormulaBarFromSelection();
         UpdateMetadataBadges();
     }
 
@@ -327,6 +402,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         ActiveSheet = sheet;
         SelectedRowIndex = sheet.Rows.Count > 0 ? 0 : -1;
         SelectedColumnIndex = 0;
+        SyncFormulaBarFromSelection();
         UpdateMetadataBadges();
         RequestRebuildColumns?.Invoke();
     }
@@ -499,9 +575,13 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         }
     }
 
-    public void RunSearch(string query)
+    public void RunSearch(string query) => RunSearch(new SearchQuery(query ?? string.Empty));
+
+    public void RunSearch(SearchQuery query)
     {
-        string normalized = query ?? string.Empty;
+        var effective = query with { UseRegex = false };
+        _lastSearchQuery = effective;
+        string normalized = effective.Query ?? string.Empty;
         if (!string.Equals(FindQuery, normalized, StringComparison.Ordinal))
         {
             _syncingSearchQuery = true;
@@ -528,7 +608,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
                     var row = sheet.Rows[r];
                     for (int c = 0; c < sheet.ColumnCount; c++)
                     {
-                        if (row[c].Contains(normalized, StringComparison.OrdinalIgnoreCase))
+                        if (TextReplaceUtility.FindAllMatches(row[c], effective, out _).Count > 0)
                         {
                             _searchMatches.Add(new SpreadsheetCellMatch(s, r, c));
                         }
@@ -545,21 +625,21 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         SearchStatusLabel = _searchMatches.Count > 0 ? $"1 of {_searchMatches.Count}" : "0 of 0";
     }
 
-    public void NextSearchMatch()
+    public override void NextSearchMatch()
     {
         if (_searchMatches.Count == 0) return;
         _activeSearchMatchIndex = (_activeSearchMatchIndex + 1) % _searchMatches.Count;
         JumpToActiveMatch();
     }
 
-    public void PreviousSearchMatch()
+    public override void PreviousSearchMatch()
     {
         if (_searchMatches.Count == 0) return;
         _activeSearchMatchIndex = (_activeSearchMatchIndex - 1 + _searchMatches.Count) % _searchMatches.Count;
         JumpToActiveMatch();
     }
 
-    public void ClearSearch()
+    public override void ClearSearch()
     {
         _syncingSearchQuery = true;
         try
@@ -575,6 +655,26 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         SearchStatusLabel = "0 of 0";
     }
 
+    public override Task<SearchSummary> FindAsync(SearchQuery query, CancellationToken ct = default)
+    {
+        RunSearch(query);
+        return Task.FromResult(CurrentSearchSummary);
+    }
+
+    public override Task<int> ReplaceAsync(SearchQuery query, string replacement, bool replaceAll, CancellationToken ct = default)
+    {
+        var effective = query with { UseRegex = false };
+        ReplaceText = replacement ?? string.Empty;
+        if (replaceAll)
+        {
+            return Task.FromResult(ReplaceAllMatches(effective));
+        }
+
+        if (_searchMatches.Count == 0 || _lastSearchQuery != effective) RunSearch(effective);
+        if (_searchMatches.Count == 0) return Task.FromResult(0);
+        return Task.FromResult(ReplaceCurrentMatch(effective) ? 1 : 0);
+    }
+
     [RelayCommand]
     private void ReplaceCurrent() => ReplaceCurrentMatch();
 
@@ -582,27 +682,30 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
     private void ReplaceAll() => ReplaceAllMatches();
 
     public void ReplaceCurrentMatch(string? query = null)
-    {
-        string effectiveQuery = string.IsNullOrWhiteSpace(query) ? FindQuery : query;
-        if (string.IsNullOrWhiteSpace(effectiveQuery)) return;
+        => ReplaceCurrentMatch(string.IsNullOrWhiteSpace(query) ? _lastSearchQuery : new SearchQuery(query));
 
-        if (_searchMatches.Count == 0)
+    public bool ReplaceCurrentMatch(SearchQuery query)
+    {
+        var effective = query with { UseRegex = false };
+        if (string.IsNullOrWhiteSpace(effective.Query)) return false;
+
+        if (_searchMatches.Count == 0 || _lastSearchQuery != effective)
         {
-            RunSearch(effectiveQuery);
-            if (_searchMatches.Count == 0) return;
+            RunSearch(effective);
+            if (_searchMatches.Count == 0) return false;
         }
 
         int matchIdx = Math.Clamp(_activeSearchMatchIndex, 0, _searchMatches.Count - 1);
         var match = _searchMatches[matchIdx];
-        if (match.SheetIndex < 0 || match.SheetIndex >= Sheets.Count) return;
+        if (match.SheetIndex < 0 || match.SheetIndex >= Sheets.Count) return false;
 
         var sheet = Sheets[match.SheetIndex];
-        if (match.RowIndex < 0 || match.RowIndex >= sheet.Rows.Count) return;
+        if (match.RowIndex < 0 || match.RowIndex >= sheet.Rows.Count) return false;
 
         var row = sheet.Rows[match.RowIndex];
-        if (!TextReplaceUtility.TryReplaceFirst(row[match.ColumnIndex], effectiveQuery, ReplaceText, out string updated))
+        if (!TextReplaceUtility.TryReplaceFirst(row[match.ColumnIndex], effective, ReplaceText, out string updated, out _))
         {
-            return;
+            return false;
         }
 
         PushUndoSnapshot();
@@ -619,13 +722,17 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         IsDirty = true;
         NotifyUndoRedo();
         UpdateMetadataBadges();
-        RunSearch(effectiveQuery);
+        RunSearch(effective);
+        return true;
     }
 
     public int ReplaceAllMatches(string? query = null)
+        => ReplaceAllMatches(string.IsNullOrWhiteSpace(query) ? _lastSearchQuery : new SearchQuery(query));
+
+    public int ReplaceAllMatches(SearchQuery query)
     {
-        string effectiveQuery = string.IsNullOrWhiteSpace(query) ? FindQuery : query;
-        if (string.IsNullOrWhiteSpace(effectiveQuery)) return 0;
+        var effective = query with { UseRegex = false };
+        if (string.IsNullOrWhiteSpace(effective.Query)) return 0;
 
         int totalReplaced = 0;
         bool pushedUndo = false;
@@ -639,7 +746,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
                     var row = sheet.Rows[r];
                     for (int c = 0; c < sheet.ColumnCount; c++)
                     {
-                        string updated = TextReplaceUtility.ReplaceAll(row[c], effectiveQuery, ReplaceText, out int count);
+                        string updated = TextReplaceUtility.ReplaceAll(row[c], effective, ReplaceText, out int count, out _);
                         if (count > 0)
                         {
                             if (!pushedUndo)
@@ -664,7 +771,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
             IsDirty = true;
             NotifyUndoRedo();
             UpdateMetadataBadges();
-            RunSearch(effectiveQuery);
+            RunSearch(effective);
         }
 
         return totalReplaced;
@@ -688,7 +795,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         SearchStatusLabel = $"{_activeSearchMatchIndex + 1} of {_searchMatches.Count}";
     }
 
-    public void Undo()
+    public override void Undo()
     {
         if (_undoStack.Count == 0) return;
         int sheetIdx = ActiveSheet is not null ? Math.Max(0, Sheets.IndexOf(ActiveSheet)) : 0;
@@ -701,7 +808,7 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         RequestRebuildColumns?.Invoke();
     }
 
-    public void Redo()
+    public override void Redo()
     {
         if (_redoStack.Count == 0) return;
         int sheetIdx = ActiveSheet is not null ? Math.Max(0, Sheets.IndexOf(ActiveSheet)) : 0;
@@ -714,20 +821,21 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         RequestRebuildColumns?.Invoke();
     }
 
-    public async Task SaveAsync(string targetPath, CancellationToken ct = default)
+    public override async Task SaveAsync(string? targetPath = null, CancellationToken ct = default)
     {
+        string resolved = string.IsNullOrWhiteSpace(targetPath) ? OriginalFilePath : targetPath;
         var wb = BuildWorkbookData();
-        await SpreadsheetService.SaveAtomicAsync(OriginalFilePath, targetPath, wb, ct);
+        await SpreadsheetService.SaveAtomicAsync(OriginalFilePath, resolved, wb, ct);
         _originalPackageBytes = wb.OriginalPackageBytes;
         int activeIdx = ActiveSheet is not null ? Math.Max(0, Sheets.IndexOf(ActiveSheet)) : 0;
         int prevRow = SelectedRowIndex;
         int prevCol = SelectedColumnIndex;
-        var refreshed = await SpreadsheetService.LoadAsync(targetPath, ct);
+        var refreshed = await SpreadsheetService.LoadAsync(resolved, ct);
         ApplyWorkbookData(refreshed, activeIdx);
         SelectedRowIndex = Math.Clamp(prevRow, -1, (ActiveSheet?.Rows.Count ?? 0) - 1);
         SelectedColumnIndex = Math.Clamp(prevCol, 0, Math.Max(0, (ActiveSheet?.ColumnCount ?? 1) - 1));
-        OriginalFilePath = targetPath;
-        WorkingFilePath = targetPath;
+        OriginalFilePath = resolved;
+        WorkingFilePath = resolved;
         _undoStack.Clear();
         _redoStack.Clear();
         IsDirty = false;
@@ -736,9 +844,43 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
         UpdateMetadataBadges();
     }
 
+    public override async Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+    {
+        switch (format)
+        {
+            case ExportFormat.Pdf:
+                await ExportToPdfAsync(targetPath, ct);
+                return new ExportResult(true, targetPath, "Exported PDF");
+            case ExportFormat.Xlsx:
+            case ExportFormat.Ods:
+            case ExportFormat.Csv:
+            case ExportFormat.Tsv:
+                await SpreadsheetService.SaveAtomicAsync(OriginalFilePath, targetPath, BuildWorkbookData(), ct);
+                return new ExportResult(true, targetPath, $"Exported {format}");
+            default:
+                return await base.ExportAsync(format, targetPath, ct);
+        }
+    }
+
     public async Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
     {
         await PdfFormatExporter.ExportSpreadsheetAsync(BuildWorkbookData(), targetPdfPath, ct);
+    }
+
+    public override IPrintableDocument? GetPrintableDocument()
+    {
+        var workbook = BuildWorkbookData();
+        return new PdfStudio.App.Services.PdfExportBackedPrintableDocument(
+            DisplayName,
+            (path, ct) => PdfFormatExporter.ExportSpreadsheetAsync(workbook, path, ct));
+    }
+
+    public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
+    {
+        var copy = new SpreadsheetWorkspaceViewModel(copyPath) { IsLoaded = true };
+        copy.LoadFromWorkbook(BuildWorkbookData());
+        copy.IsDirty = true;
+        return copy;
     }
 
     public void UpdateMetadataBadges()
@@ -756,6 +898,8 @@ public sealed partial class SpreadsheetWorkspaceViewModel : DocumentTabViewModel
             : string.Empty;
 
         ContextStatusText = $"{sheetName} • {rows} rows × {cols} cols{cellCoord}";
+        OnPropertyChanged(nameof(StatusSnapshot));
+        OnPropertyChanged(nameof(NavigationOutline));
     }
 
     private void NotifyUndoRedo()

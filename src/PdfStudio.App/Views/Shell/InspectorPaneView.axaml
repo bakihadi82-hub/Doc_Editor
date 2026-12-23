@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
+             xmlns:motion="using:PdfStudio.App.Motion"
+             x:Class="PdfStudio.App.Views.Shell.InspectorPaneView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsRightInspectorVisible}">
+  <Border Width="272"
+          Background="{DynamicResource M3SurfaceContainerLowBrush}"
+          BorderBrush="{DynamicResource M3OutlineVariantBrush}"
+          BorderThickness="1,0,0,0"
+          ClipToBounds="True"
+          motion:M3Motion.EntrancePreset="SlideRight">
+    <Grid RowDefinitions="Auto,*">
+      <Border Grid.Row="0"
+              Padding="14,10,10,10"
+              BorderBrush="{DynamicResource M3OutlineVariantBrush}"
+              BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0" Text="Properties" Classes="m3-title-small-emphasized" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="qat-btn" Command="{Binding ToggleRightPanelCommand}" ToolTip.Tip="Close Properties Pane (])">
+            <m3:SymbolIcon Data="{StaticResource IconPanelRightClose}" IconSize="18" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <ScrollViewer Grid.Row="1" Padding="14">
+        <StackPanel Spacing="14">
+          <!-- Shared Document Summary Card -->
+          <StackPanel Spacing="6">
+            <TextBlock Text="Document" Classes="m3-label-medium" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+            <Border Classes="m3-card" Padding="12,10">
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="12">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" Classes="m3-body-small" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DocumentTitle}" FontSize="12" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Format" Classes="m3-body-small" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ActiveTab.FormatDisplayName}" FontSize="12" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Size" Classes="m3-body-small" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ActiveTab.FileSizeDisplay}" Classes="mono-num" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Status" Classes="m3-body-small" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- PDF-specific Properties -->
+          <StackPanel Spacing="14" IsVisible="{Binding IsPdfWorkspaceActive}">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Page" Classes="m3-label-medium" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+              <Border Classes="m3-card" Padding="12,10">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Dimensions" Classes="m3-body-small" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ActivePageSizeLabel}" Classes="mono-num" />
+                  <TextBlock Grid.Row="1" Grid.Column="0" Text="Zoom" Classes="m3-body-small" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ZoomText}" Classes="mono-num" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasSelectedAnnotation}">
+              <TextBlock Text="Selected Annotation" Classes="m3-label-medium" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+              <TextBox Text="{Binding SelectedAnnotationText}"
+                       IsVisible="{Binding HasSelectedEditableText}"
+                       PlaceholderText="Enter annotation text…"
+                       AcceptsReturn="True"
+                       MinHeight="64" />
+              <Button Classes="m3-danger"
+                      Command="{Binding DeleteSelectedAnnotationCommand}"
+                      HorizontalAlignment="Stretch">
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                  <m3:SymbolIcon Data="{StaticResource IconTrash}" IconSize="16" />
+                  <TextBlock Text="Delete Annotation" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding HasPendingRedactions}">
+              <TextBlock Text="Pending Redactions" Classes="m3-label-medium" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+              <Button Classes="m3-filled"
+                      Command="{Binding ApplyRedactionsAndSaveCommand}"
+                      HorizontalAlignment="Stretch">
+                <TextBlock Text="Apply Redactions &amp; Save" />
+              </Button>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+              <TextBlock Text="Forms &amp; Security" Classes="m3-label-medium" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+              <Border Classes="m3-card" Padding="12,10">
+                <StackPanel Spacing="8">
+                  <CheckBox IsChecked="{Binding FlattenFormsOnSave}" Content="Flatten forms on save" FontSize="12.5" />
+                  <CheckBox IsChecked="{Binding ProtectWithPassword}" Content="Encrypt with AES-256 password" FontSize="12.5" />
+                  <TextBox Text="{Binding DocumentPassword}"
+                           IsVisible="{Binding ProtectWithPassword}"
+                           PasswordChar="•"
+                           PlaceholderText="Enter PDF password" />
+                  <Button Classes="m3-tonal"
+                          Height="32"
+                          Command="{Binding OpenSignatureModalCommand}"
+                          HorizontalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                      <m3:SymbolIcon Data="{StaticResource IconSignature}" IconSize="16" />
+                      <TextBlock Text="Insert Signature…" FontSize="12.5" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Shared Actions -->
+          <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Opacity="0.7" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Grid.Column="0" Classes="m3-filled" Height="34" Command="{Binding SaveDocumentCommand}" HorizontalAlignment="Stretch">
+              <TextBlock Text="Save" FontSize="12.5" />
+            </Button>
+            <Button Grid.Column="1" Classes="m3-tonal" Height="34" Command="{Binding ExportToPdfCommand}" IsEnabled="{Binding CanExportPdf}" HorizontalAlignment="Stretch">
+              <TextBlock Text="Export PDF" FontSize="12.5" />
+            </Button>
+          </Grid>
+          <Button Classes="m3-outlined" Command="{Binding RevealInExplorerCommand}" HorizontalAlignment="Stretch">
+            <TextBlock Text="Open Containing Folder" FontSize="12.5" />
+          </Button>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Editors.PresentationViewerView"
+             x:DataType="vm:PresentationWorkspaceViewModel"
+             UseLayoutRounding="True"
+             Background="{DynamicResource M3SurfaceDimBrush}">
+  <!-- Slide thumbnails are unified inside NavigationPaneView to avoid duplicate left nav panes -->
+  <Grid RowDefinitions="*,Auto">
+    <ScrollViewer Grid.Row="0"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Auto"
+                  Background="{DynamicResource M3SurfaceDimBrush}"
+                  Padding="32,26">
+      <Border HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="#FFFFFF"
+              BorderBrush="{DynamicResource PageBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="2"
+              BoxShadow="{StaticResource PaperShadowBrush}">
+        <Image x:Name="ActiveSlideImage"
+               Source="{Binding ActiveSlideBitmap}"
+               Stretch="Uniform"
+               MaxWidth="1120"
+               MaxHeight="680"
+               RenderOptions.BitmapInterpolationMode="HighQuality" />
+      </Border>
+    </ScrollViewer>
+
+    <Border Grid.Row="1"
+            IsVisible="{Binding ShowNotes}"
+            MinHeight="76"
+            MaxHeight="164"
+            Background="{DynamicResource M3SurfaceContainerLowBrush}"
+            BorderBrush="{DynamicResource M3OutlineVariantBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="18,10">
+      <Grid RowDefinitions="Auto,*">
+        <TextBlock Grid.Row="0"
+                   Text="Speaker Notes"
+                   Classes="m3-label-medium"
+                   Foreground="{DynamicResource M3OnSurfaceVariantBrush}"
+                   Margin="0,0,0,4" />
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+          <TextBlock Text="{Binding SpeakerNotes, TargetNullValue='No speaker notes for this slide.'}"
+                     Classes="m3-body-medium"
+                     TextWrapping="Wrap" />
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

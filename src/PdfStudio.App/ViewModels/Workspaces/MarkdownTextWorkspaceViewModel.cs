@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PdfStudio.Core.Documents;
 using PdfStudio.Core.Formats;
 using PdfStudio.Editing.PdfSharp;
 
@@ -20,12 +21,35 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     private bool _suppressHistory;
     private readonly List<(int Offset, int Length)> _matches = [];
     private int _activeMatchIndex = -1;
+    private int _cachedWordCount;
+    private SearchQuery _lastSearchQuery = new(string.Empty);
+
+    [ObservableProperty]
+    private string _searchRegexError = string.Empty;
 
     [ObservableProperty]
     private string _textContent = string.Empty;
 
     [ObservableProperty]
     private bool _isMarkdownFile;
+
+    [ObservableProperty]
+    private bool _isHtmlFile;
+
+    [ObservableProperty]
+    private string _encodingName = "UTF-8";
+
+    [ObservableProperty]
+    private string _lineEnding = "LF";
+
+    [ObservableProperty]
+    private bool _isLargeFileReadOnly;
+
+    [ObservableProperty]
+    private string? _largeFileWarning;
+
+    [ObservableProperty]
+    private string? _codeValidationStatus;
 
     [ObservableProperty]
     private MarkdownViewMode _viewMode = MarkdownViewMode.Editor;
@@ -51,36 +75,92 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     [ObservableProperty]
     private string _searchStatusLabel = "0 of 0";
 
+    public bool SupportsSplitPreview => IsMarkdownFile || IsHtmlFile;
+    public bool IsJsonFile => SyntaxExtension == ".json";
+    public bool IsXmlFile => SyntaxExtension == ".xml";
+    public bool CanFormatStructuredCode => IsJsonFile || IsXmlFile;
+    public bool HasLargeFileWarning => !string.IsNullOrWhiteSpace(LargeFileWarning);
+    public bool HasCodeValidationStatus => !string.IsNullOrWhiteSpace(CodeValidationStatus);
     public bool IsEditorMode => ViewMode == MarkdownViewMode.Editor;
     public bool IsSplitMode => ViewMode == MarkdownViewMode.SplitPreview;
     public bool IsReaderMode => ViewMode == MarkdownViewMode.CleanReader;
-    public bool ShowEditorPane => !IsMarkdownFile || ViewMode is MarkdownViewMode.Editor or MarkdownViewMode.SplitPreview;
-    public bool ShowPreviewPane => IsMarkdownFile && ViewMode is MarkdownViewMode.SplitPreview or MarkdownViewMode.CleanReader;
+    public bool ShowEditorPane => !SupportsSplitPreview || ViewMode is MarkdownViewMode.Editor or MarkdownViewMode.SplitPreview;
+    public bool ShowPreviewPane => SupportsSplitPreview && ViewMode is MarkdownViewMode.SplitPreview or MarkdownViewMode.CleanReader;
     public string SyntaxExtension => Path.GetExtension(OriginalFilePath).ToLowerInvariant();
     public IReadOnlyList<(int Offset, int Length)> SearchMatches => _matches;
     public int ActiveMatchIndex => _activeMatchIndex;
 
-    public override bool CanUndo => RequestCanUndo?.Invoke() ?? _undoStack.Count > 0;
-    public override bool CanRedo => RequestCanRedo?.Invoke() ?? _redoStack.Count > 0;
+    public override bool CanUndo => !IsReadOnly && (RequestCanUndo?.Invoke() ?? _undoStack.Count > 0);
+    public override bool CanRedo => !IsReadOnly && (RequestCanRedo?.Invoke() ?? _redoStack.Count > 0);
+
+    public override WorkspaceCapabilities Capabilities =>
+        (IsReadOnly ? WorkspaceCapabilities.None : WorkspaceCapabilities.CanEditText) |
+        WorkspaceCapabilities.CanExportPdf |
+        WorkspaceCapabilities.CanPrint |
+        WorkspaceCapabilities.CanSearch |
+        (IsReadOnly ? WorkspaceCapabilities.None : WorkspaceCapabilities.CanReplace) |
+        (SupportsSplitPreview ? WorkspaceCapabilities.HasSplitPreview : WorkspaceCapabilities.None);
+
+    public override StatusBarSnapshot StatusSnapshot =>
+        new(
+            ContextStatusText,
+            WordCount: _cachedWordCount,
+            LineCount: LineCount,
+            FormatLabel: FormatBadgeText,
+            EncodingLabel: $"{EncodingName} • {LineEnding}",
+            SelectionOrPositionLabel: $"Ln {CaretLine}, Col {CaretColumn}");
+
+    public override IReadOnlyList<OutlineNode> NavigationOutline => BuildMarkdownOutline();
+    public override SearchSummary CurrentSearchSummary => new(_matches.Count, _activeMatchIndex);
 
     public Func<bool>? RequestCanUndo { get; set; }
     public Func<bool>? RequestCanRedo { get; set; }
     public Action? RequestEditorUndo { get; set; }
     public Action? RequestEditorRedo { get; set; }
     public event Action<(int Offset, int Length)>? RequestSelectRange;
+    public event Action<int>? RequestScrollToLine;
     public event Action? RequestRefreshSearchHighlights;
     public event Action? RequestMarkdownPreviewRefresh;
+
+    public void ScrollToLine(int oneBasedLine)
+    {
+        CaretLine = Math.Clamp(oneBasedLine, 1, Math.Max(1, LineCount));
+        RequestScrollToLine?.Invoke(CaretLine);
+    }
 
     public MarkdownTextWorkspaceViewModel(string filePath)
         : base(filePath, DocumentFormatKind.MarkdownText)
     {
-        _isMarkdownFile = string.Equals(Path.GetExtension(filePath), ".md", StringComparison.OrdinalIgnoreCase);
+        UpdateFileKindFlags(filePath);
     }
 
-    public async Task LoadAsync(CancellationToken ct = default)
+    private void UpdateFileKindFlags(string filePath)
     {
-        string text = await MarkdownTextService.LoadAsync(OriginalFilePath, ct);
-        SetInitialText(text);
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        IsMarkdownFile = ext == ".md";
+        IsHtmlFile = ext is ".html" or ".htm";
+        OnPropertyChanged(nameof(SupportsSplitPreview));
+        OnPropertyChanged(nameof(IsJsonFile));
+        OnPropertyChanged(nameof(IsXmlFile));
+        OnPropertyChanged(nameof(CanFormatStructuredCode));
+        OnPropertyChanged(nameof(ShowEditorPane));
+        OnPropertyChanged(nameof(ShowPreviewPane));
+    }
+
+    public override async Task LoadAsync(CancellationToken ct = default)
+    {
+        var result = await MarkdownTextService.LoadWithMetadataAsync(OriginalFilePath, ct);
+        EncodingName = result.EncodingName;
+        LineEnding = result.LineEnding;
+        bool fileIsReadOnly = false;
+        try { fileIsReadOnly = new FileInfo(OriginalFilePath).IsReadOnly; } catch { /* ignore */ }
+        IsLargeFileReadOnly = result.IsTruncatedLargeFile;
+        IsReadOnly = fileIsReadOnly || result.IsTruncatedLargeFile;
+        LargeFileWarning = result.IsTruncatedLargeFile
+            ? $"Large file ({DocumentFormatHelper.FormatFileSize(result.FileSizeBytes)}): opened the first 512 KB in read-only preview mode to keep the editor responsive."
+            : null;
+        OnPropertyChanged(nameof(HasLargeFileWarning));
+        SetInitialText(result.Content);
     }
 
     public void SetInitialText(string text)
@@ -107,7 +187,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         {
             IsDirty = !string.Equals(value, _committedBaseline, StringComparison.Ordinal);
             UpdateLineStats();
-            if (IsMarkdownFile && ShowPreviewPane)
+            if (SupportsSplitPreview && ShowPreviewPane)
             {
                 RequestMarkdownPreviewRefresh?.Invoke();
             }
@@ -118,7 +198,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
 
     public void UpdateTextFromEditor(string text)
     {
-        if (string.Equals(TextContent, text, StringComparison.Ordinal)) return;
+        if (IsReadOnly || string.Equals(TextContent, text, StringComparison.Ordinal)) return;
         if (!_suppressHistory && RequestEditorUndo is null)
         {
             _undoStack.Push(TextContent);
@@ -142,6 +222,10 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
 
     partial void OnCaretLineChanged(int value) => UpdateContextStatus();
     partial void OnCaretColumnChanged(int value) => UpdateContextStatus();
+    partial void OnEncodingNameChanged(string value) => UpdateContextStatus();
+    partial void OnLineEndingChanged(string value) => UpdateContextStatus();
+    partial void OnLargeFileWarningChanged(string? value) => OnPropertyChanged(nameof(HasLargeFileWarning));
+    partial void OnCodeValidationStatusChanged(string? value) => OnPropertyChanged(nameof(HasCodeValidationStatus));
 
     [RelayCommand]
     private void SetEditorMode() => ViewMode = MarkdownViewMode.Editor;
@@ -155,20 +239,81 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
     [RelayCommand]
     private void ToggleWordWrap() => WordWrap = !WordWrap;
 
-    public void RunSearch(string query)
+    [RelayCommand]
+    private void SetEncoding(string? encoding)
     {
-        FindQuery = query ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(encoding)) return;
+        EncodingName = encoding;
+        IsDirty = true;
+    }
+
+    [RelayCommand]
+    private void SetLineEnding(string? eol)
+    {
+        if (string.IsNullOrWhiteSpace(eol)) return;
+        LineEnding = eol.ToUpperInvariant();
+        IsDirty = true;
+    }
+
+    [RelayCommand]
+    private void FormatStructuredCode()
+    {
+        if (IsReadOnly) return;
+        if (IsJsonFile)
+        {
+            if (MarkdownTextService.TryFormatJson(TextContent, out string formatted, out string? error))
+            {
+                UpdateTextFromEditor(formatted);
+                CodeValidationStatus = "Valid JSON (formatted)";
+            }
+            else
+            {
+                CodeValidationStatus = error;
+            }
+        }
+        else if (IsXmlFile)
+        {
+            if (MarkdownTextService.TryFormatXml(TextContent, out string formatted, out string? error))
+            {
+                UpdateTextFromEditor(formatted);
+                CodeValidationStatus = "Valid XML (formatted)";
+            }
+            else
+            {
+                CodeValidationStatus = error;
+            }
+        }
+    }
+
+    public void RunSearch(string query) => RunSearch(new SearchQuery(query ?? string.Empty));
+
+    public void RunSearch(SearchQuery query)
+    {
+        _lastSearchQuery = query;
+        FindQuery = query.Query ?? string.Empty;
         _matches.Clear();
         _activeMatchIndex = -1;
+        SearchRegexError = string.Empty;
 
-        if (!string.IsNullOrEmpty(query) && !string.IsNullOrEmpty(TextContent))
+        if (!string.IsNullOrEmpty(FindQuery) && !string.IsNullOrEmpty(TextContent))
         {
-            int idx = 0;
-            while ((idx = TextContent.IndexOf(query, idx, StringComparison.OrdinalIgnoreCase)) >= 0)
+            var found = TextReplaceUtility.FindAllMatches(TextContent, query, out string? error);
+            if (!string.IsNullOrEmpty(error))
             {
-                _matches.Add((idx, query.Length));
-                idx += Math.Max(1, query.Length);
+                SearchRegexError = error;
             }
+            else
+            {
+                foreach (var hit in found)
+                {
+                    _matches.Add(hit);
+                }
+            }
+        }
+        else if (query.UseRegex && !string.IsNullOrEmpty(FindQuery))
+        {
+            TextReplaceUtility.TryBuildRegex(query, out _, out string? error);
+            SearchRegexError = error ?? string.Empty;
         }
 
         if (_matches.Count > 0)
@@ -184,15 +329,16 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         RequestRefreshSearchHighlights?.Invoke();
     }
 
-    public void ClearSearch()
+    public override void ClearSearch()
     {
         _matches.Clear();
         _activeMatchIndex = -1;
+        SearchRegexError = string.Empty;
         SearchStatusLabel = "0 of 0";
         RequestRefreshSearchHighlights?.Invoke();
     }
 
-    public void NextSearchMatch()
+    public override void NextSearchMatch()
     {
         if (_matches.Count == 0) return;
         _activeMatchIndex = (_activeMatchIndex + 1) % _matches.Count;
@@ -201,7 +347,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         RequestRefreshSearchHighlights?.Invoke();
     }
 
-    public void PreviousSearchMatch()
+    public override void PreviousSearchMatch()
     {
         if (_matches.Count == 0) return;
         _activeMatchIndex = (_activeMatchIndex - 1 + _matches.Count) % _matches.Count;
@@ -210,42 +356,62 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         RequestRefreshSearchHighlights?.Invoke();
     }
 
-    public void ReplaceCurrentMatch(string query)
+    public override Task<SearchSummary> FindAsync(SearchQuery query, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(query) || _matches.Count == 0) return;
-        if (_activeMatchIndex < 0 || _activeMatchIndex >= _matches.Count) _activeMatchIndex = 0;
-        var (offset, length) = _matches[_activeMatchIndex];
-        if (offset < 0 || offset + length > TextContent.Length) return;
-
-        string replacement = ReplaceText ?? string.Empty;
-        string updated = TextContent[..offset] + replacement + TextContent[(offset + length)..];
-        UpdateTextFromEditor(updated);
         RunSearch(query);
+        return Task.FromResult(CurrentSearchSummary);
     }
 
-    public int ReplaceAllMatches(string query)
+    public override Task<int> ReplaceAsync(SearchQuery query, string replacement, bool replaceAll, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(query) || string.IsNullOrEmpty(TextContent)) return 0;
-        string replacement = ReplaceText ?? string.Empty;
-        int count = 0;
-        var sb = new System.Text.StringBuilder();
-        int idx = 0;
-        int hit;
-        while ((hit = TextContent.IndexOf(query, idx, StringComparison.OrdinalIgnoreCase)) >= 0)
+        ReplaceText = replacement ?? string.Empty;
+        if (replaceAll)
         {
-            sb.Append(TextContent, idx, hit - idx);
-            sb.Append(replacement);
-            idx = hit + query.Length;
-            count++;
+            return Task.FromResult(ReplaceAllMatches(query));
         }
-        if (count == 0) return 0;
-        sb.Append(TextContent, idx, TextContent.Length - idx);
-        UpdateTextFromEditor(sb.ToString());
+
+        if (_matches.Count == 0 || _lastSearchQuery != query) RunSearch(query);
+        if (_matches.Count == 0) return Task.FromResult(0);
+        bool replaced = ReplaceCurrentMatch(query);
+        return Task.FromResult(replaced ? 1 : 0);
+    }
+
+    public void ReplaceCurrentMatch(string query) => ReplaceCurrentMatch(new SearchQuery(query));
+
+    public bool ReplaceCurrentMatch(SearchQuery query)
+    {
+        if (string.IsNullOrEmpty(query.Query) || _matches.Count == 0) return false;
+        if (_activeMatchIndex < 0 || _activeMatchIndex >= _matches.Count) _activeMatchIndex = 0;
+        var (offset, length) = _matches[_activeMatchIndex];
+        if (offset < 0 || offset + length > TextContent.Length) return false;
+
+        string segment = TextContent.Substring(offset, length);
+        if (!TextReplaceUtility.TryReplaceFirst(segment, query, ReplaceText, out string replacedSegment, out string? error))
+        {
+            SearchRegexError = error ?? string.Empty;
+            return false;
+        }
+
+        string updated = TextContent[..offset] + replacedSegment + TextContent[(offset + length)..];
+        UpdateTextFromEditor(updated);
+        RunSearch(query);
+        return true;
+    }
+
+    public int ReplaceAllMatches(string query) => ReplaceAllMatches(new SearchQuery(query));
+
+    public int ReplaceAllMatches(SearchQuery query)
+    {
+        if (string.IsNullOrEmpty(query.Query) || string.IsNullOrEmpty(TextContent)) return 0;
+        string updated = TextReplaceUtility.ReplaceAll(TextContent, query, ReplaceText, out int count, out string? error);
+        SearchRegexError = error ?? string.Empty;
+        if (count == 0 || !string.IsNullOrEmpty(error)) return 0;
+        UpdateTextFromEditor(updated);
         RunSearch(query);
         return count;
     }
 
-    public void Undo()
+    public override void Undo()
     {
         if (RequestEditorUndo is not null && (RequestCanUndo?.Invoke() ?? false))
         {
@@ -270,7 +436,7 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         OnPropertyChanged(nameof(CanRedo));
     }
 
-    public void Redo()
+    public override void Redo()
     {
         if (RequestEditorRedo is not null && (RequestCanRedo?.Invoke() ?? false))
         {
@@ -295,13 +461,15 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         OnPropertyChanged(nameof(CanRedo));
     }
 
-    public async Task SaveAsync(string targetPath, CancellationToken ct = default)
+    public override async Task SaveAsync(string? targetPath = null, CancellationToken ct = default)
     {
-        await MarkdownTextService.SaveAtomicAsync(targetPath, TextContent, ct);
+        string resolved = string.IsNullOrWhiteSpace(targetPath) ? OriginalFilePath : targetPath;
+        await MarkdownTextService.SaveAtomicAsync(resolved, TextContent, EncodingName, LineEnding, ct);
         _committedBaseline = TextContent;
-        OriginalFilePath = targetPath;
-        WorkingFilePath = targetPath;
-        IsMarkdownFile = string.Equals(Path.GetExtension(targetPath), ".md", StringComparison.OrdinalIgnoreCase);
+        OriginalFilePath = resolved;
+        WorkingFilePath = resolved;
+        UpdateFileKindFlags(resolved);
+        OnPropertyChanged(nameof(Capabilities));
         _undoStack.Clear();
         _redoStack.Clear();
         IsDirty = false;
@@ -309,26 +477,91 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         UpdateLineStats();
     }
 
-    public async Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
+    public override Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+        => DocumentExportService.Default.ExportMarkdownOrHtmlAsync(TextContent, IsHtmlFile, format, targetPath, EncodingName, LineEnding, ct);
+
+    public Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
+        => PdfFormatExporter.ExportFlowDocumentAsync(
+            IsHtmlFile
+                ? PdfStudio.Core.Formats.Html.HtmlToFlowConverter.Convert(TextContent)
+                : FlowMarkdownConverter.FromMarkdown(TextContent),
+            targetPdfPath, ct);
+
+    public override IPrintableDocument? GetPrintableDocument()
     {
-        bool mono = SyntaxExtension is ".json" or ".xml" or ".log";
-        await PdfFormatExporter.ExportTextAsync(TextContent, targetPdfPath, mono, ct);
+        string snapshot = TextContent;
+        bool isHtml = IsHtmlFile;
+        return new PdfStudio.App.Services.PdfExportBackedPrintableDocument(
+            DisplayName,
+            (path, ct) => PdfFormatExporter.ExportFlowDocumentAsync(
+                isHtml
+                    ? PdfStudio.Core.Formats.Html.HtmlToFlowConverter.Convert(snapshot)
+                    : FlowMarkdownConverter.FromMarkdown(snapshot),
+                path, ct));
+    }
+
+    public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
+    {
+        var copy = new MarkdownTextWorkspaceViewModel(copyPath) { IsLoaded = true };
+        copy.SetInitialText(TextContent);
+        copy.IsDirty = true;
+        return copy;
+    }
+
+    private IReadOnlyList<OutlineNode> BuildMarkdownOutline()
+    {
+        if (!IsMarkdownFile || string.IsNullOrEmpty(TextContent)) return [];
+        var list = new List<OutlineNode>();
+        int lineNo = 1;
+        foreach (string rawLine in TextContent.Split('\n'))
+        {
+            string line = rawLine.TrimEnd('\r');
+            if (line.StartsWith('#'))
+            {
+                int hashes = 0;
+                while (hashes < line.Length && hashes < 6 && line[hashes] == '#') hashes++;
+                if (hashes < line.Length && line[hashes] == ' ')
+                {
+                    string title = line[(hashes + 1)..].Trim();
+                    if (!string.IsNullOrEmpty(title))
+                    {
+                        list.Add(new OutlineNode(title, TargetAnchor: $"line:{lineNo}", Level: hashes - 1));
+                    }
+                }
+            }
+            lineNo++;
+        }
+        return list;
     }
 
     private void UpdateLineStats()
     {
         int lines = 1;
+        int words = 0;
+        bool inWord = false;
         foreach (char ch in TextContent)
         {
             if (ch == '\n') lines++;
+            if (char.IsWhiteSpace(ch))
+            {
+                inWord = false;
+            }
+            else if (!inWord)
+            {
+                words++;
+                inWord = true;
+            }
         }
         LineCount = lines;
+        _cachedWordCount = words;
         MicroMetadataBadge = $"{lines}L";
         UpdateContextStatus();
+        OnPropertyChanged(nameof(NavigationOutline));
     }
 
     private void UpdateContextStatus()
     {
-        ContextStatusText = $"UTF-8 • {FormatDisplayName} • {LineCount} lines • Ln {CaretLine}, Col {CaretColumn}";
+        ContextStatusText = $"{EncodingName} • {LineEnding} • {FormatDisplayName} • {LineCount} lines • Ln {CaretLine}, Col {CaretColumn}";
+        OnPropertyChanged(nameof(StatusSnapshot));
     }
 }

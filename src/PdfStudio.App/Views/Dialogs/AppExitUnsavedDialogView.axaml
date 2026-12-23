@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:motion="using:PdfStudio.App.Motion"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.AppExitUnsavedDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsHitTestVisible="{Binding IsAppExitModalOpen}">
+  <Grid Classes="office-modal-overlay" Classes.open="{Binding IsAppExitModalOpen}">
+    <Border Background="{DynamicResource ModalScrimBrush}" />
+    <Border Width="460" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" Padding="20">
+      <StackPanel Spacing="14">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Save unsaved changes before exiting?"
+                     Classes="office-dialog-title"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding AppExitDirtySummary}"
+                     FontSize="12"
+                     Foreground="{DynamicResource TextSecondaryBrush}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border Background="{DynamicResource PanelSurfaceBrush}"
+                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="2"
+                MaxHeight="180"
+                Padding="4">
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding DirtyTabsForExit}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DocumentTabViewModel">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="6,4">
+                    <Border Grid.Column="0"
+                            Background="{Binding FormatBadgeBackgroundBrush}"
+                            CornerRadius="2"
+                            Padding="5,1"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="{Binding FormatBadgeText}"
+                                 FontSize="10"
+                                 FontWeight="SemiBold"
+                                 Foreground="{Binding FormatBadgeBrush}" />
+                    </Border>
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding Title}"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="office-primary" Command="{Binding ConfirmSaveAllAndExitCommand}" Padding="14,5">
+            <TextBlock Text="Save All" />
+          </Button>
+          <Button Classes="office-secondary" Command="{Binding ReviewUnsavedTabsCommand}" Padding="12,5">
+            <TextBlock Text="Review" />
+          </Button>
+          <Button Classes="office-secondary" Command="{Binding ConfirmDiscardAllAndExitCommand}" Padding="12,5">
+            <TextBlock Text="Don't Save" />
+          </Button>
+          <Button Classes="office-secondary" Command="{Binding CancelAppExitCommand}" Padding="12,5">
+            <TextBlock Text="Cancel" />
+          </Button>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

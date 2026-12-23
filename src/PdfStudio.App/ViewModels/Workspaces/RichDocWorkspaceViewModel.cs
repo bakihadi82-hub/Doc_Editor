@@ -1,348 +1,150 @@
 using System.Collections.ObjectModel;
-using Avalonia;
-using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PdfStudio.Core.Documents;
+using PdfStudio.Core.Documents.Flow;
 using PdfStudio.Core.Formats;
+using PdfStudio.Core.Formats.Docx;
+using PdfStudio.Core.SpellCheck;
 using PdfStudio.Editing.PdfSharp;
 
 namespace PdfStudio.App.ViewModels;
 
-public sealed partial class RichDocTableCellViewModel : ObservableObject
-{
-    private readonly Action _onChanged;
-
-    [ObservableProperty]
-    private string _text;
-
-    public RichDocTableCellViewModel(string text, Action onChanged)
-    {
-        _text = text;
-        _onChanged = onChanged;
-    }
-
-    partial void OnTextChanged(string value) => _onChanged();
-}
-
-public sealed class RichDocTableRowViewModel
-{
-    public ObservableCollection<RichDocTableCellViewModel> Cells { get; } = [];
-}
-
-public sealed partial class RichDocBlockViewModel : ObservableObject
-{
-    private readonly Action _onChanged;
-    private readonly RichDocBlock _sourceBlock;
-    private bool _syncingFromBlock;
-
-    public Guid Id => _sourceBlock.Id;
-
-    [ObservableProperty]
-    private RichDocBlockKind _kind;
-
-    [ObservableProperty]
-    private string _text;
-
-    [ObservableProperty]
-    private bool _isBold;
-
-    [ObservableProperty]
-    private bool _isItalic;
-
-    [ObservableProperty]
-    private bool _isUnderline;
-
-    [ObservableProperty]
-    private int _selectionStart;
-
-    [ObservableProperty]
-    private int _selectionLength;
-
-    [ObservableProperty]
-    private bool _isSelected;
-
-    [ObservableProperty]
-    private int _listNumber = 1;
-
-    public ObservableCollection<RichDocTableRowViewModel> TableRows { get; } = [];
-    public IReadOnlyList<RichDocRun> Runs => _sourceBlock.Runs;
-    public bool HasMixedFormatting => _sourceBlock.Runs.Count > 1;
-    public bool HasEmbeddedNonTextElements => _sourceBlock.HasEmbeddedNonTextElements;
-
-    public bool IsTextBlock => Kind != RichDocBlockKind.Table;
-    public bool IsTableBlock => Kind == RichDocBlockKind.Table;
-    public bool IsBullet => Kind == RichDocBlockKind.BulletItem;
-    public bool IsNumbered => Kind == RichDocBlockKind.NumberedItem;
-    public string ListPrefix => Kind switch
-    {
-        RichDocBlockKind.BulletItem => "•",
-        RichDocBlockKind.NumberedItem => $"{ListNumber}.",
-        _ => string.Empty
-    };
-
-    public double BlockFontSize => Kind switch
-    {
-        RichDocBlockKind.Heading1 => 24,
-        RichDocBlockKind.Heading2 => 19,
-        RichDocBlockKind.Heading3 => 15.5,
-        _ => 13.5
-    };
-
-    public FontWeight BlockFontWeight =>
-        (IsBold || Kind is RichDocBlockKind.Heading1 or RichDocBlockKind.Heading2 or RichDocBlockKind.Heading3)
-            ? FontWeight.Bold
-            : FontWeight.Normal;
-
-    public FontStyle BlockFontStyle => IsItalic ? FontStyle.Italic : FontStyle.Normal;
-    public TextDecorationCollection? BlockTextDecorations => IsUnderline ? TextDecorations.Underline : null;
-    public Thickness BlockMargin => Kind switch
-    {
-        RichDocBlockKind.Heading1 => new Thickness(0, 12, 0, 4),
-        RichDocBlockKind.Heading2 => new Thickness(0, 10, 0, 3),
-        RichDocBlockKind.Heading3 => new Thickness(0, 8, 0, 2),
-        RichDocBlockKind.BulletItem or RichDocBlockKind.NumberedItem => new Thickness(20, 2, 0, 2),
-        _ => new Thickness(0, 2, 0, 4)
-    };
-
-    public RichDocBlockViewModel(RichDocBlock block, Action onChanged)
-    {
-        _sourceBlock = block.Clone();
-        _kind = _sourceBlock.Kind;
-        _text = _sourceBlock.Text;
-        _isBold = _sourceBlock.IsBold;
-        _isItalic = _sourceBlock.IsItalic;
-        _isUnderline = _sourceBlock.IsUnderline;
-        _onChanged = onChanged;
-
-        foreach (var row in _sourceBlock.TableRows)
-        {
-            var rVm = new RichDocTableRowViewModel();
-            foreach (var cell in row)
-            {
-                rVm.Cells.Add(new RichDocTableCellViewModel(cell, onChanged));
-            }
-            TableRows.Add(rVm);
-        }
-    }
-
-    partial void OnKindChanged(RichDocBlockKind value)
-    {
-        _sourceBlock.Kind = value;
-        OnPropertyChanged(nameof(IsTextBlock));
-        OnPropertyChanged(nameof(IsTableBlock));
-        OnPropertyChanged(nameof(IsBullet));
-        OnPropertyChanged(nameof(IsNumbered));
-        OnPropertyChanged(nameof(ListPrefix));
-        OnPropertyChanged(nameof(BlockFontSize));
-        OnPropertyChanged(nameof(BlockFontWeight));
-        OnPropertyChanged(nameof(BlockMargin));
-        _onChanged();
-    }
-
-    partial void OnTextChanged(string value)
-    {
-        if (_syncingFromBlock) return;
-        _sourceBlock.Text = value;
-        SyncFormattingFromSourceBlock();
-        _onChanged();
-    }
-
-    partial void OnIsBoldChanged(bool value)
-    {
-        if (!_syncingFromBlock)
-        {
-            _sourceBlock.IsBold = value;
-        }
-        OnPropertyChanged(nameof(BlockFontWeight));
-        OnPropertyChanged(nameof(Runs));
-        OnPropertyChanged(nameof(HasMixedFormatting));
-        if (!_syncingFromBlock) _onChanged();
-    }
-
-    partial void OnIsItalicChanged(bool value)
-    {
-        if (!_syncingFromBlock)
-        {
-            _sourceBlock.IsItalic = value;
-        }
-        OnPropertyChanged(nameof(BlockFontStyle));
-        OnPropertyChanged(nameof(Runs));
-        OnPropertyChanged(nameof(HasMixedFormatting));
-        if (!_syncingFromBlock) _onChanged();
-    }
-
-    partial void OnIsUnderlineChanged(bool value)
-    {
-        if (!_syncingFromBlock)
-        {
-            _sourceBlock.IsUnderline = value;
-        }
-        OnPropertyChanged(nameof(BlockTextDecorations));
-        OnPropertyChanged(nameof(Runs));
-        OnPropertyChanged(nameof(HasMixedFormatting));
-        if (!_syncingFromBlock) _onChanged();
-    }
-
-    partial void OnListNumberChanged(int value) => OnPropertyChanged(nameof(ListPrefix));
-
-    public void ToggleInlineFormatting(bool bold = false, bool italic = false, bool underline = false)
-    {
-        if (Kind == RichDocBlockKind.Table) return;
-
-        if (SelectionLength > 0)
-        {
-            _sourceBlock.ApplyInlineFormatting(
-                SelectionStart,
-                SelectionLength,
-                bold ? true : null,
-                italic ? true : null,
-                underline ? true : null);
-            SyncFormattingFromSourceBlock();
-            _onChanged();
-            return;
-        }
-
-        if (bold) IsBold = !IsBold;
-        if (italic) IsItalic = !IsItalic;
-        if (underline) IsUnderline = !IsUnderline;
-    }
-
-    private void SyncFormattingFromSourceBlock()
-    {
-        _syncingFromBlock = true;
-        try
-        {
-            IsBold = _sourceBlock.IsBold;
-            IsItalic = _sourceBlock.IsItalic;
-            IsUnderline = _sourceBlock.IsUnderline;
-            OnPropertyChanged(nameof(Runs));
-            OnPropertyChanged(nameof(HasMixedFormatting));
-        }
-        finally
-        {
-            _syncingFromBlock = false;
-        }
-    }
-
-    public RichDocBlock ToModel()
-    {
-        var clone = _sourceBlock.Clone();
-        clone.Kind = Kind;
-        if (Kind != RichDocBlockKind.Table)
-        {
-            clone.Text = Text;
-        }
-        else
-        {
-            clone.TableRows = TableRows.Select(r => r.Cells.Select(c => c.Text).ToList()).ToList();
-        }
-        return clone;
-    }
-
-    public void SyncBaselineFromSaved(RichDocBlock savedBlock)
-    {
-        if (Kind == RichDocBlockKind.Table)
-        {
-            _sourceBlock.TableRows = savedBlock.TableRows.Select(r => new List<string>(r)).ToList();
-        }
-        _sourceBlock.SyncSavedState(savedBlock);
-    }
-}
+public sealed record FlowSearchMatch(int BlockIndex, int StartOffset, int Length, int TableRow = -1, int TableCol = -1);
 
 public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
 {
-    private byte[]? _originalPackageBytes;
-    private bool _hasUnsupportedElements;
-    private readonly Stack<RichDocModel> _undoStack = new();
-    private readonly Stack<RichDocModel> _redoStack = new();
+    private readonly FlowTransactionHistory _history = new();
+    private readonly SpellCheckService _spellCheck;
+    private readonly List<RichDocBlockViewModel> _searchMatches = [];
+    private readonly List<FlowSearchMatch> _detailedMatches = [];
+    private CancellationTokenSource? _spellCheckCts;
     private bool _suppressMutations;
     private bool _syncingSearchQuery;
-    private readonly List<RichDocBlockViewModel> _searchMatches = [];
     private int _activeMatchIndex = -1;
+    private int _cachedWordCount;
 
+    public FlowDocument Document { get; private set; } = FlowDocument.CreateBlank();
     public ObservableCollection<RichDocBlockViewModel> Blocks { get; } = [];
 
-    [ObservableProperty]
-    private RichDocBlockViewModel? _selectedBlock;
-
-    [ObservableProperty]
-    private string _findQuery = string.Empty;
-
-    [ObservableProperty]
-    private string _replaceText = string.Empty;
-
-    [ObservableProperty]
-    private string _searchStatusLabel = "0 of 0";
+    [ObservableProperty] private RichDocBlockViewModel? _selectedBlock;
+    [ObservableProperty] private FlowSelection _selection = FlowSelection.Zero;
+    [ObservableProperty] private int _documentVersion;
+    [ObservableProperty] private int _zoomPercent = 100;
+    [ObservableProperty] private int _currentPage = 1;
+    [ObservableProperty] private int _totalPages = 1;
+    [ObservableProperty] private bool _showRulers = true;
+    [ObservableProperty] private bool _showHeaderFooterBar;
+    [ObservableProperty] private string _measurementUnits = "Inches";
+    [ObservableProperty] private string _findQuery = string.Empty;
+    [ObservableProperty] private string _replaceText = string.Empty;
+    [ObservableProperty] private string _searchStatusLabel = "0 of 0";
+    [ObservableProperty] private string? _unsupportedElementsWarning;
 
     public IReadOnlyList<RichDocBlockViewModel> SearchMatches => _searchMatches;
+    public IReadOnlyList<FlowSearchMatch> DetailedSearchMatches => _detailedMatches;
     public int ActiveMatchIndex => _activeMatchIndex;
-
-    [ObservableProperty]
-    private string? _unsupportedElementsWarning;
-
     public bool HasUnsupportedElementsWarning => !string.IsNullOrWhiteSpace(UnsupportedElementsWarning);
+    public bool CanConvertLegacyWithLibreOffice =>
+        HasUnsupportedElementsWarning &&
+        OriginalFilePath.EndsWith(".doc", StringComparison.OrdinalIgnoreCase) &&
+        LegacyOle2Detector.FindLibreOfficeExecutable() is not null;
 
-    public bool IsHeadingActive => SelectedBlock?.Kind is RichDocBlockKind.Heading1 or RichDocBlockKind.Heading2 or RichDocBlockKind.Heading3;
-    public bool IsBoldActive => SelectedBlock?.IsBold == true;
-    public bool IsItalicActive => SelectedBlock?.IsItalic == true;
-    public bool IsUnderlineActive => SelectedBlock?.IsUnderline == true;
-    public bool IsBulletActive => SelectedBlock?.Kind == RichDocBlockKind.BulletItem;
-    public bool IsNumberedActive => SelectedBlock?.Kind == RichDocBlockKind.NumberedItem;
-    public bool IsTableSelected => SelectedBlock?.Kind == RichDocBlockKind.Table;
-    public string HeadingLabel => SelectedBlock?.Kind switch
+    public event Action? RequestInvalidateCanvas;
+    public event Action<Guid>? RequestScrollToBlockId;
+    public event Action<FlowPosition>? RequestEnsurePositionVisible;
+    public event Action<int>? RequestScrollToPage;
+    public event Func<string, Task>? RequestOpenConvertedFileAsync;
+
+    public void GoToPage(int oneBasedPage)
     {
-        RichDocBlockKind.Heading1 => "H1",
-        RichDocBlockKind.Heading2 => "H2",
-        RichDocBlockKind.Heading3 => "H3",
-        _ => "Body"
-    };
+        int clamped = Math.Clamp(oneBasedPage, 1, Math.Max(1, TotalPages));
+        CurrentPage = clamped;
+        RequestScrollToPage?.Invoke(clamped);
+    }
 
-    public override bool CanUndo => _undoStack.Count > 0;
-    public override bool CanRedo => _redoStack.Count > 0;
+    public override bool CanUndo => !IsReadOnly && _history.CanUndo;
+    public override bool CanRedo => !IsReadOnly && _history.CanRedo;
 
-    public RichDocWorkspaceViewModel(string filePath)
+    public override WorkspaceCapabilities Capabilities =>
+        (IsReadOnly ? WorkspaceCapabilities.None : WorkspaceCapabilities.CanEditText | WorkspaceCapabilities.CanFormatRichText | WorkspaceCapabilities.CanInsertTables | WorkspaceCapabilities.CanInsertImages | WorkspaceCapabilities.CanReplace | WorkspaceCapabilities.HasSpellCheck) |
+        WorkspaceCapabilities.CanExportPdf |
+        WorkspaceCapabilities.CanPrint |
+        WorkspaceCapabilities.HasPages |
+        WorkspaceCapabilities.HasRulers |
+        WorkspaceCapabilities.CanSearch |
+        WorkspaceCapabilities.CanZoom;
+
+    public override StatusBarSnapshot StatusSnapshot =>
+        new(
+            ContextStatusText,
+            CurrentPage: CurrentPage,
+            TotalPages: TotalPages,
+            WordCount: _cachedWordCount,
+            FormatLabel: FormatBadgeText,
+            ZoomPercent: ZoomPercent,
+            SelectionOrPositionLabel: $"Page {CurrentPage} of {TotalPages}");
+
+    public override IReadOnlyList<OutlineNode> NavigationOutline =>
+        Document.Blocks
+            .OfType<FlowParagraphBlock>()
+            .Select(p => (Block: p, Level: FlowStyleIds.HeadingLevel(p.StyleId)))
+            .Where(x => x.Level.HasValue)
+            .Select(x => new OutlineNode(x.Block.PlainText, TargetAnchor: x.Block.Id.ToString(), Level: x.Level!.Value))
+            .ToList();
+
+    public override SearchSummary CurrentSearchSummary => new(_searchMatches.Count, _activeMatchIndex);
+
+    public RichDocWorkspaceViewModel(string filePath, SpellCheckService? spellCheck = null)
         : base(filePath, DocumentFormatKind.RichDocument)
     {
+        _spellCheck = spellCheck ?? new SpellCheckService();
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext is ".epub" or ".doc")
+            IsReadOnly = true;
     }
 
-    public async Task LoadAsync(CancellationToken ct = default)
+    public override async Task LoadAsync(CancellationToken ct = default)
     {
-        var model = await RichDocService.LoadAsync(OriginalFilePath, ct);
-        ApplyModel(model);
-        _undoStack.Clear();
-        _redoStack.Clear();
+        var doc = await RichDocService.LoadFlowAsync(OriginalFilePath, ct);
+        ApplyDocument(doc, clearHistory: true);
         IsDirty = false;
         UpdateMetadataBadges();
+        if (!IsReadOnly) ScheduleSpellCheck();
     }
 
-    public void LoadFromModel(RichDocModel model)
+    public void LoadFromFlowDocument(FlowDocument doc)
     {
-        ApplyModel(model);
-        _undoStack.Clear();
-        _redoStack.Clear();
+        ApplyDocument(doc, clearHistory: true);
         IsDirty = false;
         UpdateMetadataBadges();
+        ScheduleSpellCheck();
     }
 
-    private void ApplyModel(RichDocModel model)
+    public void LoadFromModel(RichDocModel model) => LoadFromFlowDocument(FlowDocumentBridge.ToFlowDocument(model));
+    public RichDocModel BuildModel() => FlowDocumentBridge.ToRichDocModel(Document);
+
+    private void ApplyDocument(FlowDocument doc, bool clearHistory)
     {
         _suppressMutations = true;
         try
         {
-            _originalPackageBytes = model.OriginalPackageBytes;
-            _hasUnsupportedElements = model.HasUnsupportedElements;
-            UnsupportedElementsWarning = model.UnsupportedElementsWarning;
-            Blocks.Clear();
-            foreach (var b in model.Blocks)
-            {
-                Blocks.Add(new RichDocBlockViewModel(b, OnBlockMutated));
-            }
-            if (Blocks.Count == 0)
-            {
-                Blocks.Add(new RichDocBlockViewModel(new RichDocBlock(), OnBlockMutated));
-            }
-            RenumberLists();
-            SelectBlock(Blocks[0]);
+            Document = doc;
+            if (Document.Blocks.Count == 0) Document.Blocks.Add(new FlowParagraphBlock());
+            UnsupportedElementsWarning = Document.UnsupportedElementsWarning;
+            RebuildBlockAdapters();
+            if (clearHistory) _history.Clear();
+
+            var clampedPos = ClampPosition(Selection.Active);
+            Selection = new FlowSelection(clampedPos, clampedPos);
+            SelectedBlock = clampedPos.BlockIndex < Blocks.Count ? Blocks[clampedPos.BlockIndex] : Blocks[0];
+            OnPropertyChanged(nameof(HeaderText));
+            OnPropertyChanged(nameof(FooterText));
+            OnPropertyChanged(nameof(ShowPageNumbers));
+            NotifyFormattingFlags();
+            NotifyPageSetupFlags();
+            NotifyUndoRedo();
+            BumpDocumentVersion();
         }
         finally
         {
@@ -350,496 +152,243 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         }
     }
 
-    partial void OnUnsupportedElementsWarningChanged(string? value) =>
-        OnPropertyChanged(nameof(HasUnsupportedElementsWarning));
-
-    [RelayCommand]
-    private void DismissUnsupportedWarning() => UnsupportedElementsWarning = null;
-
-    public RichDocModel BuildModel()
+    private void RebuildBlockAdapters()
     {
-        var m = new RichDocModel
+        Blocks.Clear();
+        foreach (var fb in Document.Blocks)
         {
-            OriginalPackageBytes = _originalPackageBytes,
-            HasUnsupportedElements = _hasUnsupportedElements,
-            UnsupportedElementsWarning = UnsupportedElementsWarning
-        };
-        foreach (var b in Blocks)
-        {
-            m.Blocks.Add(b.ToModel());
+            Blocks.Add(new RichDocBlockViewModel(fb, OnAdapterMutated));
         }
-        return m;
+        RenumberLists();
     }
 
-    private void PushUndo()
-    {
-        _undoStack.Push(BuildModel());
-        _redoStack.Clear();
-        NotifyUndoRedo();
-    }
-
-    private void OnBlockMutated()
+    private void OnAdapterMutated()
     {
         if (_suppressMutations) return;
         IsDirty = true;
         UpdateMetadataBadges();
+        BumpDocumentVersion();
+        ScheduleSpellCheck();
+    }
+
+    partial void OnUnsupportedElementsWarningChanged(string? value)
+    {
+        OnPropertyChanged(nameof(HasUnsupportedElementsWarning));
+        OnPropertyChanged(nameof(CanConvertLegacyWithLibreOffice));
+    }
+
+    [RelayCommand]
+    private async Task ConvertLegacyWithLibreOfficeAsync()
+    {
+        try
+        {
+            string converted = await LegacyOle2Detector.ConvertWithLibreOfficeAsync(OriginalFilePath, ".docx");
+            if (RequestOpenConvertedFileAsync is not null)
+                await RequestOpenConvertedFileAsync.Invoke(converted);
+        }
+        catch (Exception ex)
+        {
+            UnsupportedElementsWarning = $"LibreOffice conversion failed: {ex.Message}";
+        }
+    }
+
+    partial void OnCurrentPageChanged(int value) => OnPropertyChanged(nameof(StatusSnapshot));
+    partial void OnTotalPagesChanged(int value) => OnPropertyChanged(nameof(StatusSnapshot));
+
+    partial void OnZoomPercentChanged(int value)
+    {
+        int clamped = Math.Clamp(value, 25, 400);
+        if (clamped != value) { ZoomPercent = clamped; return; }
+        OnPropertyChanged(nameof(StatusSnapshot));
+        RequestInvalidateCanvas?.Invoke();
+    }
+
+    partial void OnSelectionChanged(FlowSelection value)
+    {
+        int idx = Math.Clamp(value.Active.BlockIndex, 0, Math.Max(0, Blocks.Count - 1));
+        if (idx < Blocks.Count && !ReferenceEquals(SelectedBlock, Blocks[idx]))
+        {
+            SelectedBlock = Blocks[idx];
+        }
+        NotifyFormattingFlags();
+        RequestInvalidateCanvas?.Invoke();
     }
 
     partial void OnSelectedBlockChanged(RichDocBlockViewModel? value)
     {
-        foreach (var b in Blocks)
-        {
-            b.IsSelected = ReferenceEquals(b, value);
-        }
+        foreach (var b in Blocks) b.IsSelected = ReferenceEquals(b, value);
         NotifyFormattingFlags();
     }
+
+    public override void ApplyZoom(double zoomPercent) =>
+        ZoomPercent = Math.Clamp((int)Math.Round(zoomPercent), 25, 400);
+
+    [RelayCommand] private void DismissUnsupportedWarning() => UnsupportedElementsWarning = null;
+    [RelayCommand] private void ToggleRulers() => ShowRulers = !ShowRulers;
+    [RelayCommand] private void ToggleHeaderFooterBar() => ShowHeaderFooterBar = !ShowHeaderFooterBar;
 
     [RelayCommand]
     private void SelectBlock(RichDocBlockViewModel? block)
     {
+        if (block is null) return;
         SelectedBlock = block;
-    }
-
-    [RelayCommand]
-    private void CycleHeading()
-    {
-        if (SelectedBlock is null || SelectedBlock.Kind == RichDocBlockKind.Table) return;
-        PushUndo();
-        SelectedBlock.Kind = SelectedBlock.Kind switch
+        int idx = Blocks.IndexOf(block);
+        if (idx >= 0)
         {
-            RichDocBlockKind.Paragraph => RichDocBlockKind.Heading1,
-            RichDocBlockKind.Heading1 => RichDocBlockKind.Heading2,
-            RichDocBlockKind.Heading2 => RichDocBlockKind.Heading3,
-            _ => RichDocBlockKind.Paragraph
-        };
-        if (SelectedBlock.Kind is RichDocBlockKind.Heading1 or RichDocBlockKind.Heading2 or RichDocBlockKind.Heading3)
-        {
-            SelectedBlock.IsBold = true;
-        }
-        RenumberLists();
-        NotifyFormattingFlags();
-    }
-
-    [RelayCommand]
-    private void ToggleBold()
-    {
-        if (SelectedBlock is null || SelectedBlock.Kind == RichDocBlockKind.Table) return;
-        PushUndo();
-        SelectedBlock.ToggleInlineFormatting(bold: true);
-        NotifyFormattingFlags();
-    }
-
-    [RelayCommand]
-    private void ToggleItalic()
-    {
-        if (SelectedBlock is null || SelectedBlock.Kind == RichDocBlockKind.Table) return;
-        PushUndo();
-        SelectedBlock.ToggleInlineFormatting(italic: true);
-        NotifyFormattingFlags();
-    }
-
-    [RelayCommand]
-    private void ToggleUnderline()
-    {
-        if (SelectedBlock is null || SelectedBlock.Kind == RichDocBlockKind.Table) return;
-        PushUndo();
-        SelectedBlock.ToggleInlineFormatting(underline: true);
-        NotifyFormattingFlags();
-    }
-
-    [RelayCommand]
-    private void ToggleBulletList()
-    {
-        if (SelectedBlock is null || SelectedBlock.Kind == RichDocBlockKind.Table) return;
-        PushUndo();
-        SelectedBlock.Kind = SelectedBlock.Kind == RichDocBlockKind.BulletItem
-            ? RichDocBlockKind.Paragraph
-            : RichDocBlockKind.BulletItem;
-        RenumberLists();
-        NotifyFormattingFlags();
-    }
-
-    [RelayCommand]
-    private void ToggleNumberedList()
-    {
-        if (SelectedBlock is null || SelectedBlock.Kind == RichDocBlockKind.Table) return;
-        PushUndo();
-        SelectedBlock.Kind = SelectedBlock.Kind == RichDocBlockKind.NumberedItem
-            ? RichDocBlockKind.Paragraph
-            : RichDocBlockKind.NumberedItem;
-        RenumberLists();
-        NotifyFormattingFlags();
-    }
-
-    [RelayCommand]
-    private void AddParagraphAfter()
-    {
-        PushUndo();
-        int idx = SelectedBlock is not null ? Blocks.IndexOf(SelectedBlock) + 1 : Blocks.Count;
-        idx = Math.Clamp(idx, 0, Blocks.Count);
-        var kind = SelectedBlock?.Kind is RichDocBlockKind.BulletItem or RichDocBlockKind.NumberedItem
-            ? SelectedBlock.Kind
-            : RichDocBlockKind.Paragraph;
-        var nb = new RichDocBlockViewModel(new RichDocBlock { Kind = kind }, OnBlockMutated);
-        Blocks.Insert(idx, nb);
-        RenumberLists();
-        SelectedBlock = nb;
-        IsDirty = true;
-        UpdateMetadataBadges();
-    }
-
-    [RelayCommand]
-    private void InsertTable()
-    {
-        PushUndo();
-        int idx = SelectedBlock is not null ? Blocks.IndexOf(SelectedBlock) + 1 : Blocks.Count;
-        idx = Math.Clamp(idx, 0, Blocks.Count);
-        var tbl = new RichDocBlock
-        {
-            Kind = RichDocBlockKind.Table,
-            TableRows =
-            [
-                ["Column 1", "Column 2", "Column 3"],
-                ["", "", ""]
-            ]
-        };
-        var vm = new RichDocBlockViewModel(tbl, OnBlockMutated);
-        Blocks.Insert(idx, vm);
-        SelectedBlock = vm;
-        IsDirty = true;
-        UpdateMetadataBadges();
-        NotifyFormattingFlags();
-    }
-
-    [RelayCommand]
-    private void AddTableRow()
-    {
-        if (SelectedBlock?.Kind != RichDocBlockKind.Table) return;
-        PushUndo();
-        int cols = Math.Max(1, SelectedBlock.TableRows.FirstOrDefault()?.Cells.Count ?? 2);
-        var row = new RichDocTableRowViewModel();
-        for (int i = 0; i < cols; i++) row.Cells.Add(new RichDocTableCellViewModel(string.Empty, OnBlockMutated));
-        SelectedBlock.TableRows.Add(row);
-        IsDirty = true;
-        UpdateMetadataBadges();
-    }
-
-    [RelayCommand]
-    private void AddTableColumn()
-    {
-        if (SelectedBlock?.Kind != RichDocBlockKind.Table) return;
-        PushUndo();
-        foreach (var r in SelectedBlock.TableRows)
-        {
-            r.Cells.Add(new RichDocTableCellViewModel(string.Empty, OnBlockMutated));
-        }
-        IsDirty = true;
-        UpdateMetadataBadges();
-    }
-
-    [RelayCommand]
-    private void DeleteSelectedBlock()
-    {
-        if (SelectedBlock is null || Blocks.Count <= 1) return;
-        PushUndo();
-        int idx = Blocks.IndexOf(SelectedBlock);
-        Blocks.RemoveAt(idx);
-        RenumberLists();
-        SelectedBlock = Blocks[Math.Clamp(idx, 0, Blocks.Count - 1)];
-        IsDirty = true;
-        UpdateMetadataBadges();
-    }
-
-    private void RenumberLists()
-    {
-        int n = 1;
-        foreach (var b in Blocks)
-        {
-            if (b.Kind == RichDocBlockKind.NumberedItem)
-            {
-                b.ListNumber = n++;
-            }
-            else
-            {
-                n = 1;
-            }
+            var pos = block.BackingBlock is FlowTableBlock
+                ? new FlowPosition(idx, 0, 0, 0)
+                : new FlowPosition(idx, 0);
+            Selection = new FlowSelection(pos, pos);
+            RequestScrollToBlockId?.Invoke(block.Id);
         }
     }
 
-    partial void OnFindQueryChanged(string value)
+    public void UpdatePageCounts(int currentPage, int totalPages)
     {
-        if (!_syncingSearchQuery)
-        {
-            RunSearch(value);
-        }
+        int nextTotal = Math.Max(1, totalPages);
+        int nextCur = Math.Clamp(currentPage, 1, nextTotal);
+        if (TotalPages != nextTotal) TotalPages = nextTotal;
+        if (CurrentPage != nextCur) CurrentPage = nextCur;
     }
 
-    public void RunSearch(string query)
+    public void SetSelectionFromCanvas(FlowSelection next)
     {
-        string normalized = query ?? string.Empty;
-        if (!string.Equals(FindQuery, normalized, StringComparison.Ordinal))
-        {
-            _syncingSearchQuery = true;
-            try
-            {
-                FindQuery = normalized;
-            }
-            finally
-            {
-                _syncingSearchQuery = false;
-            }
-        }
-
-        _searchMatches.Clear();
-        _activeMatchIndex = -1;
-        if (!string.IsNullOrWhiteSpace(normalized))
-        {
-            foreach (var b in Blocks)
-            {
-                bool hit = b.Kind == RichDocBlockKind.Table
-                    ? b.TableRows.Any(r => r.Cells.Any(c => c.Text.Contains(normalized, StringComparison.OrdinalIgnoreCase)))
-                    : b.Text.Contains(normalized, StringComparison.OrdinalIgnoreCase);
-                if (hit) _searchMatches.Add(b);
-            }
-        }
-
-        if (_searchMatches.Count > 0)
-        {
-            _activeMatchIndex = 0;
-            SelectedBlock = _searchMatches[0];
-        }
-        SearchStatusLabel = _searchMatches.Count > 0 ? $"1 of {_searchMatches.Count}" : "0 of 0";
+        Selection = new FlowSelection(ClampPosition(next.Anchor), ClampPosition(next.Active));
     }
 
-    public void NextSearchMatch()
+    public void BumpDocumentVersion()
     {
-        if (_searchMatches.Count == 0) return;
-        _activeMatchIndex = (_activeMatchIndex + 1) % _searchMatches.Count;
-        SelectedBlock = _searchMatches[_activeMatchIndex];
-        SearchStatusLabel = $"{_activeMatchIndex + 1} of {_searchMatches.Count}";
+        DocumentVersion++;
+        RequestInvalidateCanvas?.Invoke();
     }
 
-    public void PreviousSearchMatch()
+    public override void Undo()
     {
-        if (_searchMatches.Count == 0) return;
-        _activeMatchIndex = (_activeMatchIndex - 1 + _searchMatches.Count) % _searchMatches.Count;
-        SelectedBlock = _searchMatches[_activeMatchIndex];
-        SearchStatusLabel = $"{_activeMatchIndex + 1} of {_searchMatches.Count}";
-    }
-
-    public void ClearSearch()
-    {
-        _syncingSearchQuery = true;
-        try
-        {
-            FindQuery = string.Empty;
-        }
-        finally
-        {
-            _syncingSearchQuery = false;
-        }
-        _searchMatches.Clear();
-        _activeMatchIndex = -1;
-        SearchStatusLabel = "0 of 0";
-    }
-
-    [RelayCommand]
-    private void ReplaceCurrent() => ReplaceCurrentMatch();
-
-    [RelayCommand]
-    private void ReplaceAll() => ReplaceAllMatches();
-
-    public void ReplaceCurrentMatch(string? query = null)
-    {
-        string effectiveQuery = string.IsNullOrWhiteSpace(query) ? FindQuery : query;
-        if (string.IsNullOrWhiteSpace(effectiveQuery)) return;
-
-        if (_searchMatches.Count == 0)
-        {
-            RunSearch(effectiveQuery);
-            if (_searchMatches.Count == 0) return;
-        }
-
-        int matchIdx = Math.Clamp(_activeMatchIndex, 0, _searchMatches.Count - 1);
-        var target = _searchMatches[matchIdx];
-        if (!ContainsMatch(target, effectiveQuery)) return;
-
-        PushUndo();
-        bool replaced = false;
-        _suppressMutations = true;
-        try
-        {
-            if (target.Kind == RichDocBlockKind.Table)
-            {
-                foreach (var row in target.TableRows)
-                {
-                    foreach (var cell in row.Cells)
-                    {
-                        if (TextReplaceUtility.TryReplaceFirst(cell.Text, effectiveQuery, ReplaceText, out string updated))
-                        {
-                            cell.Text = updated;
-                            replaced = true;
-                            break;
-                        }
-                    }
-                    if (replaced) break;
-                }
-            }
-            else if (TextReplaceUtility.TryReplaceFirst(target.Text, effectiveQuery, ReplaceText, out string updated))
-            {
-                target.Text = updated;
-                replaced = true;
-            }
-        }
-        finally
-        {
-            _suppressMutations = false;
-        }
-
-        if (replaced)
-        {
-            IsDirty = true;
-            NotifyUndoRedo();
-            UpdateMetadataBadges();
-            RunSearch(effectiveQuery);
-        }
-    }
-
-    public int ReplaceAllMatches(string? query = null)
-    {
-        string effectiveQuery = string.IsNullOrWhiteSpace(query) ? FindQuery : query;
-        if (string.IsNullOrWhiteSpace(effectiveQuery)) return 0;
-
-        int totalReplaced = 0;
-        bool pushedUndo = false;
-        _suppressMutations = true;
-        try
-        {
-            foreach (var block in Blocks)
-            {
-                if (block.Kind == RichDocBlockKind.Table)
-                {
-                    foreach (var row in block.TableRows)
-                    {
-                        foreach (var cell in row.Cells)
-                        {
-                            string updated = TextReplaceUtility.ReplaceAll(cell.Text, effectiveQuery, ReplaceText, out int count);
-                            if (count > 0)
-                            {
-                                if (!pushedUndo)
-                                {
-                                    PushUndo();
-                                    pushedUndo = true;
-                                }
-                                cell.Text = updated;
-                                totalReplaced += count;
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    string updated = TextReplaceUtility.ReplaceAll(block.Text, effectiveQuery, ReplaceText, out int count);
-                    if (count > 0)
-                    {
-                        if (!pushedUndo)
-                        {
-                            PushUndo();
-                            pushedUndo = true;
-                        }
-                        block.Text = updated;
-                        totalReplaced += count;
-                    }
-                }
-            }
-        }
-        finally
-        {
-            _suppressMutations = false;
-        }
-
-        if (totalReplaced > 0)
-        {
-            IsDirty = true;
-            NotifyUndoRedo();
-            UpdateMetadataBadges();
-            RunSearch(effectiveQuery);
-        }
-
-        return totalReplaced;
-    }
-
-    private static bool ContainsMatch(RichDocBlockViewModel block, string query)
-        => block.Kind == RichDocBlockKind.Table
-            ? block.TableRows.Any(r => r.Cells.Any(c => c.Text.Contains(query, StringComparison.OrdinalIgnoreCase)))
-            : block.Text.Contains(query, StringComparison.OrdinalIgnoreCase);
-
-    public void Undo()
-    {
-        if (_undoStack.Count == 0) return;
-        _redoStack.Push(BuildModel());
-        ApplyModel(_undoStack.Pop());
-        IsDirty = _undoStack.Count > 0;
+        if (IsReadOnly) return;
+        var entry = _history.Undo(Document, Selection);
+        if (entry is null) return;
+        ApplyDocument(entry.Snapshot, clearHistory: false);
+        Selection = new FlowSelection(ClampPosition(entry.Selection.Anchor), ClampPosition(entry.Selection.Active));
+        IsDirty = _history.CanUndo;
         NotifyUndoRedo();
         UpdateMetadataBadges();
+        ScheduleSpellCheck();
     }
 
-    public void Redo()
+    public override void Redo()
     {
-        if (_redoStack.Count == 0) return;
-        _undoStack.Push(BuildModel());
-        ApplyModel(_redoStack.Pop());
+        if (IsReadOnly) return;
+        var entry = _history.Redo(Document, Selection);
+        if (entry is null) return;
+        ApplyDocument(entry.Snapshot, clearHistory: false);
+        Selection = new FlowSelection(ClampPosition(entry.Selection.Anchor), ClampPosition(entry.Selection.Active));
         IsDirty = true;
         NotifyUndoRedo();
         UpdateMetadataBadges();
+        ScheduleSpellCheck();
     }
 
-    public async Task SaveAsync(string targetPath, CancellationToken ct = default)
+    public override async Task SaveAsync(string? targetPath = null, CancellationToken ct = default)
     {
-        var model = BuildModel();
-        await RichDocService.SaveAtomicAsync(targetPath, model, ct);
-        _originalPackageBytes = model.OriginalPackageBytes;
-        for (int i = 0; i < Blocks.Count && i < model.Blocks.Count; i++)
-        {
-            Blocks[i].SyncBaselineFromSaved(model.Blocks[i]);
-        }
-        OriginalFilePath = targetPath;
-        WorkingFilePath = targetPath;
-        _undoStack.Clear();
-        _redoStack.Clear();
+        string resolved = string.IsNullOrWhiteSpace(targetPath) ? OriginalFilePath : targetPath;
+        var snapshot = Document.Clone(includeBaselines: true);
+        await RichDocService.SaveFlowAtomicAsync(resolved, snapshot, ct);
+        Document.SyncBaselinesFrom(snapshot);
+        OriginalFilePath = resolved;
+        WorkingFilePath = resolved;
+        _history.Clear();
         IsDirty = false;
         NotifyUndoRedo();
         RefreshFileMetadata();
         UpdateMetadataBadges();
     }
 
-    public async Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default)
+    public override Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+        => DocumentExportService.Default.ExportFlowDocumentAsync(Document, format, targetPath, ct);
+
+    public Task ExportToPdfAsync(string targetPdfPath, CancellationToken ct = default) =>
+        PdfFormatExporter.ExportFlowDocumentAsync(Document, targetPdfPath, ct);
+
+    public override IPrintableDocument? GetPrintableDocument()
     {
-        await PdfFormatExporter.ExportRichDocumentAsync(BuildModel(), targetPdfPath, ct);
+        var snapshot = Document.Clone(includeBaselines: true);
+        return new PdfStudio.App.Services.PdfExportBackedPrintableDocument(
+            DisplayName,
+            (path, ct) => PdfFormatExporter.ExportFlowDocumentAsync(snapshot, path, ct));
+    }
+
+    public override DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
+    {
+        var copy = new RichDocWorkspaceViewModel(copyPath, _spellCheck) { IsLoaded = true };
+        copy.LoadFromFlowDocument(Document.Clone(includeBaselines: true));
+        copy.IsDirty = true;
+        return copy;
     }
 
     public void UpdateMetadataBadges()
     {
-        int words = BuildModel().WordCount;
-        MicroMetadataBadge = $"{words}w";
-        ContextStatusText = $"{Blocks.Count} blocks • {words} words";
+        _cachedWordCount = Document.WordCount;
+        MicroMetadataBadge = $"{_cachedWordCount}w";
+        ContextStatusText = $"{Document.Blocks.Count} blocks • {_cachedWordCount:N0} words";
+        OnPropertyChanged(nameof(StatusSnapshot));
+        OnPropertyChanged(nameof(NavigationOutline));
     }
 
-    private void NotifyFormattingFlags()
+    private void RenumberLists()
     {
-        OnPropertyChanged(nameof(IsHeadingActive));
-        OnPropertyChanged(nameof(IsBoldActive));
-        OnPropertyChanged(nameof(IsItalicActive));
-        OnPropertyChanged(nameof(IsUnderlineActive));
-        OnPropertyChanged(nameof(IsBulletActive));
-        OnPropertyChanged(nameof(IsNumberedActive));
-        OnPropertyChanged(nameof(IsTableSelected));
-        OnPropertyChanged(nameof(HeadingLabel));
+        var counters = new int[6];
+        foreach (var b in Blocks)
+        {
+            if (b.BackingParagraph is { ListKind: FlowListKind.Numbered } p)
+            {
+                int lvl = Math.Clamp(p.ListLevel, 0, 5);
+                counters[lvl]++;
+                for (int i = lvl + 1; i < 6; i++) counters[i] = 0;
+                b.ListNumber = counters[lvl];
+            }
+            else if (b.BackingParagraph is not { ListKind: FlowListKind.Bullet })
+            {
+                Array.Clear(counters);
+            }
+        }
+    }
+
+    private void RecordUndo(FlowTransactionKind kind, FlowPosition afterCaret, bool breaksCoalescing = false)
+    {
+        _history.Record(kind, Document, Selection, afterCaret, breaksCoalescing);
+        NotifyUndoRedo();
     }
 
     private void NotifyUndoRedo()
     {
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
+    }
+
+    public FlowPosition ClampPosition(FlowPosition pos)
+    {
+        if (Document.Blocks.Count == 0) return new FlowPosition(0, 0);
+        int bIdx = Math.Clamp(pos.BlockIndex, 0, Document.Blocks.Count - 1);
+        var block = Document.Blocks[bIdx];
+        if (block is FlowTableBlock tbl && tbl.Rows.Count > 0)
+        {
+            int r = Math.Clamp(pos.TableRow < 0 ? 0 : pos.TableRow, 0, tbl.Rows.Count - 1);
+            int c = Math.Clamp(pos.TableCol < 0 ? 0 : pos.TableCol, 0, Math.Max(0, tbl.Rows[r].Cells.Count - 1));
+            int len = tbl.Rows[r].Cells[c].Text.Length;
+            return new FlowPosition(bIdx, Math.Clamp(pos.CharOffset, 0, len), r, c);
+        }
+        if (block is FlowParagraphBlock p)
+        {
+            return new FlowPosition(bIdx, Math.Clamp(pos.CharOffset, 0, p.PlainText.Length));
+        }
+        return new FlowPosition(bIdx, 0);
+    }
+
+    public override ValueTask DisposeAsync()
+    {
+        _spellCheckCts?.Cancel();
+        _spellCheckCts?.Dispose();
+        _spellCheckCts = null;
+        return base.DisposeAsync();
     }
 }

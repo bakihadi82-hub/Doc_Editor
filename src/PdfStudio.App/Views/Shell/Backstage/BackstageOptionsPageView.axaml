@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:themes="using:PdfStudio.App.Themes"
+             x:Class="PdfStudio.App.Views.Shell.Backstage.BackstageOptionsPageView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Spacing="24" MaxWidth="680">
+    <TextBlock Text="Options" Classes="m3-headline-medium-emphasized" />
+
+    <!-- User Interface Layout -->
+    <StackPanel Spacing="10">
+      <TextBlock Text="Workspace Layout" Classes="m3-title-small-emphasized" />
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <Button Classes="m3-group-start" Classes.active="{Binding IsRibbonMode}" Command="{Binding SetRibbonModeCommand}" Height="36" Padding="16,0">
+          <TextBlock Text="Tabbed Ribbon" />
+        </Button>
+        <Button Classes="m3-group-end" Classes.active="{Binding IsClassicMode}" Command="{Binding SetClassicModeCommand}" Height="36" Padding="16,0">
+          <TextBlock Text="Classic Menus &amp; Toolbar" />
+        </Button>
+      </StackPanel>
+      <CheckBox IsChecked="{Binding IsCompactRibbon, Mode=TwoWay}" Content="Use compact single-line Ribbon (44px height)" FontSize="12.5" />
+      <CheckBox IsChecked="{Binding ReduceMotion, Mode=TwoWay}" Content="Reduce motion (disable spring entrances and implicit transitions)" FontSize="12.5" />
+    </StackPanel>
+
+    <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Opacity="0.7" />
+
+    <!-- Material 3 Expressive Theme Picker -->
+    <StackPanel Spacing="10">
+      <TextBlock Text="Appearance &amp; Tonal Theme" Classes="m3-title-small-emphasized" />
+      <ItemsControl ItemsSource="{Binding ThemeOptions}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="themes:ThemeOptionViewModel">
+            <Button Classes="office-secondary"
+                    Classes.active="{Binding IsSelected}"
+                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).SelectThemeCommand}"
+                    CommandParameter="{Binding}"
+                    Padding="14,12"
+                    CornerRadius="16"
+                    MinWidth="196"
+                    HorizontalContentAlignment="Left">
+              <StackPanel Spacing="8">
+                <!-- 4-swatch M3 tonal palette preview -->
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <Border Width="22" Height="14" CornerRadius="7" Background="{Binding PrimaryBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="0.75" />
+                  <Border Width="22" Height="14" CornerRadius="7" Background="{Binding SecondaryContainerBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="0.75" />
+                  <Border Width="22" Height="14" CornerRadius="7" Background="{Binding TertiaryContainerBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="0.75" />
+                  <Border Width="22" Height="14" CornerRadius="7" Background="{Binding SurfaceBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="1" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding CategoryLabel}" FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Opacity="0.7" />
+
+    <!-- Document Preferences (persisted in settings.json) -->
+    <StackPanel Spacing="12">
+      <TextBlock Text="Document Preferences" Classes="m3-title-small-emphasized" />
+      <Border Classes="m3-card" Padding="18,16">
+        <Grid ColumnDefinitions="200,240" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12" ColumnSpacing="14">
+          <TextBlock Grid.Row="0" Grid.Column="0" Text="Measurement Units" FontSize="12.5" VerticalAlignment="Center" />
+          <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding AvailableUnits}" SelectedItem="{Binding MeasurementUnits, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+
+          <TextBlock Grid.Row="1" Grid.Column="0" Text="Default Document Font" FontSize="12.5" VerticalAlignment="Center" />
+          <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding AvailableDefaultFonts}" SelectedItem="{Binding DefaultDocumentFont, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+
+          <TextBlock Grid.Row="2" Grid.Column="0" Text="Auto-Save Interval (seconds)" FontSize="12.5" VerticalAlignment="Center" />
+          <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding AvailableAutoSaveIntervals}" SelectedItem="{Binding AutoSaveIntervalSeconds, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+
+          <TextBlock Grid.Row="3" Grid.Column="0" Text="Spellcheck Language" FontSize="12.5" VerticalAlignment="Center" />
+          <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding AvailableLanguages}" SelectedItem="{Binding SpellCheckLanguage, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Opacity="0.7" />
+
+    <!-- Software Updates & About -->
+    <StackPanel Spacing="10">
+      <TextBlock Text="Software Updates &amp; About" Classes="m3-title-small-emphasized" />
+      <TextBlock Text="{Binding AppVersionDisplay}" Classes="m3-body-small" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="m3-tonal"
+                Command="{Binding CheckForUpdatesCommand}"
+                IsEnabled="{Binding CanCheckForUpdates}">
+          <TextBlock Text="Check for Updates" />
+        </Button>
+        <Button Classes="m3-filled"
+                Command="{Binding InstallPendingUpdateCommand}"
+                IsVisible="{Binding HasPendingUpdate}"
+                IsEnabled="{Binding !IsDownloadingUpdate}">
+          <TextBlock Text="Download &amp; Restart" />
+        </Button>
+      </StackPanel>
+      <TextBlock Text="{Binding UpdateStatusMessage}"
+                 Classes="m3-body-small"
+                 TextWrapping="Wrap"
+                 IsVisible="{Binding HasUpdateStatusMessage}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

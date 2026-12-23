@@ -1,0 +1,197 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Backstage.BackstagePrintPageView"
+             x:DataType="vm:PrintPreviewViewModel"
+             UseLayoutRounding="True">
+  <Grid ColumnDefinitions="310,*">
+    <!-- Left Settings Panel (310px) -->
+    <Border Grid.Column="0"
+            Background="{DynamicResource RibbonSurfaceBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,1,0"
+            Padding="24,24">
+      <ScrollViewer>
+        <StackPanel Spacing="18">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Print" Classes="m3-headline-medium-emphasized" />
+            <TextBlock Text="{Binding DocumentName}"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+
+          <!-- Primary Print Action + Copies -->
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" VerticalAlignment="Center">
+            <Button Grid.Column="0"
+                    Classes="office-primary"
+                    Command="{Binding ExecutePrintCommand}"
+                    IsEnabled="{Binding CanPrint}"
+                    Padding="18,12"
+                    MinWidth="112">
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <m3:SymbolIcon Data="{StaticResource IconPrint}" Foreground="#FFFFFF" IconSize="19" />
+                <TextBlock Text="Print" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+              </StackPanel>
+            </Button>
+
+            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="Copies" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+              <NumericUpDown Value="{Binding CopiesValue}"
+                             Minimum="1"
+                             Maximum="999"
+                             Increment="1"
+                             FormatString="0"
+                             Height="28"
+                             FontSize="12" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Status Banner -->
+          <Border Background="{DynamicResource PanelSurfaceBrush}"
+                  BorderBrush="{DynamicResource HairlineBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="2"
+                  Padding="10,7"
+                  IsVisible="{Binding HasStatusMessage}">
+            <TextBlock Text="{Binding PrintStatusMessage}"
+                       FontSize="11.5"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+          </Border>
+
+          <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" />
+
+          <!-- Printer Selection -->
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Printer" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+              <Button Grid.Column="1"
+                      Classes="office-secondary"
+                      Command="{Binding RefreshPrintersCommand}"
+                      Padding="6,2"
+                      FontSize="11"
+                      ToolTip.Tip="Refresh installed printers">
+                <TextBlock Text="Refresh" />
+              </Button>
+            </Grid>
+            <ComboBox ItemsSource="{Binding InstalledPrinters}"
+                      SelectedItem="{Binding SelectedPrinter}"
+                      HorizontalAlignment="Stretch"
+                      Height="28"
+                      FontSize="12"
+                      IsEnabled="{Binding HasPrinters}" />
+            <TextBlock Text="No system printers detected on this host."
+                       FontSize="11"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       IsVisible="{Binding !HasPrinters}" />
+          </StackPanel>
+
+          <!-- Settings -->
+          <StackPanel Spacing="10">
+            <TextBlock Text="Settings" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Pages" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding PageRangeModes}"
+                        SelectedItem="{Binding PageRangeMode}"
+                        HorizontalAlignment="Stretch"
+                        Height="28"
+                        FontSize="12" />
+            </StackPanel>
+
+            <StackPanel Spacing="4" IsVisible="{Binding IsCustomRangeMode}">
+              <TextBlock Text="Custom range (e.g. 1-3, 5, 7-)" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding CustomPageRange, UpdateSourceTrigger=PropertyChanged}"
+                       PlaceholderText="e.g. 1-3, 5"
+                       Height="28"
+                       FontSize="12" />
+              <TextBlock Text="{Binding PageRangeError}"
+                         FontSize="11"
+                         Foreground="{DynamicResource M3ErrorBrush}"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding HasPageRangeError}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Orientation" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding OrientationOptions}"
+                        SelectedItem="{Binding Orientation}"
+                        HorizontalAlignment="Stretch"
+                        Height="28"
+                        FontSize="12" />
+            </StackPanel>
+
+            <CheckBox IsChecked="{Binding FitToPage}"
+                      Content="Fit to printable page"
+                      FontSize="12" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Right Paper Preview Pane -->
+    <Grid Grid.Column="1" RowDefinitions="*,40" Background="{DynamicResource DeskCanvasBackgroundBrush}">
+      <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="32,24">
+        <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border Background="#FFFFFF"
+                  BorderBrush="{DynamicResource HairlineBorderBrush}"
+                  BorderThickness="1"
+                  BoxShadow="0 2 10 0 #22000000"
+                  IsVisible="{Binding HasPreview}">
+            <Image Source="{Binding PreviewBitmap}"
+                   Stretch="Uniform"
+                   MaxWidth="760"
+                   MaxHeight="940"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Border>
+
+          <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasPreview}">
+            <m3:SymbolIcon Data="{StaticResource IconPrint}" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" IconSize="28" />
+            <TextBlock Text="Preparing print preview…" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding IsRenderingPreview}" HorizontalAlignment="Center" />
+            <TextBlock Text="No preview available." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding !IsRenderingPreview}" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Panel>
+      </ScrollViewer>
+
+      <!-- Preview Footer -->
+      <Border Grid.Row="1"
+              Background="{DynamicResource RibbonSurfaceBrush}"
+              BorderBrush="{DynamicResource HairlineBorderBrush}"
+              BorderThickness="0,1,0,0"
+              Padding="16,0">
+        <Grid ColumnDefinitions="*,Auto,*">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding PreviewDimensionsLabel}"
+                     FontSize="11.5"
+                     Foreground="{DynamicResource TextSecondaryBrush}"
+                     VerticalAlignment="Center" />
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="qat-btn"
+                    Command="{Binding PreviousPreviewPageCommand}"
+                    IsEnabled="{Binding CanPreviousPage}"
+                    Padding="8,4"
+                    ToolTip.Tip="Previous Page">
+              <m3:SymbolIcon Data="{StaticResource IconChevronLeft}" IconSize="15" />
+            </Button>
+            <TextBlock Text="{Binding PreviewPageLabel}"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
+                       VerticalAlignment="Center"
+                       MinWidth="96"
+                       TextAlignment="Center" />
+            <Button Classes="qat-btn"
+                    Command="{Binding NextPreviewPageCommand}"
+                    IsEnabled="{Binding CanNextPage}"
+                    Padding="8,4"
+                    ToolTip.Tip="Next Page">
+              <m3:SymbolIcon Data="{StaticResource IconChevronRight}" IconSize="15" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

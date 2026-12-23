@@ -52,19 +52,36 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
     private bool _isUnsavedChangesModalOpen;
 
     [ObservableProperty]
+    private bool _isAppExitModalOpen;
+
+    [ObservableProperty]
     private DocumentTabViewModel? _pendingCloseTab;
 
     [ObservableProperty]
     private bool _isErrorModalOpen;
 
     [ObservableProperty]
+    private string _errorModalTitle = "Unable to Complete Action";
+
+    [ObservableProperty]
     private string _errorModalMessage = string.Empty;
+
+    [ObservableProperty]
+    private string _errorModalDetails = string.Empty;
+
+    [ObservableProperty]
+    private bool _isErrorDetailsExpanded;
+
+    public bool HasErrorModalDetails => !string.IsNullOrWhiteSpace(ErrorModalDetails);
 
     public string? PendingLockedFilePath { get; set; }
     public bool PromptOnDirtyTabClose { get; set; }
+    public ObservableCollection<DocumentTabViewModel> DirtyTabsForExit { get; } = [];
     public ObservableCollection<CommandPaletteItem> FilteredCommands { get; } = [];
 
     partial void OnCommandSearchQueryChanged(string value) => RefreshFilteredCommands();
+
+    partial void OnErrorModalDetailsChanged(string value) => OnPropertyChanged(nameof(HasErrorModalDetails));
 
     public void ShowToast(string message)
     {
@@ -85,7 +102,7 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
     {
         try
         {
-            await Task.Delay(2000, ct);
+            await Task.Delay(2500, ct);
             if (!ct.IsCancellationRequested)
             {
                 IsToastVisible = false;
@@ -97,13 +114,27 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
         }
     }
 
-    public void ShowErrorDialog(string message)
+    public void ShowErrorDialog(string message, string? title = null, string? details = null)
     {
+        ErrorModalTitle = string.IsNullOrWhiteSpace(title) ? "Unable to Complete Action" : title;
         ErrorModalMessage = message;
+        ErrorModalDetails = details ?? string.Empty;
+        IsErrorDetailsExpanded = false;
         IsErrorModalOpen = true;
     }
 
-    public void CloseErrorModal() => IsErrorModalOpen = false;
+    public Services.FormattedError ShowExceptionDialog(Exception ex, string operationContext, string? filePath = null)
+    {
+        var formatted = Services.UserFriendlyErrorFormatter.Format(ex, operationContext, filePath);
+        ShowErrorDialog(formatted.Message, formatted.Title, formatted.TechnicalDetails);
+        return formatted;
+    }
+
+    public void CloseErrorModal()
+    {
+        IsErrorModalOpen = false;
+        IsErrorDetailsExpanded = false;
+    }
 
     public void BeginCloseConfirmation(DocumentTabViewModel tab)
     {
@@ -123,6 +154,22 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
     {
         IsUnsavedChangesModalOpen = false;
         PendingCloseTab = null;
+    }
+
+    public void BeginAppExitPrompt(IEnumerable<DocumentTabViewModel> dirtyTabs)
+    {
+        DirtyTabsForExit.Clear();
+        foreach (var tab in dirtyTabs)
+        {
+            DirtyTabsForExit.Add(tab);
+        }
+        IsAppExitModalOpen = DirtyTabsForExit.Count > 0;
+    }
+
+    public void CloseAppExitPrompt()
+    {
+        IsAppExitModalOpen = false;
+        DirtyTabsForExit.Clear();
     }
 
     public void BeginOpenPasswordPrompt(string fullPath, string? attemptedPassword)
@@ -177,6 +224,11 @@ public sealed partial class ModalDialogServiceViewModel : ObservableObject
         if (IsErrorModalOpen)
         {
             IsErrorModalOpen = false;
+            return true;
+        }
+        if (IsAppExitModalOpen)
+        {
+            CloseAppExitPrompt();
             return true;
         }
         if (IsUnsavedChangesModalOpen)

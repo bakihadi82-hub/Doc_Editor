@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
+             xmlns:motion="using:PdfStudio.App.Motion"
+             x:Class="PdfStudio.App.Views.Shell.PdfCanvasOverlayView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding IsPdfWorkspaceActive}">
+  <Grid>
+    <Canvas>
+      <!-- Floating M3 Expressive Selection Toolbar Pill -->
+      <Border Canvas.Left="{Binding PdfSelectionPillX}"
+              Canvas.Top="{Binding PdfSelectionPillY}"
+              IsVisible="{Binding IsPdfSelectionPillVisible}"
+              Background="{DynamicResource M3SurfaceContainerHighBrush}"
+              BorderBrush="{DynamicResource M3OutlineVariantBrush}"
+              BorderThickness="1"
+              CornerRadius="20"
+              BoxShadow="{StaticResource M3Elevation3Shadow}"
+              Padding="6,4"
+              motion:M3Motion.EntrancePreset="SlideUp">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="ribbon-btn" Command="{Binding CopySelectedPdfTextCommand}" ToolTip.Tip="Copy (Ctrl+C)">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <m3:SymbolIcon Data="{StaticResource IconCopy}" IconSize="15" />
+              <TextBlock Text="Copy" FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ribbon-btn" Command="{Binding ApplySelectionHighlightCommand}" ToolTip.Tip="Highlight Selection">
+            <TextBlock Text="Highlight" FontSize="12" FontWeight="SemiBold" />
+          </Button>
+          <Button Classes="ribbon-btn" Command="{Binding ApplySelectionUnderlineCommand}" ToolTip.Tip="Underline Selection">
+            <TextBlock Text="Underline" FontSize="12" TextDecorations="Underline" />
+          </Button>
+          <Button Classes="ribbon-btn" Command="{Binding ApplySelectionStrikeoutCommand}" ToolTip.Tip="Strikeout Selection">
+            <TextBlock Text="Strike" FontSize="12" TextDecorations="Strikethrough" />
+          </Button>
+          <Button Classes="ribbon-btn" Command="{Binding ApplySelectionRedactCommand}" ToolTip.Tip="Mark Selection for Redaction">
+            <TextBlock Text="Redact" FontSize="12" Foreground="{DynamicResource M3ErrorBrush}" FontWeight="SemiBold" />
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <Border Canvas.Left="{Binding InlinePdfTextEditX}"
+              Canvas.Top="{Binding InlinePdfTextEditY}"
+              IsVisible="{Binding IsInlinePdfTextEditOpen}"
+              Background="{DynamicResource M3SurfaceContainerHighBrush}"
+              BorderBrush="{DynamicResource M3PrimaryBrush}"
+              BorderThickness="1.5"
+              CornerRadius="16"
+              BoxShadow="{DynamicResource PopoverShadow}"
+              Padding="10">
+        <StackPanel Spacing="8">
+          <TextBox x:Name="InlinePdfTextEditBox"
+                   Text="{Binding InlinePdfTextEditValue, Mode=TwoWay}"
+                   Width="{Binding InlinePdfTextEditWidth}"
+                   MinHeight="{Binding InlinePdfTextEditHeight}"
+                   FontSize="{Binding InlinePdfTextEditFontSizePx}"
+                   AcceptsReturn="True"
+                   TextWrapping="Wrap"
+                   KeyDown="InlinePdfTextEditBox_OnKeyDown" />
+          <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+            <Button Content="Delete" Command="{Binding DeleteInlinePdfTextBlockCommand}" Classes="m3-text" Foreground="{DynamicResource M3ErrorBrush}" Padding="10,4" />
+            <Button Content="Cancel" Command="{Binding CancelInlinePdfTextEditCommand}" Classes="m3-outlined" MinHeight="28" Padding="12,4" />
+            <Button Content="Apply" Command="{Binding CommitInlinePdfTextEditCommand}" Classes="m3-filled" Height="28" MinHeight="28" Padding="14,0" FontSize="12" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Canvas>
+
+    <Border x:Name="InlineFormEditorHost"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            IsVisible="False"
+            Background="{DynamicResource PaperSurfaceBrush}"
+            BorderBrush="{DynamicResource M3PrimaryBrush}"
+            BorderThickness="1.5"
+            CornerRadius="4"
+            Padding="2">
+      <TextBox x:Name="InlineFormTextBox"
+               FontSize="12"
+               Foreground="#191B23"
+               Background="Transparent"
+               BorderThickness="0"
+               CornerRadius="2"
+               Padding="4,2"
+               LostFocus="InlineFormTextBox_OnLostFocus"
+               KeyDown="InlineFormTextBox_OnKeyDown" />
+    </Border>
+  </Grid>
+</UserControl>

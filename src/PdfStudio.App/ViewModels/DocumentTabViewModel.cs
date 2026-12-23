@@ -1,15 +1,21 @@
 using System.Collections.ObjectModel;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using PdfStudio.Core.Documents;
 using PdfStudio.Core.Formats;
 
 namespace PdfStudio.App.ViewModels;
 
 public sealed record BreadcrumbSegment(string Label, string FullPath, bool IsLast);
 
-public abstract partial class DocumentTabViewModel : ObservableObject, IAsyncDisposable
+public abstract partial class DocumentTabViewModel : ObservableObject, IDocumentWorkspace
 {
+    public Guid TabId { get; } = Guid.NewGuid();
     public DocumentFormatKind FormatKind { get; }
+
+    public string FilePath => OriginalFilePath;
+    public string DisplayName => Title;
+    public DocumentFormatDescriptor Format { get; private set; }
 
     [ObservableProperty]
     private string _originalFilePath;
@@ -45,13 +51,22 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IAsyncDis
     private string _formatDisplayName = "Document";
 
     [ObservableProperty]
-    private string _formatColorHex = "#3B82F6";
+    private string _formatColorHex = "#185ABD";
 
     [ObservableProperty]
-    private IBrush _formatBadgeBrush = Brushes.CornflowerBlue;
+    private IBrush _formatBadgeBrush = new SolidColorBrush(Color.Parse("#185ABD"));
 
     [ObservableProperty]
-    private IBrush _formatBadgeBackgroundBrush = new SolidColorBrush(Color.FromArgb(36, 59, 130, 246));
+    private IBrush _formatBadgeBackgroundBrush = new SolidColorBrush(Color.FromArgb(24, 24, 90, 189));
+
+    public string FormatIconGeometryKey => FormatKind switch
+    {
+        DocumentFormatKind.Pdf => "IconPdfDoc",
+        DocumentFormatKind.RichDocument => "IconWordDoc",
+        DocumentFormatKind.Spreadsheet => "IconSpreadsheetDoc",
+        DocumentFormatKind.Image => "IconImageDoc",
+        _ => "IconMarkdownDoc"
+    };
 
     [ObservableProperty]
     private string _microMetadataBadge = string.Empty;
@@ -69,6 +84,13 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IAsyncDis
 
     public abstract bool CanUndo { get; }
     public abstract bool CanRedo { get; }
+    public abstract WorkspaceCapabilities Capabilities { get; }
+
+    public virtual StatusBarSnapshot StatusSnapshot =>
+        new(string.IsNullOrWhiteSpace(ContextStatusText) ? "Ready" : ContextStatusText, FormatLabel: FormatBadgeText);
+
+    public virtual IReadOnlyList<OutlineNode> NavigationOutline => [];
+    public virtual SearchSummary CurrentSearchSummary => SearchSummary.Empty;
 
     public bool HasMicroMetadata => !string.IsNullOrWhiteSpace(MicroMetadataBadge);
 
@@ -78,14 +100,21 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IAsyncDis
         _originalFilePath = filePath;
         _workingFilePath = filePath;
         _title = string.IsNullOrWhiteSpace(filePath) ? "Untitled" : Path.GetFileName(filePath);
+        Format = DocumentFormatRegistry.Default.Describe(filePath);
         RefreshFileMetadata();
     }
 
     partial void OnOriginalFilePathChanged(string value)
     {
         Title = string.IsNullOrWhiteSpace(value) ? "Untitled" : Path.GetFileName(value);
+        OnPropertyChanged(nameof(FilePath));
+        OnPropertyChanged(nameof(DisplayName));
         RefreshFileMetadata();
     }
+
+    partial void OnTitleChanged(string value) => OnPropertyChanged(nameof(DisplayName));
+
+    partial void OnContextStatusTextChanged(string value) => OnPropertyChanged(nameof(StatusSnapshot));
 
     partial void OnMicroMetadataBadgeChanged(string value)
     {
@@ -94,7 +123,10 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IAsyncDis
 
     public void RefreshFileMetadata()
     {
-        var desc = DocumentFormatHelper.Describe(OriginalFilePath);
+        var desc = DocumentFormatRegistry.Default.Describe(OriginalFilePath);
+        Format = desc;
+        OnPropertyChanged(nameof(Format));
+        OnPropertyChanged(nameof(FormatIconGeometryKey));
         FormatBadgeText = desc.BadgeText;
         FormatDisplayName = desc.DisplayName;
         FormatColorHex = desc.ColorHex;
@@ -102,7 +134,7 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IAsyncDis
         if (Color.TryParse(desc.ColorHex, out var color))
         {
             FormatBadgeBrush = new SolidColorBrush(color);
-            FormatBadgeBackgroundBrush = new SolidColorBrush(Color.FromArgb(40, color.R, color.G, color.B));
+            FormatBadgeBackgroundBrush = new SolidColorBrush(Color.FromArgb(24, color.R, color.G, color.B));
         }
 
         if (!string.IsNullOrWhiteSpace(OriginalFilePath) && File.Exists(OriginalFilePath))
@@ -170,6 +202,31 @@ public abstract partial class DocumentTabViewModel : ObservableObject, IAsyncDis
             BreadcrumbSegments.Add(new BreadcrumbSegment(Title, OriginalFilePath, true));
         }
     }
+
+    public virtual Task LoadAsync(CancellationToken ct = default) => Task.CompletedTask;
+    public virtual Task SaveAsync(string? targetPath = null, CancellationToken ct = default) => Task.CompletedTask;
+
+    public virtual Task<ExportResult> ExportAsync(ExportFormat format, string targetPath, CancellationToken ct = default)
+        => Task.FromResult(new ExportResult(false, targetPath, $"Export to {format} is not supported for {FormatDisplayName}."));
+
+    public virtual void Undo() { }
+    public virtual void Redo() { }
+    public virtual void ApplyZoom(double zoomPercent) { }
+
+    public virtual Task<SearchSummary> FindAsync(SearchQuery query, CancellationToken ct = default)
+        => Task.FromResult(SearchSummary.Empty);
+
+    public virtual void NextSearchMatch() { }
+    public virtual void PreviousSearchMatch() { }
+    public virtual void ClearSearch() { }
+
+    public virtual Task<int> ReplaceAsync(SearchQuery query, string replacement, bool replaceAll, CancellationToken ct = default)
+        => Task.FromResult(0);
+
+    public virtual IPrintableDocument? GetPrintableDocument() => null;
+
+    public virtual DocumentTabViewModel? CreateDuplicate(string copyPath, Func<string, string>? createTempFilePath = null)
+        => null;
 
     public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

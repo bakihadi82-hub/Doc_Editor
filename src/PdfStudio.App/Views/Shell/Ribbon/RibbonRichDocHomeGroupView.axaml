@@ -1,0 +1,190 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Shell.Ribbon.RibbonRichDocHomeGroupView"
+             x:DataType="vm:RichDocWorkspaceViewModel"
+             UseLayoutRounding="True">
+  <StackPanel Orientation="Horizontal">
+    <!-- Font Group -->
+    <Grid RowDefinitions="*,14" Margin="0,0,2,0">
+      <StackPanel Grid.Row="0" Spacing="4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <ComboBox ItemsSource="{Binding AvailableFonts}"
+                    SelectedItem="{Binding ActiveFontFamily, Mode=TwoWay}"
+                    Width="132" Height="28" FontSize="12" Padding="8,0" CornerRadius="10"
+                    ToolTip.Tip="Font Family" />
+          <ComboBox ItemsSource="{Binding AvailableFontSizes}"
+                    SelectedItem="{Binding ActiveFontSizePt, Mode=TwoWay}"
+                    Width="60" Height="28" FontSize="12" Padding="6,0" CornerRadius="10"
+                    ToolTip.Tip="Font Size (pt)" />
+          <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <Button Classes="m3-group-start icon" Command="{Binding GrowFontSizeCommand}" ToolTip.Tip="Increase Font Size (Ctrl+])">
+              <TextBlock Text="A▲" FontSize="10.5" FontWeight="SemiBold" />
+            </Button>
+            <Button Classes="m3-group-end icon" Command="{Binding ShrinkFontSizeCommand}" ToolTip.Tip="Decrease Font Size (Ctrl+[)">
+              <TextBlock Text="A▼" FontSize="9.5" FontWeight="SemiBold" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <!-- M3 Expressive Connected Formatting Group -->
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="m3-group-start icon" Classes.active="{Binding IsBoldActive}" Command="{Binding ToggleBoldCommand}" ToolTip.Tip="Bold (Ctrl+B)">
+              <TextBlock Text="B" FontWeight="Bold" />
+            </Button>
+            <Button Classes="m3-group-middle icon" Classes.active="{Binding IsItalicActive}" Command="{Binding ToggleItalicCommand}" ToolTip.Tip="Italic (Ctrl+I)">
+              <TextBlock Text="I" FontStyle="Italic" />
+            </Button>
+            <Button Classes="m3-group-middle icon" Classes.active="{Binding IsUnderlineActive}" Command="{Binding ToggleUnderlineCommand}" ToolTip.Tip="Underline (Ctrl+U)">
+              <TextBlock Text="U" TextDecorations="Underline" />
+            </Button>
+            <Button Classes="m3-group-middle icon" Classes.active="{Binding IsStrikethroughActive}" Command="{Binding ToggleStrikethroughCommand}" ToolTip.Tip="Strikethrough">
+              <TextBlock Text="ab" TextDecorations="Strikethrough" FontSize="11" />
+            </Button>
+            <Button Classes="m3-group-middle icon" Classes.active="{Binding IsSubscriptActive}" Command="{Binding ToggleSubscriptCommand}" ToolTip.Tip="Subscript">
+              <TextBlock Text="x₂" FontSize="11" />
+            </Button>
+            <Button Classes="m3-group-end icon" Classes.active="{Binding IsSuperscriptActive}" Command="{Binding ToggleSuperscriptCommand}" ToolTip.Tip="Superscript">
+              <TextBlock Text="x²" FontSize="11" />
+            </Button>
+          </StackPanel>
+
+          <!-- Highlight Picker Flyout -->
+          <Button Classes="ribbon-btn" Width="32" Height="26" Padding="0" ToolTip.Tip="Text Highlight Color">
+            <Border CornerRadius="4" Background="#FFF59D" Padding="4,1">
+              <TextBlock Text="ab" FontSize="11" FontWeight="SemiBold" Foreground="#191B23" />
+            </Border>
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <StackPanel Spacing="8" Width="176">
+                  <TextBlock Text="Highlight Color" Classes="m3-label-medium" />
+                  <UniformGrid Columns="4" Rows="2">
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyHighlightColorCommand}" CommandParameter="#FFF59D" Background="#FFF59D" ToolTip.Tip="Yellow" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyHighlightColorCommand}" CommandParameter="#A5D6A7" Background="#A5D6A7" ToolTip.Tip="Green" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyHighlightColorCommand}" CommandParameter="#80DEEA" Background="#80DEEA" ToolTip.Tip="Cyan" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyHighlightColorCommand}" CommandParameter="#90CAF9" Background="#90CAF9" ToolTip.Tip="Blue" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyHighlightColorCommand}" CommandParameter="#F48FB1" Background="#F48FB1" ToolTip.Tip="Pink" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyHighlightColorCommand}" CommandParameter="#EF9A9A" Background="#EF9A9A" ToolTip.Tip="Red" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyHighlightColorCommand}" CommandParameter="#E5E7EB" Background="#E5E7EB" ToolTip.Tip="Gray" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyHighlightColorCommand}" CommandParameter="NONE" ToolTip.Tip="No Color"><TextBlock Text="✕" FontSize="11" /></Button>
+                  </UniformGrid>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+
+          <!-- Font Color Picker Flyout -->
+          <Button Classes="ribbon-btn" Width="32" Height="26" Padding="0" ToolTip.Tip="Font Color">
+            <StackPanel Spacing="1" HorizontalAlignment="Center">
+              <TextBlock Text="A" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+              <Border Height="3" Width="14" CornerRadius="1.5" Background="{DynamicResource M3PrimaryBrush}" />
+            </StackPanel>
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <StackPanel Spacing="8" Width="176">
+                  <TextBlock Text="Font Color" Classes="m3-label-medium" />
+                  <UniformGrid Columns="4" Rows="2">
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyTextColorCommand}" CommandParameter="#1F1F1F" Background="#1F1F1F" ToolTip.Tip="Black" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyTextColorCommand}" CommandParameter="#5C5C5C" Background="#5C5C5C" ToolTip.Tip="Dark Gray" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyTextColorCommand}" CommandParameter="#3B5BA9" Background="#3B5BA9" ToolTip.Tip="Indigo" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyTextColorCommand}" CommandParameter="#0F766E" Background="#0F766E" ToolTip.Tip="Teal" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyTextColorCommand}" CommandParameter="#107C41" Background="#107C41" ToolTip.Tip="Green" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyTextColorCommand}" CommandParameter="#B72B2B" Background="#B72B2B" ToolTip.Tip="Red" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyTextColorCommand}" CommandParameter="#C2410C" Background="#C2410C" ToolTip.Tip="Orange" />
+                    <Button Classes="ribbon-btn" Margin="3" Width="32" Height="24" Padding="0" CornerRadius="6" Command="{Binding ApplyTextColorCommand}" CommandParameter="#6B21A8" Background="#6B21A8" ToolTip.Tip="Purple" />
+                  </UniformGrid>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Font" Classes="office-group-caption" />
+    </Grid>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Paragraph Group -->
+    <Grid RowDefinitions="*,14" Margin="0,0,2,0">
+      <StackPanel Grid.Row="0" Spacing="4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="m3-group-start icon" Classes.active="{Binding IsBulletActive}" Command="{Binding ToggleBulletListCommand}" ToolTip.Tip="Bullets (Ctrl+Shift+L)">
+            <m3:SymbolIcon Data="{StaticResource IconBulletList}" IconSize="16" />
+          </Button>
+          <Button Classes="m3-group-middle icon" Classes.active="{Binding IsNumberedActive}" Command="{Binding ToggleNumberedListCommand}" ToolTip.Tip="Numbering">
+            <m3:SymbolIcon Data="{StaticResource IconNumberList}" IconSize="16" />
+          </Button>
+          <Button Classes="m3-group-middle icon" Command="{Binding DecreaseIndentCommand}" ToolTip.Tip="Decrease Indent (Shift+Tab)">
+            <m3:SymbolIcon Data="{StaticResource IconIndentDec}" IconSize="16" />
+          </Button>
+          <Button Classes="m3-group-end icon" Command="{Binding IncreaseIndentCommand}" ToolTip.Tip="Increase Indent (Tab)">
+            <m3:SymbolIcon Data="{StaticResource IconIndentInc}" IconSize="16" />
+          </Button>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="m3-group-start icon" Classes.active="{Binding IsAlignLeft}" Command="{Binding SetAlignmentCommand}" CommandParameter="Left" ToolTip.Tip="Align Left (Ctrl+L)">
+              <m3:SymbolIcon Data="{StaticResource IconAlignLeft}" IconSize="16" />
+            </Button>
+            <Button Classes="m3-group-middle icon" Classes.active="{Binding IsAlignCenter}" Command="{Binding SetAlignmentCommand}" CommandParameter="Center" ToolTip.Tip="Center (Ctrl+E)">
+              <m3:SymbolIcon Data="{StaticResource IconAlignCenter}" IconSize="16" />
+            </Button>
+            <Button Classes="m3-group-middle icon" Classes.active="{Binding IsAlignRight}" Command="{Binding SetAlignmentCommand}" CommandParameter="Right" ToolTip.Tip="Align Right (Ctrl+R)">
+              <m3:SymbolIcon Data="{StaticResource IconAlignRight}" IconSize="16" />
+            </Button>
+            <Button Classes="m3-group-end icon" Classes.active="{Binding IsAlignJustify}" Command="{Binding SetAlignmentCommand}" CommandParameter="Justify" ToolTip.Tip="Justify (Ctrl+J)">
+              <m3:SymbolIcon Data="{StaticResource IconAlignJustify}" IconSize="16" />
+            </Button>
+          </StackPanel>
+
+          <Button Classes="ribbon-btn icon-btn" Width="28" Height="26" Padding="0" ToolTip.Tip="Line Spacing">
+            <m3:SymbolIcon Data="{StaticResource IconLineSpacing}" IconSize="16" />
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="1.0 (Single)" Command="{Binding SetLineSpacingCommand}" CommandParameter="1.0" />
+                <MenuItem Header="1.15 (Default)" Command="{Binding SetLineSpacingCommand}" CommandParameter="1.15" />
+                <MenuItem Header="1.5" Command="{Binding SetLineSpacingCommand}" CommandParameter="1.5" />
+                <MenuItem Header="2.0 (Double)" Command="{Binding SetLineSpacingCommand}" CommandParameter="2.0" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Paragraph" Classes="office-group-caption" />
+    </Grid>
+
+    <Border Classes="ribbon-divider" />
+
+    <!-- Styles Gallery -->
+    <Grid RowDefinitions="*,14">
+      <StackPanel Grid.Row="0" Spacing="4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="ribbon-btn" Height="26" Padding="10,0" Command="{Binding ApplyStyleCommand}" CommandParameter="Normal" ToolTip.Tip="Normal">
+            <TextBlock Text="Normal" FontSize="11.5" />
+          </Button>
+          <Button Classes="ribbon-btn" Height="26" Padding="10,0" Command="{Binding ApplyStyleCommand}" CommandParameter="Heading1" ToolTip.Tip="Heading 1">
+            <TextBlock Text="Heading 1" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource M3PrimaryBrush}" />
+          </Button>
+          <Button Classes="ribbon-btn" Height="26" Padding="10,0" Command="{Binding ApplyStyleCommand}" CommandParameter="Heading2" ToolTip.Tip="Heading 2">
+            <TextBlock Text="Heading 2" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource M3PrimaryBrush}" />
+          </Button>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="ribbon-btn" Height="26" Padding="10,0" Command="{Binding ApplyStyleCommand}" CommandParameter="Heading3" ToolTip.Tip="Heading 3">
+            <TextBlock Text="Heading 3" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
+          </Button>
+          <Button Classes="ribbon-btn" Height="26" Padding="10,0" Command="{Binding ApplyStyleCommand}" CommandParameter="Title" ToolTip.Tip="Title">
+            <TextBlock Text="Title" FontSize="12" FontWeight="Bold" />
+          </Button>
+          <Button Classes="ribbon-btn" Height="26" Padding="10,0" Command="{Binding ApplyStyleCommand}" CommandParameter="Quote" ToolTip.Tip="Quote">
+            <TextBlock Text="Quote" FontSize="11.5" FontStyle="Italic" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+          </Button>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Styles" Classes="office-group-caption" />
+    </Grid>
+  </StackPanel>
+</UserControl>

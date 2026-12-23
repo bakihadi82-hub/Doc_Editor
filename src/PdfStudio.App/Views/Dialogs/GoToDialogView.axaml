@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:motion="using:PdfStudio.App.Motion"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.GoToDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsHitTestVisible="{Binding IsPageJumpEditing}">
+  <Grid Classes="office-modal-overlay" Classes.open="{Binding IsPageJumpEditing}">
+    <Border Background="{DynamicResource ModalScrimBrush}" />
+    <Border Width="340" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" Padding="20">
+      <StackPanel Spacing="12">
+        <TextBlock Text="Go To" Classes="office-dialog-title" />
+        <TextBlock Text="{Binding GoToPromptLabel}"
+                   FontSize="12"
+                   Foreground="{DynamicResource TextSecondaryBrush}" />
+        <TextBox x:Name="GoToInputBox"
+                 Text="{Binding PageJumpInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 Height="28"
+                 FontSize="12.5"
+                 VerticalContentAlignment="Center"
+                 KeyDown="GoToInputBox_OnKeyDown" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="office-primary" Command="{Binding CommitPageJumpCommand}" Padding="14,5">
+            <TextBlock Text="Go" />
+          </Button>
+          <Button Classes="office-secondary" Command="{Binding CancelPageJumpCommand}" Padding="12,5">
+            <TextBlock Text="Cancel" />
+          </Button>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

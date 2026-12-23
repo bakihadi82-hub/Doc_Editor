@@ -1,19 +1,210 @@
 using SkiaSharp;
+using Svg.Skia;
 
 namespace PdfStudio.Core.Formats;
 
+public sealed class ImageDocumentData : IDisposable
+{
+    public List<SKBitmap> Frames { get; } = [];
+    public List<int> FrameDelaysMs { get; } = [];
+    public bool IsAnimatedGif { get; set; }
+    public bool IsMultiPageTiff { get; set; }
+    public bool IsVectorSvg { get; set; }
+
+    public void Dispose()
+    {
+        foreach (var frame in Frames) frame.Dispose();
+        Frames.Clear();
+    }
+}
+
 public static class ImageDocumentService
 {
-    public static Task<SKBitmap> LoadAsync(string filePath, CancellationToken ct = default)
+    public static async Task<SKBitmap> LoadAsync(string filePath, CancellationToken ct = default)
+    {
+        using var data = await LoadDocumentAsync(filePath, ct).ConfigureAwait(false);
+        if (data.Frames.Count == 0)
+            throw new InvalidDataException($"Could not decode image: {Path.GetFileName(filePath)}");
+        var first = data.Frames[0];
+        data.Frames.RemoveAt(0);
+        return first;
+    }
+
+    public static Task<ImageDocumentData> LoadDocumentAsync(string filePath, CancellationToken ct = default)
     {
         return Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
             byte[] bytes = File.ReadAllBytes(filePath);
-            var decoded = SKBitmap.Decode(bytes)
-                          ?? throw new InvalidDataException($"Could not decode image: {Path.GetFileName(filePath)}");
-            return decoded;
+            var doc = new ImageDocumentData();
+
+            if (ext == ".svg")
+            {
+                doc.IsVectorSvg = true;
+                doc.Frames.Add(DecodeSvg(bytes, filePath));
+                doc.FrameDelaysMs.Add(0);
+                return doc;
+            }
+
+            if (ext is ".tiff" or ".tif")
+            {
+                var pages = TiffImageCodec.DecodePages(bytes);
+                if (pages.Count > 0)
+                {
+                    doc.IsMultiPageTiff = pages.Count > 1;
+                    doc.Frames.AddRange(pages);
+                    doc.FrameDelaysMs.AddRange(Enumerable.Repeat(0, pages.Count));
+                    return doc;
+                }
+            }
+
+            if (ext == ".gif")
+            {
+                var (frames, delays) = DecodeGifFrames(bytes, filePath);
+                if (frames.Count > 0)
+                {
+                    doc.IsAnimatedGif = frames.Count > 1;
+                    doc.Frames.AddRange(frames);
+                    doc.FrameDelaysMs.AddRange(delays);
+                    return doc;
+                }
+            }
+
+            // Standard raster decode with EXIF orientation auto-fix.
+            using var skData = SKData.CreateCopy(bytes);
+            using var codec = SKCodec.Create(skData);
+            if (codec is not null)
+            {
+                var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+                var raw = new SKBitmap(info);
+                var res = codec.GetPixels(info, raw.GetPixels());
+                if (res == SKCodecResult.Success || res == SKCodecResult.IncompleteInput)
+                {
+                    var oriented = ApplyExifOrientation(raw, codec.EncodedOrigin);
+                    if (!ReferenceEquals(oriented, raw)) raw.Dispose();
+                    doc.Frames.Add(oriented);
+                    doc.FrameDelaysMs.Add(0);
+                    return doc;
+                }
+                raw.Dispose();
+            }
+
+            var fallback = SKBitmap.Decode(bytes)
+                           ?? throw new InvalidDataException($"Could not decode image: {Path.GetFileName(filePath)}");
+            doc.Frames.Add(fallback);
+            doc.FrameDelaysMs.Add(0);
+            return doc;
         }, ct);
+    }
+
+    private static SKBitmap DecodeSvg(byte[] bytes, string filePath)
+    {
+        using var svg = new SKSvg();
+        using var ms = new MemoryStream(bytes, writable: false);
+        svg.Load(ms);
+        var pic = svg.Picture ?? throw new InvalidDataException($"Could not decode SVG vector image: {Path.GetFileName(filePath)}");
+
+        var bounds = pic.CullRect;
+        float w = Math.Max(1f, bounds.Width);
+        float h = Math.Max(1f, bounds.Height);
+        float scale = 1f;
+        float maxEdge = Math.Max(w, h);
+        if (maxEdge < 1024f) scale = 1024f / maxEdge;
+        else if (maxEdge > 4096f) scale = 4096f / maxEdge;
+
+        int outW = Math.Max(16, (int)Math.Ceiling(w * scale));
+        int outH = Math.Max(16, (int)Math.Ceiling(h * scale));
+        var bmp = new SKBitmap(outW, outH, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(bmp);
+        canvas.Clear(SKColors.Transparent);
+        canvas.Scale(scale);
+        canvas.Translate(-bounds.Left, -bounds.Top);
+        canvas.DrawPicture(pic);
+        return bmp;
+    }
+
+    private static (List<SKBitmap> Frames, List<int> Delays) DecodeGifFrames(byte[] bytes, string filePath)
+    {
+        var frames = new List<SKBitmap>();
+        var delays = new List<int>();
+        using var skData = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(skData);
+        if (codec is null) return (frames, delays);
+
+        int count = Math.Max(1, codec.FrameCount);
+        var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var frameInfos = codec.FrameInfo;
+
+        SKBitmap? prior = null;
+        for (int i = 0; i < count; i++)
+        {
+            var bmp = new SKBitmap(info);
+            var opts = new SKCodecOptions(i, prior is not null ? Math.Max(0, i - 1) : -1);
+            if (prior is not null)
+            {
+                using var c = new SKCanvas(bmp);
+                c.DrawBitmap(prior, 0, 0);
+            }
+            var res = codec.GetPixels(info, bmp.GetPixels(), opts);
+            if (res != SKCodecResult.Success && res != SKCodecResult.IncompleteInput)
+            {
+                bmp.Dispose();
+                if (i == 0) break;
+                continue;
+            }
+            prior = bmp;
+            frames.Add(bmp);
+            int delay = frameInfos is not null && i < frameInfos.Length && frameInfos[i].Duration > 0
+                ? frameInfos[i].Duration
+                : 100;
+            delays.Add(delay);
+        }
+
+        if (frames.Count == 0)
+        {
+            var single = SKBitmap.Decode(bytes)
+                         ?? throw new InvalidDataException($"Could not decode GIF image: {Path.GetFileName(filePath)}");
+            frames.Add(single);
+            delays.Add(0);
+        }
+
+        return (frames, delays);
+    }
+
+    private static SKBitmap ApplyExifOrientation(SKBitmap src, SKEncodedOrigin origin) => origin switch
+    {
+        SKEncodedOrigin.TopRight => FlipHorizontal(src),
+        SKEncodedOrigin.BottomRight => Rotate180(src),
+        SKEncodedOrigin.BottomLeft => FlipVertical(src),
+        SKEncodedOrigin.LeftTop => Transpose(src),
+        SKEncodedOrigin.RightTop => Rotate90Cw(src),
+        SKEncodedOrigin.RightBottom => Transverse(src),
+        SKEncodedOrigin.LeftBottom => Rotate90Ccw(src),
+        _ => src
+    };
+
+    private static SKBitmap Rotate180(SKBitmap src)
+    {
+        var bmp = new SKBitmap(src.Width, src.Height, src.ColorType, src.AlphaType);
+        using var canvas = new SKCanvas(bmp);
+        canvas.Clear(SKColors.Transparent);
+        canvas.Translate(src.Width, src.Height);
+        canvas.RotateDegrees(180);
+        canvas.DrawBitmap(src, 0, 0);
+        return bmp;
+    }
+
+    private static SKBitmap Transpose(SKBitmap src)
+    {
+        using var flipped = FlipHorizontal(src);
+        return Rotate90Ccw(flipped);
+    }
+
+    private static SKBitmap Transverse(SKBitmap src)
+    {
+        using var flipped = FlipHorizontal(src);
+        return Rotate90Cw(flipped);
     }
 
     public static SKBitmap CloneBitmap(SKBitmap source)
@@ -95,10 +286,7 @@ public static class ImageDocumentService
     public static byte[] EncodeBytes(SKBitmap bitmap, string extension)
     {
         string ext = extension.Trim().ToLowerInvariant();
-        if (ext == ".bmp")
-        {
-            return EncodeBmp(bitmap);
-        }
+        if (ext == ".bmp") return EncodeBmp(bitmap);
 
         var fmt = ext switch
         {
@@ -111,9 +299,7 @@ public static class ImageDocumentService
         using var image = SKImage.FromBitmap(bitmap);
         using var data = image.Encode(fmt, quality);
         if (data is null)
-        {
             throw new InvalidOperationException($"Failed to encode image as {fmt}.");
-        }
         return data.ToArray();
     }
 
@@ -133,9 +319,7 @@ public static class ImageDocumentService
 
                 var info = new FileInfo(tempPath);
                 if (!info.Exists || info.Length == 0)
-                {
                     throw new IOException("Atomic image save verification failed.");
-                }
 
                 File.Move(tempPath, targetFilePath, overwrite: true);
             }
@@ -151,7 +335,6 @@ public static class ImageDocumentService
 
     private static byte[] EncodeBmp(SKBitmap source)
     {
-        // Standard 32-bit BGRA Windows BMP (top-down via negative height)
         using var bgra = source.Copy(SKColorType.Bgra8888);
         int width = bgra.Width;
         int height = bgra.Height;
@@ -162,21 +345,18 @@ public static class ImageDocumentService
         using var ms = new MemoryStream(fileSize);
         using var bw = new BinaryWriter(ms);
 
-        // BITMAPFILEHEADER (14 bytes)
         bw.Write((byte)'B');
         bw.Write((byte)'M');
         bw.Write(fileSize);
         bw.Write((short)0);
         bw.Write((short)0);
         bw.Write(54);
-
-        // BITMAPINFOHEADER (40 bytes)
         bw.Write(40);
         bw.Write(width);
-        bw.Write(-height); // top-down
+        bw.Write(-height);
         bw.Write((short)1);
         bw.Write((short)32);
-        bw.Write(0); // BI_RGB
+        bw.Write(0);
         bw.Write(imageSize);
         bw.Write(2835);
         bw.Write(2835);

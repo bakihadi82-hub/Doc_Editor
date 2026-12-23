@@ -1,96 +1,190 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Editors.SpreadsheetEditorView"
              x:DataType="vm:SpreadsheetWorkspaceViewModel"
-             Background="{DynamicResource CanvasBackgroundBrush}">
-  <Grid RowDefinitions="40,*,36">
-    <!-- Quick Find & Replace Toolbar -->
+             UseLayoutRounding="True"
+             Background="{DynamicResource DeskCanvasBackgroundBrush}">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,28">
+    <!-- Row 0: Excel-Style Formula Bar (cell reference + fx + formula editor; formatting stays in shared top Ribbon) -->
     <Border Grid.Row="0"
-            Background="{DynamicResource PanelBackgroundBrush}"
+            Height="34"
+            Background="{DynamicResource M3SurfaceContainerLowBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="0,0,0,1"
-            Padding="14,0">
-      <StackPanel Orientation="Horizontal"
-                  Spacing="6"
-                  VerticalAlignment="Center">
-        <TextBox x:Name="FindBox"
-                 Text="{Binding FindQuery, Mode=TwoWay}"
-                 Width="160"
-                 Height="26"
-                 FontSize="11.5"
-                 PlaceholderText="Find in workbook…"
-                 KeyDown="OnFindBoxKeyDown" />
-        <TextBox Text="{Binding ReplaceText, Mode=TwoWay}"
-                 Width="145"
-                 Height="26"
-                 FontSize="11.5"
-                 PlaceholderText="Replace with…" />
-        <Button Content="Replace"
-                Classes="linear-ghost"
-                Height="26"
-                Padding="8,0"
-                FontSize="11.5"
-                Click="OnReplaceClick" />
-        <Button Content="All"
-                Classes="linear-ghost"
-                Height="26"
-                Padding="8,0"
-                FontSize="11.5"
-                Click="OnReplaceAllClick" />
-        <TextBlock Text="{Binding SearchStatusLabel}"
-                   FontSize="11"
+            Padding="6,2">
+      <Grid ColumnDefinitions="64,Auto,1,*,Auto">
+        <Border Grid.Column="0"
+                Background="{DynamicResource InputBackgroundBrush}"
+                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="6,0"
+                VerticalAlignment="Center"
+                Height="24">
+          <TextBlock x:Name="NameBoxText"
+                     Text="{Binding ActiveCellReference}"
+                     FontSize="11.5"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     VerticalAlignment="Center"
+                     HorizontalAlignment="Center" />
+        </Border>
+
+        <TextBlock Grid.Column="1"
+                   Text="fx"
+                   FontStyle="Italic"
+                   FontWeight="SemiBold"
+                   FontSize="12"
                    Foreground="{DynamicResource TextSecondaryBrush}"
-                   VerticalAlignment="Center" />
-      </StackPanel>
+                   VerticalAlignment="Center"
+                   Margin="10,0,8,0" />
+
+        <Border Grid.Column="2"
+                Width="1"
+                Height="16"
+                Background="{DynamicResource HairlineBorderBrush}"
+                VerticalAlignment="Center"
+                Margin="0,0,6,0" />
+
+        <TextBox Grid.Column="3"
+                 x:Name="FormulaBarInput"
+                 Text="{Binding FormulaBarText, Mode=TwoWay}"
+                 IsReadOnly="{Binding IsReadOnly}"
+                 PlaceholderText="Enter value or formula (e.g. =SUM(B2:B10))"
+                 FontSize="12"
+                 Height="24"
+                 MinHeight="24"
+                 Padding="6,2"
+                 VerticalContentAlignment="Center"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 KeyDown="FormulaBar_OnKeyDown" />
+
+        <Button Grid.Column="4"
+                Classes="qat-btn"
+                Width="22"
+                Height="24"
+                Command="{Binding CommitFormulaBarCommand}"
+                IsEnabled="{Binding !IsReadOnly}"
+                ToolTip.Tip="Commit Formula (Enter)"
+                Margin="4,0,0,0">
+          <m3:SymbolIcon Data="{StaticResource IconCheck}" IconSize="15" />
+        </Button>
+      </Grid>
     </Border>
 
-    <!-- Virtualized high-speed DataGrid -->
+    <!-- Row 1: Legacy .xls Read-Only Preview Banner -->
+    <Border Grid.Row="1"
+            IsVisible="{Binding HasLegacyBanner}"
+            Background="{DynamicResource WarningBannerBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="10,5">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Grid.Column="0"
+                   Text="{Binding LegacyBannerMessage}"
+                   FontSize="12"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Center" />
+        <Button Grid.Column="1"
+                Classes="office-secondary"
+                Content="Convert with LibreOffice"
+                Command="{Binding ConvertLegacyWithLibreOfficeCommand}"
+                IsVisible="{Binding CanConvertLegacyWithLibreOffice}"
+                Padding="10,3"
+                Margin="8,0,0,0"
+                FontSize="11.5" />
+        <Button Grid.Column="2"
+                Classes="qat-btn"
+                Width="22"
+                Height="24"
+                Margin="6,0,0,0"
+                Command="{Binding DismissLegacyBannerCommand}"
+                ToolTip.Tip="Dismiss">
+          <m3:SymbolIcon Data="{StaticResource IconClose}" IconSize="13" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Row 2: Frozen Top Header Row Strip -->
+    <Border Grid.Row="2"
+            IsVisible="{Binding FreezeTopRow}"
+            Background="{DynamicResource AppChromeBackgroundBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="44,3,8,3">
+      <ItemsControl ItemsSource="{Binding FrozenHeaderCells}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Border MinWidth="96"
+                    Padding="6,2"
+                    BorderBrush="{DynamicResource HairlineBorderBrush}"
+                    BorderThickness="0,0,1,0">
+              <TextBlock Text="{Binding}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis"
+                         Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+
+    <!-- Row 3: Virtualized DataGrid -->
     <DataGrid x:Name="SheetGrid"
-              Grid.Row="1"
+              Grid.Row="3"
               ItemsSource="{Binding ActiveSheet.Rows}"
               SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
               AutoGenerateColumns="False"
               CanUserReorderColumns="False"
               CanUserResizeColumns="True"
               CanUserSortColumns="True"
-              IsReadOnly="False"
+              IsReadOnly="{Binding IsReadOnly}"
               SelectionMode="Single"
               HeadersVisibility="All"
               GridLinesVisibility="All"
-              RowHeight="28"
-              ColumnHeaderHeight="30"
-              Background="{DynamicResource FloatingToolbarBrush}"
+              RowHeight="24"
+              ColumnHeaderHeight="26"
+              Background="{DynamicResource RibbonSurfaceBrush}"
               Foreground="{DynamicResource TextPrimaryBrush}"
               BorderThickness="0"
-              FontSize="12.5" />
+              FontSize="12" />
 
-    <!-- Bottom Worksheet Strip -->
-    <Border Grid.Row="2"
-            Background="{DynamicResource PanelBackgroundBrush}"
+    <!-- Row 4: Bottom Worksheet Strip -->
+    <Border Grid.Row="4"
+            Background="{DynamicResource AppChromeBackgroundBrush}"
             BorderBrush="{DynamicResource HairlineBorderBrush}"
             BorderThickness="0,1,0,0"
-            Padding="10,0">
+            Padding="8,0">
       <Grid ColumnDefinitions="*,Auto">
         <ScrollViewer Grid.Column="0"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled">
-          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
             <ItemsControl ItemsSource="{Binding Sheets}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="4" />
+                  <StackPanel Orientation="Horizontal" Spacing="2" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SpreadsheetSheetViewModel">
                   <Button Command="{Binding $parent[UserControl].((vm:SpreadsheetWorkspaceViewModel)DataContext).SelectSheetCommand}"
                           CommandParameter="{Binding}"
-                          Classes="linear-ghost"
+                          Classes="ribbon-btn"
                           Classes.active="{Binding IsActive}"
-                          Height="26"
+                          Height="24"
                           Padding="10,0">
-                    <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" FontSize="11.5" VerticalAlignment="Center" />
                   </Button>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -98,21 +192,19 @@
 
             <Button Command="{Binding AddSheetCommand}"
                     ToolTip.Tip="Add Worksheet"
-                    Classes="linear-ghost"
-                    Width="26"
-                    Height="26"
-                    Padding="0">
-              <TextBlock Text="+" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    Classes="qat-btn"
+                    Width="22"
+                    Height="24">
+              <m3:SymbolIcon Data="{StaticResource IconPlus}" IconSize="14" />
             </Button>
           </StackPanel>
         </ScrollViewer>
 
         <TextBlock Grid.Column="1"
                    Text="{Binding ContextStatusText}"
-                   FontSize="11.5"
-                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   Classes="office-status"
                    VerticalAlignment="Center"
-                   Margin="12,0,4,0" />
+                   Margin="10,0,2,0" />
       </Grid>
     </Border>
   </Grid>

@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:motion="using:PdfStudio.App.Motion"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.SignatureDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsHitTestVisible="{Binding IsSignatureModalOpen}">
+  <Grid Classes="office-modal-overlay" Classes.open="{Binding IsSignatureModalOpen}">
+    <Border Background="{DynamicResource ModalScrimBrush}" PointerPressed="SignatureBackdrop_OnPointerPressed" />
+    <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" Padding="20">
+      <StackPanel Spacing="14">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Signature" Classes="office-dialog-title" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="qat-btn" Command="{Binding CloseSignatureModalCommand}">
+            <m3:SymbolIcon Data="{StaticResource IconCloseWin}" IconSize="14" />
+          </Button>
+        </Grid>
+
+        <Border Background="#FFFFFF" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="3" Height="180" ClipToBounds="True">
+          <Canvas x:Name="SignaturePadCanvas"
+                  Background="#FFFFFF"
+                  Cursor="Cross"
+                  PointerPressed="SignaturePad_OnPointerPressed"
+                  PointerMoved="SignaturePad_OnPointerMoved"
+                  PointerReleased="SignaturePad_OnPointerReleased" />
+        </Border>
+
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+          <Button Grid.Column="0" Classes="office-secondary" Command="{Binding ClearSignaturePadCommand}" Margin="0,0,8,0">
+            <TextBlock Text="Clear" />
+          </Button>
+          <Button Grid.Column="1" Classes="office-secondary" Command="{Binding ImportSignaturePngCommand}">
+            <TextBlock Text="Import PNG…" />
+          </Button>
+          <Button Grid.Column="3" Classes="office-primary" Click="PlaceDrawnSignature_OnClick">
+            <TextBlock Text="Place Signature" />
+          </Button>
+        </Grid>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

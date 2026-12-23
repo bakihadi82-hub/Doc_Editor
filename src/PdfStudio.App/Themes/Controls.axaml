@@ -1,14 +1,11 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="using:PdfStudio.App.Controls">
+        xmlns:m3="using:PdfStudio.App.Controls.M3">
 
-  <!-- 1.5px stroke icon convention -->
+  <!-- Legacy Path fallback styled cleanly as filled optical glyph if any unmigrated Path remains -->
   <Style Selector="Path.icon-stroke">
-    <Setter Property="Stroke" Value="{Binding $parent[TemplatedControl].Foreground}" />
-    <Setter Property="StrokeThickness" Value="1.5" />
-    <Setter Property="StrokeLineCap" Value="Round" />
-    <Setter Property="StrokeJoin" Value="Round" />
-    <Setter Property="Fill" Value="Transparent" />
+    <Setter Property="Fill" Value="{Binding $parent[TemplatedControl].Foreground}" />
+    <Setter Property="StrokeThickness" Value="0" />
     <Setter Property="Stretch" Value="Uniform" />
     <Setter Property="Width" Value="15" />
     <Setter Property="Height" Value="15" />
@@ -16,203 +13,83 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <!-- Linear/Figma Ghost Button: 6px radius, 160ms cubic-bezier(0.16, 1, 0.3, 1) -->
-  <Style Selector="Button.linear-ghost">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="8,5" />
-    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="13" />
-    <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.16">
-          <BrushTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </BrushTransition.Easing>
-        </BrushTransition>
-        <BrushTransition Property="Foreground" Duration="0:0:0.16">
-          <BrushTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </BrushTransition.Easing>
-        </BrushTransition>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1">
-          <TransformOperationsTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </TransformOperationsTransition.Easing>
-        </TransformOperationsTransition>
-      </Transitions>
-    </Setter>
-  </Style>
-
-  <Style Selector="Button.linear-ghost:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}" />
-  </Style>
-  <Style Selector="Button.linear-ghost:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-  <Style Selector="Button.linear-ghost:pressed">
-    <Setter Property="RenderTransform" Value="scale(0.97)" />
-  </Style>
-  <Style Selector="Button.linear-ghost.active">
-    <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-  </Style>
-  <Style Selector="Button.linear-ghost.active /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-  </Style>
-  <Style Selector="Button.linear-ghost.active:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-  </Style>
-  <Style Selector="Button.linear-ghost.active:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-  </Style>
-
-  <!-- Document Tab Elevation (Subtle inactive vs Elevated active tab) -->
-  <Style Selector="Border.doc-tab">
-    <Setter Property="Background" Value="{DynamicResource PanelSubtleBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource HairlineBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="8,3" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.16" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.16" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="Border.doc-tab.active">
-    <Setter Property="Background" Value="{DynamicResource FloatingToolbarBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource FloatingBorderBrush}" />
-  </Style>
-
-  <!-- Browser-Style Integrated Titlebar Tabs -->
-  <Style Selector="Border.browser-tab">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="1,1,1,0" />
-    <Setter Property="CornerRadius" Value="8,8,0,0" />
-    <Setter Property="Padding" Value="8,4" />
-    <Setter Property="MinWidth" Value="120" />
-    <Setter Property="MaxWidth" Value="230" />
-    <Setter Property="Height" Value="33" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.14" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="Border.browser-tab:pointerover">
-    <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}" />
-  </Style>
-  <Style Selector="Border.browser-tab.active">
-    <Setter Property="Background" Value="{DynamicResource FloatingToolbarBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource HairlineBorderBrush}" />
-  </Style>
-  <Style Selector="Border.browser-tab.pinned">
-    <Setter Property="MinWidth" Value="108" />
-    <Setter Property="MaxWidth" Value="150" />
-  </Style>
-  <Style Selector="Border.browser-tab Button.tab-close-btn">
-    <Setter Property="Opacity" Value="0" />
+  <!-- SymbolIcon inherits parent TemplatedControl foreground cleanly -->
+  <Style Selector="m3|SymbolIcon">
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <Style Selector="Border.browser-tab.active Button.tab-close-btn">
-    <Setter Property="Opacity" Value="0.72" />
-    <Setter Property="IsHitTestVisible" Value="True" />
-  </Style>
-  <Style Selector="Border.browser-tab:pointerover Button.tab-close-btn">
-    <Setter Property="Opacity" Value="1" />
-    <Setter Property="IsHitTestVisible" Value="True" />
-  </Style>
-  <Style Selector="Border.browser-tab.dirty Button.tab-close-btn">
-    <Setter Property="Opacity" Value="0" />
-    <Setter Property="IsHitTestVisible" Value="False" />
-  </Style>
-  <Style Selector="Border.browser-tab.dirty:pointerover Button.tab-close-btn">
-    <Setter Property="Opacity" Value="1" />
-    <Setter Property="IsHitTestVisible" Value="True" />
-  </Style>
-  <Style Selector="Border.browser-tab Ellipse.tab-dirty-dot">
-    <Setter Property="Opacity" Value="1" />
-  </Style>
-  <Style Selector="Border.browser-tab:pointerover Ellipse.tab-dirty-dot">
-    <Setter Property="Opacity" Value="0" />
-  </Style>
-  <Style Selector="Border.selected-block">
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+
+  <!-- Global focus ring hygiene for mouse-first M3 desktop -->
+  <Style Selector="Button:focus-visible /template/ ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
   </Style>
 
-  <!-- Save Pill Button (subtle when clean, primary accent pill when dirty) -->
-  <Style Selector="Button.save-pill">
-    <Setter Property="Background" Value="{DynamicResource PanelSubtleBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource HairlineBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="10,4" />
-    <Setter Property="Height" Value="26" />
-    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.16" />
-        <BrushTransition Property="Foreground" Duration="0:0:0.16" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.16" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="Button.save-pill:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource FloatingBorderBrush}" />
-  </Style>
-  <Style Selector="Button.save-pill:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-  <Style Selector="Button.save-pill.dirty">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-  </Style>
-  <Style Selector="Button.save-pill.dirty /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-  </Style>
-  <Style Selector="Button.save-pill.dirty:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
-  </Style>
-  <Style Selector="Button.save-pill.dirty:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
-  </Style>
-
-  <!-- Compact 28x28 Icon Button -->
-  <Style Selector="Button.icon-btn">
+  <!-- ========================================================================= -->
+  <!-- Quick Access & Icon Buttons (pill -> rounded square morph on press/active) -->
+  <!-- ========================================================================= -->
+  <Style Selector="Button.qat-btn, Button.m3-icon-btn">
     <Setter Property="Width" Value="28" />
     <Setter Property="Height" Value="28" />
     <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceVariantBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.qat-btn:pointerover, Button.m3-icon-btn:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.qat-btn:pointerover /template/ ContentPresenter, Button.m3-icon-btn:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.qat-btn:pressed, Button.m3-icon-btn:pressed">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="RenderTransform" Value="scale(0.94)" />
+  </Style>
+  <Style Selector="Button.qat-btn:pressed /template/ ContentPresenter, Button.m3-icon-btn:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StatePressedBrush}" />
+  </Style>
+  <Style Selector="Button.qat-btn.active, Button.m3-icon-btn.active">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.qat-btn.active /template/ ContentPresenter, Button.m3-icon-btn.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.qat-btn.active:pointerover /template/ ContentPresenter, Button.m3-icon-btn.active:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3TonalHoverBrush}" />
+  </Style>
+  <Style Selector="Button.qat-btn:disabled, Button.m3-icon-btn:disabled">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.qat-btn:disabled /template/ ContentPresenter, Button.m3-icon-btn:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
   </Style>
 
-  <!-- Windows Caption Button (40px height) -->
+  <!-- Native Windows Caption Buttons (46x40, clean hover, #BA1A1A close hover) -->
   <Style Selector="Button.caption-btn">
-    <Setter Property="Width" Value="42" />
+    <Setter Property="Width" Value="46" />
     <Setter Property="Height" Value="40" />
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceVariantBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="0" />
@@ -220,405 +97,1044 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.16">
-          <BrushTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </BrushTransition.Easing>
-        </BrushTransition>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Button.caption-btn:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}" />
-  </Style>
   <Style Selector="Button.caption-btn:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.caption-btn:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+  </Style>
+  <Style Selector="Button.caption-btn:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StatePressedBrush}" />
   </Style>
   <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+    <Setter Property="Background" Value="#BA1A1A" />
   </Style>
   <Style Selector="Button.caption-close:pointerover">
     <Setter Property="Foreground" Value="#FFFFFF" />
   </Style>
 
-  <!-- Primary Accent Button -->
-  <Style Selector="Button.linear-accent">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  <!-- ========================================================================= -->
+  <!-- M3 Expressive Primary / Filled / Tonal / Outlined / Text Buttons          -->
+  <!-- ========================================================================= -->
+  <Style Selector="Button.m3-filled, Button.office-primary">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="12,7" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="18,0" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="MinHeight" Value="32" />
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
     <Setter Property="FontSize" Value="13" />
-    <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.16">
-          <BrushTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </BrushTransition.Easing>
-        </BrushTransition>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1">
-          <TransformOperationsTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </TransformOperationsTransition.Easing>
-        </TransformOperationsTransition>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="{StaticResource M3SpringFastSpatial}" />
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Button.linear-accent:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+  <Style Selector="Button.m3-filled:pointerover /template/ ContentPresenter, Button.office-primary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
-  <Style Selector="Button.linear-accent:pressed">
+  <Style Selector="Button.m3-filled:pressed, Button.office-primary:pressed">
+    <Setter Property="CornerRadius" Value="8" />
     <Setter Property="RenderTransform" Value="scale(0.97)" />
   </Style>
+  <Style Selector="Button.m3-filled:pressed /template/ ContentPresenter, Button.office-primary:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryPressedBrush}" />
+  </Style>
+  <Style Selector="Button.m3-filled:disabled, Button.office-primary:disabled">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.m3-filled:disabled /template/ ContentPresenter, Button.office-primary:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
 
-  <!-- Subtle Secondary Surface Button (6px radius, 1px hairline) -->
-  <Style Selector="Button.linear-surface">
-    <Setter Property="Background" Value="{DynamicResource PanelSubtleBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource HairlineBorderBrush}" />
+  <Style Selector="Button.m3-tonal">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.m3-tonal:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3TonalHoverBrush}" />
+  </Style>
+  <Style Selector="Button.m3-tonal:pressed">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="RenderTransform" Value="scale(0.97)" />
+  </Style>
+  <Style Selector="Button.m3-tonal:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3TonalPressedBrush}" />
+  </Style>
+  <Style Selector="Button.m3-tonal:disabled">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.m3-tonal:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+
+  <Style Selector="Button.m3-outlined, Button.office-secondary">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerLowestBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="MinHeight" Value="32" />
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="12.5" />
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.16">
-          <BrushTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </BrushTransition.Easing>
-        </BrushTransition>
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.16">
-          <BrushTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </BrushTransition.Easing>
-        </BrushTransition>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1">
-          <TransformOperationsTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </TransformOperationsTransition.Easing>
-        </TransformOperationsTransition>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="{StaticResource M3SpringFastSpatial}" />
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Button.linear-surface:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource FloatingBorderBrush}" />
+  <Style Selector="Button.m3-outlined:pointerover /template/ ContentPresenter, Button.office-secondary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineBrush}" />
   </Style>
-  <Style Selector="Button.linear-surface:pressed">
+  <Style Selector="Button.m3-outlined:pressed, Button.office-secondary:pressed">
+    <Setter Property="CornerRadius" Value="8" />
     <Setter Property="RenderTransform" Value="scale(0.97)" />
   </Style>
+  <Style Selector="Button.m3-outlined.active, Button.office-secondary.active">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.m3-outlined.active /template/ ContentPresenter, Button.office-secondary.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.m3-outlined:disabled, Button.office-secondary:disabled">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3DisabledContainerBrush}" />
+  </Style>
+  <Style Selector="Button.m3-outlined:disabled /template/ ContentPresenter, Button.office-secondary:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
 
-  <!-- GPU-composited Sidebars (160ms TranslateX + Opacity + MaxWidth collapse) -->
-  <Style Selector="Border.sidebar-left">
-    <Setter Property="Width" Value="{StaticResource LeftSidebarWidth}" />
-    <Setter Property="Opacity" Value="1" />
-    <Setter Property="RenderTransform" Value="translateX(0px)" />
+  <Style Selector="Button.m3-text, Button.office-ghost">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Width" Duration="0:0:0.16">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.16">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16">
-          <TransformOperationsTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </TransformOperationsTransition.Easing>
-        </TransformOperationsTransition>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Border.sidebar-left.collapsed">
-    <Setter Property="Width" Value="0" />
-    <Setter Property="Opacity" Value="0" />
-    <Setter Property="RenderTransform" Value="translateX(-16px)" />
-    <Setter Property="IsHitTestVisible" Value="False" />
+  <Style Selector="Button.m3-text:pointerover /template/ ContentPresenter, Button.office-ghost:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.m3-text:pressed, Button.office-ghost:pressed">
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="Button.m3-text.active, Button.office-ghost.active">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.m3-text.active /template/ ContentPresenter, Button.office-ghost.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.m3-text:disabled, Button.office-ghost:disabled">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.m3-text:disabled /template/ ContentPresenter, Button.office-ghost:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
   </Style>
 
-  <Style Selector="Border.sidebar-right">
-    <Setter Property="Width" Value="{StaticResource RightInspectorWidth}" />
-    <Setter Property="Opacity" Value="1" />
-    <Setter Property="RenderTransform" Value="translateX(0px)" />
+  <!-- Danger / Destructive Button -->
+  <Style Selector="Button.m3-danger">
+    <Setter Property="Background" Value="{DynamicResource M3ErrorContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnErrorContainerBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- ========================================================================= -->
+  <!-- M3 Expressive Split Buttons (outer 50%, inner 4dp -> 8dp hover/press)     -->
+  <!-- ========================================================================= -->
+  <Style Selector="Button.m3-split-leading">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="14,4,4,14" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="10,0,8,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Width" Duration="0:0:0.16">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.16">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16">
-          <TransformOperationsTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </TransformOperationsTransition.Easing>
-        </TransformOperationsTransition>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Border.sidebar-right.collapsed">
-    <Setter Property="Width" Value="0" />
-    <Setter Property="Opacity" Value="0" />
-    <Setter Property="RenderTransform" Value="translateX(16px)" />
-    <Setter Property="IsHitTestVisible" Value="False" />
+  <Style Selector="Button.m3-split-leading:pointerover">
+    <Setter Property="CornerRadius" Value="14,8,8,14" />
+  </Style>
+  <Style Selector="Button.m3-split-leading:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3TonalHoverBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-leading:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3TonalPressedBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-leading.filled">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-leading.filled:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryHoverBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-leading:disabled">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-leading:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
   </Style>
 
-  <!-- Modal Scrim & Dialog 160ms GPU-composited transition -->
-  <Style Selector="Grid.modal-overlay">
-    <Setter Property="Opacity" Value="0" />
-    <Setter Property="IsHitTestVisible" Value="False" />
+  <Style Selector="Button.m3-split-trailing">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="4,14,14,4" />
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.16">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Grid.modal-overlay.open">
+  <Style Selector="Button.m3-split-trailing:pointerover">
+    <Setter Property="CornerRadius" Value="8,14,14,8" />
+  </Style>
+  <Style Selector="Button.m3-split-trailing:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3TonalHoverBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-trailing.open">
+    <Setter Property="CornerRadius" Value="14" />
+  </Style>
+  <Style Selector="Button.m3-split-trailing.filled">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-trailing.filled:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryHoverBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-trailing:disabled">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.m3-split-trailing:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+
+  <!-- ========================================================================= -->
+  <!-- M3 Expressive Connected Button Groups (outer 14dp, inner 4dp -> 14dp pill) -->
+  <!-- ========================================================================= -->
+  <Style Selector="Button.m3-group-start, Button.m3-group-middle, Button.m3-group-end">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceVariantBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinWidth" Value="28" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.m3-group-start">
+    <Setter Property="CornerRadius" Value="14,4,4,14" />
+  </Style>
+  <Style Selector="Button.m3-group-middle">
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+  <Style Selector="Button.m3-group-end">
+    <Setter Property="CornerRadius" Value="4,14,14,4" />
+  </Style>
+  <Style Selector="Button.m3-group-start:pointerover, Button.m3-group-middle:pointerover, Button.m3-group-end:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.m3-group-start:pointerover /template/ ContentPresenter, Button.m3-group-middle:pointerover /template/ ContentPresenter, Button.m3-group-end:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighestBrush}" />
+  </Style>
+  <Style Selector="Button.m3-group-start.active, Button.m3-group-middle.active, Button.m3-group-end.active">
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.m3-group-start.active /template/ ContentPresenter, Button.m3-group-middle.active /template/ ContentPresenter, Button.m3-group-end.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.m3-group-start:disabled, Button.m3-group-middle:disabled, Button.m3-group-end:disabled">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.m3-group-start:disabled /template/ ContentPresenter, Button.m3-group-middle:disabled /template/ ContentPresenter, Button.m3-group-end:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+
+  <!-- Compact connected group variant (for Status Bar height 24) -->
+  <Style Selector="Button.m3-group-start.compact, Button.m3-group-middle.compact, Button.m3-group-end.compact">
+    <Setter Property="Height" Value="24" />
+    <Setter Property="MinWidth" Value="26" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontSize" Value="11.5" />
+  </Style>
+  <Style Selector="Button.m3-group-start.compact">
+    <Setter Property="CornerRadius" Value="12,4,4,12" />
+  </Style>
+  <Style Selector="Button.m3-group-end.compact">
+    <Setter Property="CornerRadius" Value="4,12,12,4" />
+  </Style>
+  <Style Selector="Button.m3-group-start.compact.active, Button.m3-group-middle.compact.active, Button.m3-group-end.compact.active">
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+
+  <!-- Icon / single-letter connected group variant (28x26, Padding 0 — zero clipping) -->
+  <Style Selector="Button.m3-group-start.icon, Button.m3-group-middle.icon, Button.m3-group-end.icon">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="MinWidth" Value="28" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="Button.m3-group-start.icon">
+    <Setter Property="CornerRadius" Value="13,4,4,13" />
+  </Style>
+  <Style Selector="Button.m3-group-end.icon">
+    <Setter Property="CornerRadius" Value="4,13,13,4" />
+  </Style>
+  <Style Selector="Button.m3-group-start.icon.active, Button.m3-group-middle.icon.active, Button.m3-group-end.icon.active">
+    <Setter Property="CornerRadius" Value="13" />
+  </Style>
+
+  <!-- ========================================================================= -->
+  <!-- Ribbon File Pill & Primary / Contextual Tabs (ZERO duplicate underlines!) -->
+  <!-- ========================================================================= -->
+  <Style Selector="Button.ribbon-file">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Margin" Value="8,0,8,0" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.ribbon-file:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryHoverBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-file:pressed">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="RenderTransform" Value="scale(0.96)" />
+  </Style>
+
+  <!-- Primary Ribbon Tab with single M3 3dp pill indicator ONLY when .active -->
+  <Style Selector="Button.ribbon-tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceVariantBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Margin" Value="1,0" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid Background="Transparent">
+          <Border x:Name="PART_HoverLayer"
+                  CornerRadius="8"
+                  Margin="2,3"
+                  Background="{TemplateBinding Background}">
+            <Border.Transitions>
+              <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+          <ContentPresenter x:Name="PART_ContentPresenter"
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+          <Border x:Name="PART_Indicator"
+                  Height="3"
+                  CornerRadius="3,3,0,0"
+                  Margin="12,0"
+                  VerticalAlignment="Bottom"
+                  Background="{DynamicResource M3PrimaryBrush}"
+                  Opacity="0"
+                  RenderTransformOrigin="50%,100%"
+                  RenderTransform="scaleX(0.35)">
+            <Border.Transitions>
+              <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.ribbon-tab:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-tab:pointerover /template/ Border#PART_HoverLayer">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-tab.active">
+    <Setter Property="Foreground" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.ribbon-tab.active /template/ Border#PART_Indicator">
     <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+
+  <!-- Contextual Format Tab: M3 Tertiary Tonal Chip (NO bottom underline when inactive!) -->
+  <Style Selector="Button.ribbon-tab.contextual">
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Margin" Value="4,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource M3TertiaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnTertiaryContainerBrush}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="PART_Chip"
+                Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <Border.Transitions>
+            <Transitions>
+              <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+              <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter x:Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.ribbon-tab.contextual:pointerover">
+    <Setter Property="Background" Value="{DynamicResource M3TertiaryHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnTertiaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-tab.contextual.active">
+    <Setter Property="Background" Value="{DynamicResource M3TertiaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnTertiaryBrush}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.ribbon-tab.contextual.active:pointerover">
+    <Setter Property="Background" Value="{DynamicResource M3TertiaryPressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnTertiaryBrush}" />
+  </Style>
+
+  <!-- ========================================================================= -->
+  <!-- Standard Ribbon & Toolbar Buttons (pill -> rounded square morph)          -->
+  <!-- ========================================================================= -->
+  <Style Selector="Button.ribbon-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinWidth" Value="28" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.ribbon-btn:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.ribbon-btn:pressed">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="RenderTransform" Value="scale(0.96)" />
+  </Style>
+  <Style Selector="Button.ribbon-btn:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StatePressedBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-btn.active">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.ribbon-btn.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-btn:disabled">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-btn:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+
+  <!-- Large Stacked Ribbon Button -->
+  <Style Selector="Button.ribbon-large">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Height" Value="64" />
+    <Setter Property="MinWidth" Value="52" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.ribbon-large:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.ribbon-large:pressed">
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="RenderTransform" Value="scale(0.96)" />
+  </Style>
+  <Style Selector="Button.ribbon-large:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StatePressedBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-large.active">
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.ribbon-large.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-large:disabled">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.ribbon-large:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+
+  <!-- Compact 28x28 icon button modifier -->
+  <Style Selector="Button.icon-btn">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="MinWidth" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- Docked Status Bar Button (24px pill inside 32px StatusBar) -->
+  <Style Selector="Button.status-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceVariantBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.status-btn:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.status-btn:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.status-btn.active">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.status-btn.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.status-btn:disabled">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.status-btn:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+
+  <!-- ========================================================================= -->
+  <!-- M3 Expressive Navigation Rail (Collapsed 56px + Expanded Backstage Rail)  -->
+  <!-- ========================================================================= -->
+  <Style Selector="Button.m3-rail-item">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceVariantBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.m3-rail-item:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+  </Style>
+  <Style Selector="Button.m3-rail-item.active">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <Style Selector="Button.m3-rail-item.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+  </Style>
+
+  <Style Selector="Button.backstage-nav-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceVariantBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="Margin" Value="12,1" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.backstage-nav-btn:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.backstage-nav-btn:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+  </Style>
+  <Style Selector="Button.backstage-nav-btn.active">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.backstage-nav-btn.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SecondaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSecondaryContainerBrush}" />
+  </Style>
+  <Style Selector="Button.backstage-nav-btn:disabled">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+  <Style Selector="Button.backstage-nav-btn:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+
+  <!-- Tonal Back pill button in Backstage rail -->
+  <Style Selector="Button.backstage-back-pill">
+    <Setter Property="Background" Value="{DynamicResource M3PrimaryContainerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryContainerBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Margin" Value="12,0,12,12" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.35" Easing="{StaticResource M3SpringFastSpatial}" />
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.backstage-back-pill:pressed">
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+
+  <!-- ========================================================================= -->
+  <!-- M3 Expressive Document Tabs (elevated rounded card)                       -->
+  <!-- ========================================================================= -->
+  <Style Selector="Border.office-doc-tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="10,0,6,0" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinWidth" Value="116" />
+    <Setter Property="MaxWidth" Value="220" />
+    <Setter Property="Margin" Value="1,0" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.office-doc-tab:pointerover">
+    <Setter Property="Background" Value="{DynamicResource M3StateHoverBrush}" />
+  </Style>
+  <Style Selector="Border.office-doc-tab.active">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerLowestBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    <Setter Property="BoxShadow" Value="{StaticResource M3Elevation1Shadow}" />
+  </Style>
+  <Style Selector="Border.office-doc-tab.pinned">
+    <Setter Property="MinWidth" Value="104" />
+    <Setter Property="MaxWidth" Value="152" />
+  </Style>
+
+  <!-- ========================================================================= -->
+  <!-- M3 Expressive Zoom Slider (4dp track, 4x16dp vertical pill handle)        -->
+  <!-- Zero clipping inside 32px StatusBar!                                      -->
+  <!-- ========================================================================= -->
+  <Style Selector="Slider.m3-zoom-slider">
+    <Setter Property="Height" Value="24" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid Background="Transparent" Height="24" VerticalAlignment="Center">
+          <Track x:Name="PART_Track"
+                 Minimum="{TemplateBinding Minimum}"
+                 Maximum="{TemplateBinding Maximum}"
+                 Value="{TemplateBinding Value, Mode=TwoWay}"
+                 Orientation="Horizontal"
+                 IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+            <Track.DecreaseButton>
+              <RepeatButton Background="Transparent" BorderThickness="0" Padding="0" Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                <RepeatButton.Template>
+                  <ControlTemplate>
+                    <Border Background="Transparent" Height="20">
+                      <Border Height="4" CornerRadius="2" Margin="0,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Stretch" Background="{DynamicResource M3PrimaryBrush}" />
+                    </Border>
+                  </ControlTemplate>
+                </RepeatButton.Template>
+              </RepeatButton>
+            </Track.DecreaseButton>
+            <Track.IncreaseButton>
+              <RepeatButton Background="Transparent" BorderThickness="0" Padding="0" Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                <RepeatButton.Template>
+                  <ControlTemplate>
+                    <Border Background="Transparent" Height="20">
+                      <Border Height="4" CornerRadius="2" Margin="4,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Stretch" Background="{DynamicResource M3SurfaceContainerHighestBrush}" />
+                    </Border>
+                  </ControlTemplate>
+                </RepeatButton.Template>
+              </RepeatButton>
+            </Track.IncreaseButton>
+            <Thumb Width="4" Height="16" VerticalAlignment="Center" Cursor="SizeWestEast">
+              <Thumb.Template>
+                <ControlTemplate>
+                  <Border x:Name="PART_Handle"
+                          Width="4"
+                          Height="16"
+                          CornerRadius="2"
+                          Background="{DynamicResource M3PrimaryBrush}" />
+                </ControlTemplate>
+              </Thumb.Template>
+            </Thumb>
+          </Track>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Slider.m3-zoom-slider:disabled /template/ Track#PART_Track RepeatButton Border">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContainerBrush}" />
+  </Style>
+  <Style Selector="Slider.m3-zoom-slider:disabled /template/ Thumb Border#PART_Handle">
+    <Setter Property="Background" Value="{DynamicResource M3DisabledContentBrush}" />
+  </Style>
+
+  <!-- ========================================================================= -->
+  <!-- M3 Expressive Inputs, Menus, Tooltips, Dialogs, Popovers, Scrollbars      -->
+  <!-- ========================================================================= -->
+  <Style Selector="TextBox">
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerLowestBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerLowestBrush}" />
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerLowestBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+
+  <Style Selector="MenuFlyoutPresenter">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerLowBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="6" />
+  </Style>
+  <Style Selector="MenuItem">
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
+  <!-- Modal & Popover Containers -->
+  <Style Selector="Grid.office-modal-overlay">
+    <Setter Property="IsVisible" Value="False" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Grid.office-modal-overlay.open">
+    <Setter Property="IsVisible" Value="True" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
-
-  <Style Selector="Border.modal-card">
-    <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-    <Setter Property="RenderTransform" Value="scale(0.96) translateY(6px)" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16">
-          <TransformOperationsTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </TransformOperationsTransition.Easing>
-        </TransformOperationsTransition>
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="Grid.modal-overlay.open Border.modal-card">
-    <Setter Property="RenderTransform" Value="scale(1) translateY(0px)" />
-  </Style>
-
-  <!-- Floating Toolbar Pill -->
-  <Style Selector="Border.floating-toolbar">
-    <Setter Property="Background" Value="{DynamicResource FloatingToolbarBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource FloatingBorderBrush}" />
+  <Style Selector="Border.office-dialog-card">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{StaticResource FloatingCornerRadius}" />
-    <Setter Property="BoxShadow" Value="{DynamicResource FloatingPanelShadow}" />
-    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="CornerRadius" Value="28" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ModalDialogShadow}" />
+  </Style>
+  <Style Selector="Border.m3-popover-card">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerLowBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="BoxShadow" Value="{DynamicResource PopoverShadow}" />
+  </Style>
+  <Style Selector="Border.m3-card">
+    <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerLowestBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="16" />
   </Style>
 
-  <!-- Unified Custom Pill Scrollbars (6px -> 8px on hover, CornerRadius 999, 120ms transitions, 350ms auto-collapse) -->
-  <Style Selector="ScrollViewer">
-    <Setter Property="AllowAutoHide" Value="True" />
+  <!-- Ribbon Group Divider -->
+  <Style Selector="Border.ribbon-divider">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource M3OutlineVariantBrush}" />
+    <Setter Property="Margin" Value="8,10" />
+    <Setter Property="Opacity" Value="0.7" />
   </Style>
 
-  <Style Selector="ScrollBar">
-    <Setter Property="AllowAutoHide" Value="True" />
-    <Setter Property="HideDelay" Value="0:0:0.35" />
-    <Setter Property="ShowDelay" Value="0:0:0.02" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Opacity" Value="0.35" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.12">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="ScrollBar[IsExpanded=True]">
-    <Setter Property="Opacity" Value="1" />
-  </Style>
-  <Style Selector="ScrollBar:pointerover">
-    <Setter Property="Opacity" Value="1" />
-  </Style>
-
+  <!-- Sleek Desktop Pill Scrollbars -->
   <Style Selector="ScrollBar:vertical">
-    <Setter Property="Width" Value="12" />
-    <Setter Property="MinWidth" Value="12" />
-    <Setter Property="Template">
-      <ControlTemplate>
-        <Grid Background="Transparent" Margin="2,4">
-          <Border x:Name="PART_TrackBackground"
-                  Background="{DynamicResource ScrollTrackBrush}"
-                  CornerRadius="999"
-                  Width="6"
-                  HorizontalAlignment="Right"
-                  Opacity="0.45">
-            <Border.Transitions>
-              <Transitions>
-                <DoubleTransition Property="Width" Duration="0:0:0.12">
-                  <DoubleTransition.Easing>
-                    <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-                  </DoubleTransition.Easing>
-                </DoubleTransition>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-              </Transitions>
-            </Border.Transitions>
-          </Border>
-          <Track x:Name="PART_Track"
-                 Orientation="Vertical"
-                 IsDirectionReversed="True"
-                 Minimum="{TemplateBinding Minimum}"
-                 Maximum="{TemplateBinding Maximum}"
-                 Value="{TemplateBinding Value, Mode=TwoWay}"
-                 ViewportSize="{TemplateBinding ViewportSize}">
-            <Track.DecreaseButton>
-              <RepeatButton Background="Transparent" BorderThickness="0" CornerRadius="999" Focusable="False" />
-            </Track.DecreaseButton>
-            <Track.IncreaseButton>
-              <RepeatButton Background="Transparent" BorderThickness="0" CornerRadius="999" Focusable="False" />
-            </Track.IncreaseButton>
-            <Track.Thumb>
-              <Thumb x:Name="PART_Thumb"
-                     Width="6"
-                     MinHeight="28"
-                     HorizontalAlignment="Right"
-                     Background="{DynamicResource ScrollThumbBrush}">
-                <Thumb.Template>
-                  <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}"
-                            CornerRadius="999" />
-                  </ControlTemplate>
-                </Thumb.Template>
-              </Thumb>
-            </Track.Thumb>
-          </Track>
-        </Grid>
-      </ControlTemplate>
-    </Setter>
+    <Setter Property="Width" Value="10" />
+    <Setter Property="MinWidth" Value="10" />
+    <Setter Property="Background" Value="Transparent" />
   </Style>
-
   <Style Selector="ScrollBar:horizontal">
-    <Setter Property="Height" Value="12" />
-    <Setter Property="MinHeight" Value="12" />
-    <Setter Property="Template">
-      <ControlTemplate>
-        <Grid Background="Transparent" Margin="4,2">
-          <Border x:Name="PART_TrackBackground"
-                  Background="{DynamicResource ScrollTrackBrush}"
-                  CornerRadius="999"
-                  Height="6"
-                  VerticalAlignment="Bottom"
-                  Opacity="0.45">
-            <Border.Transitions>
-              <Transitions>
-                <DoubleTransition Property="Height" Duration="0:0:0.12">
-                  <DoubleTransition.Easing>
-                    <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-                  </DoubleTransition.Easing>
-                </DoubleTransition>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-              </Transitions>
-            </Border.Transitions>
-          </Border>
-          <Track x:Name="PART_Track"
-                 Orientation="Horizontal"
-                 IsDirectionReversed="False"
-                 Minimum="{TemplateBinding Minimum}"
-                 Maximum="{TemplateBinding Maximum}"
-                 Value="{TemplateBinding Value, Mode=TwoWay}"
-                 ViewportSize="{TemplateBinding ViewportSize}">
-            <Track.DecreaseButton>
-              <RepeatButton Background="Transparent" BorderThickness="0" CornerRadius="999" Focusable="False" />
-            </Track.DecreaseButton>
-            <Track.IncreaseButton>
-              <RepeatButton Background="Transparent" BorderThickness="0" CornerRadius="999" Focusable="False" />
-            </Track.IncreaseButton>
-            <Track.Thumb>
-              <Thumb x:Name="PART_Thumb"
-                     Height="6"
-                     MinWidth="28"
-                     VerticalAlignment="Bottom"
-                     Background="{DynamicResource ScrollThumbBrush}">
-                <Thumb.Template>
-                  <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}"
-                            CornerRadius="999" />
-                  </ControlTemplate>
-                </Thumb.Template>
-              </Thumb>
-            </Track.Thumb>
-          </Track>
-        </Grid>
-      </ControlTemplate>
-    </Setter>
+    <Setter Property="Height" Value="10" />
+    <Setter Property="MinHeight" Value="10" />
+    <Setter Property="Background" Value="Transparent" />
   </Style>
 
-  <Style Selector="ScrollBar /template/ Thumb">
-    <Setter Property="Transitions">
-      <Transitions>
-        <DoubleTransition Property="Width" Duration="0:0:0.12">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
-        <DoubleTransition Property="Height" Duration="0:0:0.12">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
-        <BrushTransition Property="Background" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="ScrollBar:vertical:pointerover /template/ Thumb">
-    <Setter Property="Width" Value="8" />
-    <Setter Property="Background" Value="{DynamicResource ScrollThumbHoverBrush}" />
-  </Style>
-  <Style Selector="ScrollBar:vertical:pointerover /template/ Border#PART_TrackBackground">
-    <Setter Property="Width" Value="8" />
-    <Setter Property="Opacity" Value="0.8" />
-  </Style>
-  <Style Selector="ScrollBar:horizontal:pointerover /template/ Thumb">
-    <Setter Property="Height" Value="8" />
-    <Setter Property="Background" Value="{DynamicResource ScrollThumbHoverBrush}" />
-  </Style>
-  <Style Selector="ScrollBar:horizontal:pointerover /template/ Border#PART_TrackBackground">
-    <Setter Property="Height" Value="8" />
-    <Setter Property="Opacity" Value="0.8" />
-  </Style>
-  <Style Selector="ScrollBar /template/ Thumb:pressed">
-    <Setter Property="Background" Value="{DynamicResource ScrollThumbPressedBrush}" />
-  </Style>
-
-  <!-- Document Canvas 150ms Tab Crossfade -->
-  <Style Selector="controls|PdfCanvasControl">
-    <Setter Property="Transitions">
-      <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.15">
-          <DoubleTransition.Easing>
-            <SplineEasing X1="0.16" Y1="1" X2="0.3" Y2="1" />
-          </DoubleTransition.Easing>
-        </DoubleTransition>
-      </Transitions>
-    </Setter>
-  </Style>
-
-  <!-- Start View Recent Item Hover Remove -->
+  <!-- Recent item hover remove button -->
   <Style Selector="Button.recent-remove-btn">
     <Setter Property="Opacity" Value="0" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="{StaticResource M3SpringFastEffects}" />
       </Transitions>
     </Setter>
   </Style>
@@ -626,5 +1142,9 @@
     <Setter Property="Opacity" Value="1" />
   </Style>
 
+  <!-- Selected rich-doc block -->
+  <Style Selector="Border.selected-block">
+    <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+  </Style>
 </Styles>
-

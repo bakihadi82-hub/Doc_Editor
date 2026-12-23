@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:motion="using:PdfStudio.App.Motion"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             x:Class="PdfStudio.App.Views.Dialogs.NewTabMenuDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsHitTestVisible="{Binding IsNewTabMenuOpen}">
+  <Grid Classes="office-modal-overlay" Classes.open="{Binding IsNewTabMenuOpen}">
+    <Border Background="Transparent" PointerPressed="NewTabBackdrop_OnPointerPressed" />
+    <Border Width="248"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,84,0,0"
+            Classes="m3-popover-card" motion:M3Motion.EntrancePreset="PopoverTopRight"
+            Padding="6">
+      <StackPanel Spacing="1">
+        <TextBlock Text="New or Open Document" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,4,8,4" />
+        <Button Classes="office-ghost" Command="{Binding OpenDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,5">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Open File(s)…" FontSize="12" />
+            <TextBlock Grid.Column="1" Text="Ctrl+O" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+          </Grid>
+        </Button>
+        <Border Height="1" Background="{DynamicResource HairlineBorderBrush}" Margin="4,4" />
+        <Button Classes="office-ghost" Command="{Binding NewRichDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,5">
+          <TextBlock Text="Blank Word Document (.docx)" FontSize="12" />
+        </Button>
+        <Button Classes="office-ghost" Command="{Binding NewSpreadsheetDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,5">
+          <TextBlock Text="Blank Excel Workbook (.xlsx)" FontSize="12" />
+        </Button>
+        <Button Classes="office-ghost" Command="{Binding NewMarkdownDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,5">
+          <TextBlock Text="Blank Markdown (.md)" FontSize="12" />
+        </Button>
+        <Button Classes="office-ghost" Command="{Binding NewBlankPdfDocumentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,5">
+          <TextBlock Text="Blank PDF (.pdf)" FontSize="12" />
+        </Button>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PdfStudio.App.ViewModels"
+             xmlns:m3="using:PdfStudio.App.Controls.M3"
+             xmlns:motion="using:PdfStudio.App.Motion"
+             x:Class="PdfStudio.App.Views.Shell.DocumentTabStripView"
+             x:DataType="vm:MainWindowViewModel"
+             UseLayoutRounding="True"
+             IsVisible="{Binding HasOpenDocument}">
+  <Border Height="36"
+          Background="{DynamicResource M3SurfaceContainerHighestBrush}"
+          BorderBrush="{DynamicResource M3OutlineVariantBrush}"
+          BorderThickness="0,0,0,1"
+          Padding="8,0,8,0">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" VerticalAlignment="Center">
+      <Button x:Name="TabScrollLeftBtn"
+              Grid.Column="0"
+              Classes="qat-btn"
+              Click="TabScrollLeft_OnClick"
+              IsVisible="False"
+              Margin="0,0,4,0"
+              ToolTip.Tip="Scroll tabs left">
+        <m3:SymbolIcon Data="{StaticResource IconChevronLeft}" IconSize="16" />
+      </Button>
+
+      <ScrollViewer x:Name="TabStripScroll"
+                    Grid.Column="1"
+                    HorizontalScrollBarVisibility="Hidden"
+                    VerticalScrollBarVisibility="Disabled"
+                    SizeChanged="TabStripScroll_OnSizeChanged">
+        <ItemsControl x:Name="BrowserTabItemsControl"
+                      ItemsSource="{Binding OpenTabs}"
+                      PointerMoved="BrowserTabItemsControl_OnPointerMoved"
+                      PointerReleased="BrowserTabItemsControl_OnPointerReleased">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DocumentTabViewModel">
+              <Border Classes="office-doc-tab"
+                      Classes.active="{Binding IsActive}"
+                      Classes.dirty="{Binding IsDirty}"
+                      Classes.pinned="{Binding IsPinned}"
+                      Width="{Binding TabPillWidth}"
+                      motion:M3Motion.EnableImplicitOffset="True"
+                      PointerPressed="BrowserTab_OnPointerPressed">
+                <ToolTip.Tip>
+                  <StackPanel Spacing="2" MaxWidth="360">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12" />
+                    <TextBlock Text="{Binding OriginalFilePath}" FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding FormatDisplayName}" FontSize="11" />
+                      <TextBlock Text="{Binding FileSizeDisplay}" FontSize="11" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+                    </StackPanel>
+                  </StackPanel>
+                </ToolTip.Tip>
+
+                <Border.ContextFlyout>
+                  <MenuFlyout>
+                    <MenuItem Header="Save"
+                              Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).SaveDocumentCommand}" />
+                    <Separator />
+                    <MenuItem Header="Pin / Unpin Tab"
+                              Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).TogglePinTabCommand}"
+                              CommandParameter="{Binding}" />
+                    <MenuItem Header="Duplicate Tab"
+                              Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).DuplicateTabCommand}"
+                              CommandParameter="{Binding}" />
+                    <Separator />
+                    <MenuItem Header="Copy Full Path"
+                              Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).CopyTabFullPathCommand}"
+                              CommandParameter="{Binding}" />
+                    <MenuItem Header="Open Containing Folder"
+                              Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RevealInExplorerCommand}"
+                              CommandParameter="{Binding}" />
+                    <Separator />
+                    <MenuItem Header="Close"
+                              Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).CloseTabCommand}"
+                              CommandParameter="{Binding}" />
+                    <MenuItem Header="Close Other Tabs"
+                              Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).CloseOtherTabsCommand}"
+                              CommandParameter="{Binding}" />
+                    <MenuItem Header="Close Tabs to the Right"
+                              Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).CloseTabsToRightCommand}"
+                              CommandParameter="{Binding}" />
+                  </MenuFlyout>
+                </Border.ContextFlyout>
+
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <m3:SymbolIcon Data="{StaticResource IconPin}"
+                                   Foreground="{DynamicResource M3PrimaryBrush}"
+                                   IconSize="13"
+                                   IsVisible="{Binding IsPinned}" />
+                    <m3:SymbolIcon Data="{StaticResource IconFileText}"
+                                   Foreground="{Binding FormatBadgeBrush}"
+                                   IconSize="15" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}"
+                               Classes="office-tab"
+                               Foreground="{DynamicResource M3OnSurfaceBrush}"
+                               MaxWidth="150"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <Ellipse Width="6"
+                             Height="6"
+                             Fill="{DynamicResource M3PrimaryBrush}"
+                             IsVisible="{Binding IsDirty}"
+                             VerticalAlignment="Center" />
+                  </StackPanel>
+
+                  <m3:SymbolIcon Grid.Column="2"
+                                 Data="{StaticResource IconLock}"
+                                 IconSize="13"
+                                 Foreground="{DynamicResource M3OnSurfaceVariantBrush}"
+                                 IsVisible="{Binding IsReadOnly}"
+                                 ToolTip.Tip="Read-Only" />
+
+                  <Button Grid.Column="3"
+                          Classes="qat-btn"
+                          Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).CloseTabCommand}"
+                          CommandParameter="{Binding}"
+                          Width="20"
+                          Height="20"
+                          CornerRadius="10"
+                          ToolTip.Tip="Close (Ctrl+W)">
+                    <m3:SymbolIcon Data="{StaticResource IconCloseWin}" IconSize="13" />
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <Button x:Name="TabScrollRightBtn"
+              Grid.Column="2"
+              Classes="qat-btn"
+              Click="TabScrollRight_OnClick"
+              IsVisible="False"
+              Margin="4,0,2,0"
+              ToolTip.Tip="Scroll tabs right">
+        <m3:SymbolIcon Data="{StaticResource IconChevronRight}" IconSize="16" />
+      </Button>
+
+      <Button Grid.Column="3"
+              Classes="qat-btn"
+              Width="26"
+              Height="26"
+              Command="{Binding ToggleNewTabMenuCommand}"
+              Margin="4,0,2,0"
+              ToolTip.Tip="New or Open Document (Ctrl+T)">
+        <m3:SymbolIcon Data="{StaticResource IconPlus}" IconSize="17" />
+      </Button>
+
+      <Button Grid.Column="4"
+              Classes="qat-btn"
+              Width="26"
+              Height="26"
+              Command="{Binding ToggleAllTabsDropdownCommand}"
+              ToolTip.Tip="All Open Tabs (Ctrl+Shift+A)">
+        <m3:SymbolIcon Data="{StaticResource IconChevronDown}" IconSize="16" />
+      </Button>
+    </Grid>
+  </Border>
+</UserControl>
