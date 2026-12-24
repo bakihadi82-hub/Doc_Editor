@@ -9,14 +9,15 @@
              UseLayoutRounding="True"
              IsVisible="{Binding IsBackstageOpen}"
              IsHitTestVisible="{Binding IsBackstageOpen}"
-             motion:M3Motion.EntrancePreset="Backstage">
+             motion:M3Motion.EntrancePreset="Backstage"
+             motion:M3Motion.IsOpen="{Binding IsBackstageOpen}">
   <Grid ColumnDefinitions="240,*">
     <!-- M3 Expressive Expanded Navigation Rail (240px, tonal SurfaceContainerLow, zero hardcoded white!) -->
     <Border Grid.Column="0"
             Background="{DynamicResource M3SurfaceContainerLowBrush}"
             BorderBrush="{DynamicResource M3OutlineVariantBrush}"
             BorderThickness="0,0,1,0">
-      <Grid RowDefinitions="Auto,*,Auto" Margin="0,14,0,14">
+      <Grid RowDefinitions="Auto,*" Margin="0,14,0,14">
         <Button Grid.Row="0"
                 Classes="backstage-back-pill"
                 Command="{Binding CloseBackstageCommand}"
@@ -27,83 +28,104 @@
           </StackPanel>
         </Button>
 
-        <StackPanel Grid.Row="1" Spacing="2">
-          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageHome}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Home">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconHome}" IconSize="18" IsVisible="{Binding !IsBackstageHome}" />
-              <m3:SymbolIcon Data="{StaticResource IconHomeFilled}" IconSize="18" IsVisible="{Binding IsBackstageHome}" />
-              <TextBlock Text="Home" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageNew}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="New">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconFilePlus}" IconSize="18" IsVisible="{Binding !IsBackstageNew}" />
-              <m3:SymbolIcon Data="{StaticResource IconFilePlusFilled}" IconSize="18" IsVisible="{Binding IsBackstageNew}" />
-              <TextBlock Text="New" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageOpenPage}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Open">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconFolderOpen}" IconSize="18" IsVisible="{Binding !IsBackstageOpenPage}" />
-              <m3:SymbolIcon Data="{StaticResource IconFolderOpenFilled}" IconSize="18" IsVisible="{Binding IsBackstageOpenPage}" />
-              <TextBlock Text="Open" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
+        <Panel x:Name="BackstageNavHost" Grid.Row="1">
+          <Border x:Name="ActiveBackstageIndicator"
+                  Height="44"
+                  Margin="12,0"
+                  CornerRadius="22"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Top"
+                  Background="{DynamicResource M3SecondaryContainerBrush}"
+                  IsHitTestVisible="False"
+                  Opacity="0">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.34" Easing="{StaticResource M3SpringFastSpatial}" />
+                <DoubleTransition Property="Opacity" Duration="0:0:0.14" Easing="{StaticResource M3SpringFastEffects}" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
 
-          <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Margin="20,10" Opacity="0.7" />
+          <Grid x:Name="BackstageNavItemsGrid" RowDefinitions="*,Auto">
+            <StackPanel x:Name="BackstageTopNavPanel" Grid.Row="0" Spacing="2">
+              <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageHome}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Home">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconHome}" IconSize="18" IsVisible="{Binding !IsBackstageHome}" />
+                  <m3:SymbolIcon Data="{StaticResource IconHomeFilled}" IconSize="18" IsVisible="{Binding IsBackstageHome}" />
+                  <TextBlock Text="Home" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageNew}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="New">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconFilePlus}" IconSize="18" IsVisible="{Binding !IsBackstageNew}" />
+                  <m3:SymbolIcon Data="{StaticResource IconFilePlusFilled}" IconSize="18" IsVisible="{Binding IsBackstageNew}" />
+                  <TextBlock Text="New" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageOpenPage}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Open">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconFolderOpen}" IconSize="18" IsVisible="{Binding !IsBackstageOpenPage}" />
+                  <m3:SymbolIcon Data="{StaticResource IconFolderOpenFilled}" IconSize="18" IsVisible="{Binding IsBackstageOpenPage}" />
+                  <TextBlock Text="Open" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
 
-          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageInfo}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Info" IsEnabled="{Binding HasOpenDocument}">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconInfo}" IconSize="18" IsVisible="{Binding !IsBackstageInfo}" />
-              <m3:SymbolIcon Data="{StaticResource IconInfoFilled}" IconSize="18" IsVisible="{Binding IsBackstageInfo}" />
-              <TextBlock Text="Info" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <Button Classes="backstage-nav-btn" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconSave}" IconSize="18" />
-              <TextBlock Text="Save" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageSaveAs}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="SaveAs" IsEnabled="{Binding HasOpenDocument}">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconSaveAs}" IconSize="18" IsVisible="{Binding !IsBackstageSaveAs}" />
-              <m3:SymbolIcon Data="{StaticResource IconSaveAsFilled}" IconSize="18" IsVisible="{Binding IsBackstageSaveAs}" />
-              <TextBlock Text="Save As" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstagePrint}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Print" IsEnabled="{Binding HasOpenDocument}">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconPrint}" IconSize="18" IsVisible="{Binding !IsBackstagePrint}" />
-              <m3:SymbolIcon Data="{StaticResource IconPrintFilled}" IconSize="18" IsVisible="{Binding IsBackstagePrint}" />
-              <TextBlock Text="Print" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageExport}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Export" IsEnabled="{Binding HasOpenDocument}">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconExportPdf}" IconSize="18" IsVisible="{Binding !IsBackstageExport}" />
-              <m3:SymbolIcon Data="{StaticResource IconExportPdfFilled}" IconSize="18" IsVisible="{Binding IsBackstageExport}" />
-              <TextBlock Text="Export" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-        </StackPanel>
+              <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Margin="20,10" Opacity="0.7" />
 
-        <StackPanel Grid.Row="2" Spacing="2">
-          <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Margin="20,0,20,10" Opacity="0.7" />
-          <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageOptions}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Options">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <m3:SymbolIcon Data="{StaticResource IconSettings}" IconSize="18" IsVisible="{Binding !IsBackstageOptions}" />
-              <m3:SymbolIcon Data="{StaticResource IconSettingsFilled}" IconSize="18" IsVisible="{Binding IsBackstageOptions}" />
-              <TextBlock Text="Options" VerticalAlignment="Center" />
+              <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageInfo}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Info" IsEnabled="{Binding HasOpenDocument}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconInfo}" IconSize="18" IsVisible="{Binding !IsBackstageInfo}" />
+                  <m3:SymbolIcon Data="{StaticResource IconInfoFilled}" IconSize="18" IsVisible="{Binding IsBackstageInfo}" />
+                  <TextBlock Text="Info" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="backstage-nav-btn" Command="{Binding SaveDocumentCommand}" IsEnabled="{Binding HasOpenDocument}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconSave}" IconSize="18" />
+                  <TextBlock Text="Save" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageSaveAs}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="SaveAs" IsEnabled="{Binding HasOpenDocument}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconSaveAs}" IconSize="18" IsVisible="{Binding !IsBackstageSaveAs}" />
+                  <m3:SymbolIcon Data="{StaticResource IconSaveAsFilled}" IconSize="18" IsVisible="{Binding IsBackstageSaveAs}" />
+                  <TextBlock Text="Save As" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstagePrint}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Print" IsEnabled="{Binding HasOpenDocument}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconPrint}" IconSize="18" IsVisible="{Binding !IsBackstagePrint}" />
+                  <m3:SymbolIcon Data="{StaticResource IconPrintFilled}" IconSize="18" IsVisible="{Binding IsBackstagePrint}" />
+                  <TextBlock Text="Print" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageExport}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Export" IsEnabled="{Binding HasOpenDocument}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconExportPdf}" IconSize="18" IsVisible="{Binding !IsBackstageExport}" />
+                  <m3:SymbolIcon Data="{StaticResource IconExportPdfFilled}" IconSize="18" IsVisible="{Binding IsBackstageExport}" />
+                  <TextBlock Text="Export" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </StackPanel>
-          </Button>
-        </StackPanel>
+
+            <StackPanel x:Name="BackstageBottomNavPanel" Grid.Row="1" Spacing="2">
+              <Border Height="1" Background="{DynamicResource M3OutlineVariantBrush}" Margin="20,0,20,10" Opacity="0.7" />
+              <Button Classes="backstage-nav-btn" Classes.active="{Binding IsBackstageOptions}" Command="{Binding SelectBackstagePageCommand}" CommandParameter="Options">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <m3:SymbolIcon Data="{StaticResource IconSettings}" IconSize="18" IsVisible="{Binding !IsBackstageOptions}" />
+                  <m3:SymbolIcon Data="{StaticResource IconSettingsFilled}" IconSize="18" IsVisible="{Binding IsBackstageOptions}" />
+                  <TextBlock Text="Options" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Panel>
       </Grid>
     </Border>
 
     <!-- Right Editorial Content Surface -->
     <Border Grid.Column="1" Background="{DynamicResource M3SurfaceBrush}">
-      <Panel>
+      <Panel x:Name="BackstageContentHost">
         <ScrollViewer Padding="40,32" IsVisible="{Binding !IsBackstagePrint}">
           <Grid MaxWidth="920" HorizontalAlignment="Left">
             <bs:BackstageHomePageView IsVisible="{Binding IsBackstageHome}" />

@@ -330,6 +330,7 @@ public sealed partial class RichDocWorkspaceViewModel
         var row = new FlowTableRow();
         for (int i = 0; i < cols; i++) row.Cells.Add(new FlowTableCell());
         tbl.Rows.Add(row);
+        tbl.BumpRevision();
         SyncSingleBlockAdapter(Blocks.IndexOf(SelectedBlock));
         CommitMutation(skipSpellCheck: true);
     }
@@ -342,6 +343,7 @@ public sealed partial class RichDocWorkspaceViewModel
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         int rIdx = Selection.Active.IsInTable ? Math.Clamp(Selection.Active.TableRow, 0, tbl.Rows.Count - 1) : tbl.Rows.Count - 1;
         tbl.Rows.RemoveAt(rIdx);
+        tbl.BumpRevision();
         SyncSingleBlockAdapter(Blocks.IndexOf(SelectedBlock));
         Selection = new FlowSelection(ClampPosition(Selection.Active), ClampPosition(Selection.Active));
         CommitMutation();
@@ -354,6 +356,7 @@ public sealed partial class RichDocWorkspaceViewModel
         if (SelectedBlock?.BackingTable is not { } tbl) return;
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         foreach (var r in tbl.Rows) r.Cells.Add(new FlowTableCell());
+        tbl.BumpRevision();
         SyncSingleBlockAdapter(Blocks.IndexOf(SelectedBlock));
         CommitMutation(skipSpellCheck: true);
     }
@@ -366,6 +369,7 @@ public sealed partial class RichDocWorkspaceViewModel
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         int cIdx = Selection.Active.IsInTable ? Math.Clamp(Selection.Active.TableCol, 0, tbl.ColumnCount - 1) : tbl.ColumnCount - 1;
         foreach (var r in tbl.Rows) { if (cIdx < r.Cells.Count) r.Cells.RemoveAt(cIdx); }
+        tbl.BumpRevision();
         SyncSingleBlockAdapter(Blocks.IndexOf(SelectedBlock));
         Selection = new FlowSelection(ClampPosition(Selection.Active), ClampPosition(Selection.Active));
         CommitMutation();
@@ -380,6 +384,7 @@ public sealed partial class RichDocWorkspaceViewModel
         if (cell is null) return;
         RecordUndo(FlowTransactionKind.TableMutation, Selection.Active, true);
         cell.ShadingHex = string.IsNullOrWhiteSpace(hex) || string.Equals(hex, "NONE", StringComparison.OrdinalIgnoreCase) ? null : hex;
+        tbl.BumpRevision();
         CommitMutation(skipSpellCheck: true);
     }
 
@@ -462,7 +467,7 @@ public sealed partial class RichDocWorkspaceViewModel
 
     private void MutateSelectedParagraphs(Action<FlowParagraphBlock> mutator)
     {
-        if (IsReadOnly) return;
+        if (IsReadOnly || Document.Blocks.Count == 0) return;
         RecordUndo(FlowTransactionKind.ParagraphMutation, Selection.Active, true);
         var norm = Selection.Normalized();
         int a = Math.Clamp(norm.Start.BlockIndex, 0, Document.Blocks.Count - 1);
@@ -472,6 +477,7 @@ public sealed partial class RichDocWorkspaceViewModel
             if (Document.Blocks[i] is FlowParagraphBlock p)
             {
                 mutator(p);
+                p.BumpRevision();
                 SyncSingleBlockAdapter(i);
             }
         }

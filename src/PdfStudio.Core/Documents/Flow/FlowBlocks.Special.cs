@@ -89,7 +89,28 @@ public sealed class FlowTableBlock : FlowBlock
     public override string GetPlainText() =>
         string.Join("\n", Rows.Select(r => string.Join("\t", r.Cells.Select(c => c.Text))));
 
-    public override int WordCount => Rows.SelectMany(r => r.Cells).Sum(c => FlowTextMetrics.CountWords(c.Text));
+    private int _cachedWordCountRevision = -1;
+    private int _cachedTableWordCount;
+
+    public override int WordCount
+    {
+        get
+        {
+            if (_cachedWordCountRevision == ContentRevision) return _cachedTableWordCount;
+            int count = 0;
+            for (int r = 0; r < Rows.Count; r++)
+            {
+                var cells = Rows[r].Cells;
+                for (int c = 0; c < cells.Count; c++)
+                {
+                    count += FlowTextMetrics.CountWords(cells[c].Text);
+                }
+            }
+            _cachedTableWordCount = count;
+            _cachedWordCountRevision = ContentRevision;
+            return count;
+        }
+    }
 
     public FlowTableCell? GetCell(int row, int col) =>
         row >= 0 && row < Rows.Count && col >= 0 && col < Rows[row].Cells.Count

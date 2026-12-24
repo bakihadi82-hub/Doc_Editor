@@ -10,14 +10,15 @@ public sealed partial class RichDocWorkspaceViewModel
     {
         if (IsReadOnly) return;
         if (string.IsNullOrEmpty(text)) return;
+        if (Document.Blocks.Count == 0) Document.Blocks.Add(new FlowParagraphBlock());
         string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
-        var sel = Selection.Normalized();
+        var sel = new FlowSelection(ClampPosition(Selection.Start), ClampPosition(Selection.End));
         bool breaks = normalized.Any(c => char.IsWhiteSpace(c) || c == '\n') || !sel.IsEmpty || !isTyping;
         RecordUndo(FlowTransactionKind.InsertText, sel.Start, breaks);
 
         if (!sel.IsEmpty) DeleteSelectionInternal(sel);
-        var caret = Selection.Active;
-        var block = Document.Blocks[Math.Clamp(caret.BlockIndex, 0, Document.Blocks.Count - 1)];
+        var caret = ClampPosition(Selection.Active);
+        var block = Document.Blocks[caret.BlockIndex];
 
         if (block is FlowTableBlock tbl && caret.IsInTable)
         {
@@ -27,10 +28,13 @@ public sealed partial class RichDocWorkspaceViewModel
                 string cur = cell.Text;
                 int off = Math.Clamp(caret.CharOffset, 0, cur.Length);
                 cell.Text = cur.Insert(off, normalized);
+                tbl.BumpRevision();
                 var nextPos = new FlowPosition(caret.BlockIndex, off + normalized.Length, caret.TableRow, caret.TableCol);
-                Selection = new FlowSelection(nextPos, nextPos);
+                _suppressSelectionInvalidate = true;
+                try { Selection = new FlowSelection(nextPos, nextPos); }
+                finally { _suppressSelectionInvalidate = false; }
                 SyncSingleBlockAdapter(caret.BlockIndex);
-                CommitMutation();
+                CommitMutation(skipSpellCheck: false, structureOrHeadingChanged: false, listChanged: false);
             }
             return;
         }
@@ -54,8 +58,14 @@ public sealed partial class RichDocWorkspaceViewModel
         {
             p.InsertText(caret.CharOffset, parts[0], template);
             var nextPos = new FlowPosition(caret.BlockIndex, caret.CharOffset + parts[0].Length);
-            Selection = new FlowSelection(nextPos, nextPos);
+            _suppressSelectionInvalidate = true;
+            try { Selection = new FlowSelection(nextPos, nextPos); }
+            finally { _suppressSelectionInvalidate = false; }
             SyncSingleBlockAdapter(caret.BlockIndex);
+            CommitMutation(
+                skipSpellCheck: false,
+                structureOrHeadingChanged: FlowStyleIds.IsHeading(p.StyleId),
+                listChanged: false);
         }
         else
         {
@@ -78,9 +88,9 @@ public sealed partial class RichDocWorkspaceViewModel
             RebuildBlockAdapters();
             var nextPos = new FlowPosition(curBlockIdx, curOffset);
             Selection = new FlowSelection(nextPos, nextPos);
+            CommitMutation();
         }
 
-        CommitMutation();
         RequestEnsurePositionVisible?.Invoke(Selection.Active);
     }
 
@@ -88,11 +98,12 @@ public sealed partial class RichDocWorkspaceViewModel
     {
         if (IsReadOnly) return;
         if (hardPageBreak) { InsertPageBreak(); return; }
-        var sel = Selection.Normalized();
+        if (Document.Blocks.Count == 0) Document.Blocks.Add(new FlowParagraphBlock());
+        var sel = new FlowSelection(ClampPosition(Selection.Start), ClampPosition(Selection.End));
         RecordUndo(FlowTransactionKind.InsertText, sel.Start, breaksCoalescing: true);
         if (!sel.IsEmpty) DeleteSelectionInternal(sel);
-        var caret = Selection.Active;
-        var block = Document.Blocks[Math.Clamp(caret.BlockIndex, 0, Document.Blocks.Count - 1)];
+        var caret = ClampPosition(Selection.Active);
+        var block = Document.Blocks[caret.BlockIndex];
 
         if (block is FlowTableBlock && caret.IsInTable)
         {
@@ -159,7 +170,15 @@ public sealed partial class RichDocWorkspaceViewModel
     public void DeleteBackward()
     {
         if (IsReadOnly) return;
-        var sel = Selection.Normalized();
+        if (Document.Blocks.Count == 0) Document.Blocks.Add(new FlowParagraphBlock());
+        var sel = new FlowSelection(ClampPosition(Selection.Start), ClampPosition(Selection.End));
+        var caret = ClampPosition(Selection.Active);
+        if (sel.IsEmpty && caret.BlockIndex == 0 && caret.CharOffset == 0 && !caret.IsInTable &&
+            (Document.Blocks[0] is not FlowParagraphBlock p0 || p0.ListKind == FlowListKind.None))
+        {
+            return;
+        }
+
         RecordUndo(FlowTransactionKind.DeleteRange, sel.Start, !sel.IsEmpty);
         if (!sel.IsEmpty)
         {
@@ -168,7 +187,6 @@ public sealed partial class RichDocWorkspaceViewModel
             return;
         }
 
-        var caret = Selection.Active;
         var block = Document.Blocks[caret.BlockIndex];
         if (block is FlowTableBlock tbl && caret.IsInTable)
         {
@@ -178,10 +196,13 @@ public sealed partial class RichDocWorkspaceViewModel
                 string t = cell.Text;
                 int off = Math.Clamp(caret.CharOffset, 1, t.Length);
                 cell.Text = t.Remove(off - 1, 1);
+                tbl.BumpRevision();
                 var np = new FlowPosition(caret.BlockIndex, off - 1, caret.TableRow, caret.TableCol);
-                Selection = new FlowSelection(np, np);
+                _suppressSelectionInvalidate = true;
+                try { Selection = new FlowSelection(np, np); }
+                finally { _suppressSelectionInvalidate = false; }
                 SyncSingleBlockAdapter(caret.BlockIndex);
-                CommitMutation();
+                CommitMutation(skipSpellCheck: false, structureOrHeadingChanged: false, listChanged: false);
             }
             return;
         }
@@ -192,15 +213,21 @@ public sealed partial class RichDocWorkspaceViewModel
             {
                 p.DeleteRange(caret.CharOffset - 1, 1);
                 var np = new FlowPosition(caret.BlockIndex, caret.CharOffset - 1);
-                Selection = new FlowSelection(np, np);
+                _suppressSelectionInvalidate = true;
+                try { Selection = new FlowSelection(np, np); }
+                finally { _suppressSelectionInvalidate = false; }
                 SyncSingleBlockAdapter(caret.BlockIndex);
-                CommitMutation();
+                CommitMutation(
+                    skipSpellCheck: false,
+                    structureOrHeadingChanged: FlowStyleIds.IsHeading(p.StyleId),
+                    listChanged: false);
                 return;
             }
             if (p.ListKind != FlowListKind.None)
             {
                 if (p.ListLevel > 0) p.ListLevel--;
                 else p.ListKind = FlowListKind.None;
+                p.BumpRevision();
                 SyncSingleBlockAdapter(caret.BlockIndex);
                 RenumberLists();
                 CommitMutation();
@@ -242,7 +269,15 @@ public sealed partial class RichDocWorkspaceViewModel
     public void DeleteForward()
     {
         if (IsReadOnly) return;
-        var sel = Selection.Normalized();
+        if (Document.Blocks.Count == 0) Document.Blocks.Add(new FlowParagraphBlock());
+        var sel = new FlowSelection(ClampPosition(Selection.Start), ClampPosition(Selection.End));
+        var caret = ClampPosition(Selection.Active);
+        if (sel.IsEmpty && !caret.IsInTable && caret.BlockIndex == Document.Blocks.Count - 1 &&
+            Document.Blocks[^1] is FlowParagraphBlock pLast && caret.CharOffset >= pLast.PlainText.Length)
+        {
+            return;
+        }
+
         RecordUndo(FlowTransactionKind.DeleteRange, sel.Start, !sel.IsEmpty);
         if (!sel.IsEmpty)
         {
@@ -251,7 +286,6 @@ public sealed partial class RichDocWorkspaceViewModel
             return;
         }
 
-        var caret = Selection.Active;
         var block = Document.Blocks[caret.BlockIndex];
         if (block is FlowTableBlock tbl && caret.IsInTable)
         {
@@ -259,8 +293,9 @@ public sealed partial class RichDocWorkspaceViewModel
             if (cell is not null && caret.CharOffset < cell.Text.Length)
             {
                 cell.Text = cell.Text.Remove(caret.CharOffset, 1);
+                tbl.BumpRevision();
                 SyncSingleBlockAdapter(caret.BlockIndex);
-                CommitMutation();
+                CommitMutation(skipSpellCheck: false, structureOrHeadingChanged: false, listChanged: false);
             }
             return;
         }
@@ -271,7 +306,10 @@ public sealed partial class RichDocWorkspaceViewModel
             {
                 p.DeleteRange(caret.CharOffset, 1);
                 SyncSingleBlockAdapter(caret.BlockIndex);
-                CommitMutation();
+                CommitMutation(
+                    skipSpellCheck: false,
+                    structureOrHeadingChanged: FlowStyleIds.IsHeading(p.StyleId),
+                    listChanged: false);
             }
             else if (caret.BlockIndex + 1 < Document.Blocks.Count)
             {
@@ -536,7 +574,8 @@ public sealed partial class RichDocWorkspaceViewModel
         p.LeftIndentPt = Math.Clamp(leftPt, 0, 288);
         p.RightIndentPt = Math.Clamp(rightPt, 0, 288);
         p.FirstLineIndentPt = Math.Clamp(firstLinePt, -72, 144);
-        CommitMutation(skipSpellCheck: true);
+        p.BumpRevision();
+        CommitMutation(skipSpellCheck: true, structureOrHeadingChanged: false, listChanged: false);
     }
 
     public void BeginContinuousRulerEdit() => RecordUndo(FlowTransactionKind.PageSettingsMutation, Selection.Active, true);
@@ -546,12 +585,12 @@ public sealed partial class RichDocWorkspaceViewModel
         if (blockIdx >= 0 && blockIdx < Blocks.Count) Blocks[blockIdx].SyncFromBacking();
     }
 
-    private void CommitMutation(bool skipSpellCheck = false)
+    private void CommitMutation(bool skipSpellCheck = false, bool structureOrHeadingChanged = true, bool listChanged = true)
     {
         IsDirty = true;
-        RenumberLists();
-        UpdateMetadataBadges();
-        NotifyFormattingFlags();
+        if (listChanged) RenumberLists();
+        UpdateMetadataBadges(outlineChanged: structureOrHeadingChanged);
+        if (structureOrHeadingChanged || listChanged) NotifyFormattingFlags();
         BumpDocumentVersion();
         if (!skipSpellCheck) ScheduleSpellCheck();
     }

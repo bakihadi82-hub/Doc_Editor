@@ -508,30 +508,79 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         return copy;
     }
 
+    private string _lastOutlineSignature = string.Empty;
+    private IReadOnlyList<OutlineNode> _cachedOutline = [];
+
     private IReadOnlyList<OutlineNode> BuildMarkdownOutline()
     {
-        if (!IsMarkdownFile || string.IsNullOrEmpty(TextContent)) return [];
-        var list = new List<OutlineNode>();
-        int lineNo = 1;
-        foreach (string rawLine in TextContent.Split('\n'))
+        if (!IsMarkdownFile || string.IsNullOrEmpty(TextContent))
         {
-            string line = rawLine.TrimEnd('\r');
-            if (line.StartsWith('#'))
+            _lastOutlineSignature = string.Empty;
+            _cachedOutline = [];
+            return _cachedOutline;
+        }
+
+        string sig = ComputeHeadingSignature(TextContent);
+        if (string.Equals(sig, _lastOutlineSignature, StringComparison.Ordinal))
+        {
+            return _cachedOutline;
+        }
+
+        _lastOutlineSignature = sig;
+        var list = new List<OutlineNode>();
+        ReadOnlySpan<char> span = TextContent.AsSpan();
+        int lineNo = 1;
+        while (span.Length > 0)
+        {
+            int nl = span.IndexOf('\n');
+            ReadOnlySpan<char> rawLine = nl >= 0 ? span[..nl] : span;
+            span = nl >= 0 ? span[(nl + 1)..] : default;
+
+            ReadOnlySpan<char> line = rawLine.TrimEnd('\r');
+            if (line.Length > 1 && line[0] == '#')
             {
                 int hashes = 0;
                 while (hashes < line.Length && hashes < 6 && line[hashes] == '#') hashes++;
                 if (hashes < line.Length && line[hashes] == ' ')
                 {
-                    string title = line[(hashes + 1)..].Trim();
-                    if (!string.IsNullOrEmpty(title))
+                    ReadOnlySpan<char> titleSpan = line[(hashes + 1)..].Trim();
+                    if (!titleSpan.IsEmpty)
                     {
-                        list.Add(new OutlineNode(title, TargetAnchor: $"line:{lineNo}", Level: hashes - 1));
+                        list.Add(new OutlineNode(titleSpan.ToString(), TargetAnchor: $"line:{lineNo}", Level: hashes - 1));
                     }
                 }
             }
             lineNo++;
         }
-        return list;
+
+        _cachedOutline = list;
+        return _cachedOutline;
+    }
+
+    private static string ComputeHeadingSignature(string text)
+    {
+        var sb = new System.Text.StringBuilder();
+        ReadOnlySpan<char> span = text.AsSpan();
+        int lineNo = 1;
+        while (span.Length > 0)
+        {
+            int nl = span.IndexOf('\n');
+            ReadOnlySpan<char> rawLine = nl >= 0 ? span[..nl] : span;
+            span = nl >= 0 ? span[(nl + 1)..] : default;
+
+            ReadOnlySpan<char> line = rawLine.TrimEnd('\r');
+            if (line.Length > 1 && line[0] == '#')
+            {
+                int hashes = 0;
+                while (hashes < line.Length && hashes < 6 && line[hashes] == '#') hashes++;
+                if (hashes < line.Length && line[hashes] == ' ')
+                {
+                    sb.Append(lineNo).Append(':').Append(hashes).Append(':').Append(line[(hashes + 1)..].Trim()).Append('\n');
+                }
+            }
+            lineNo++;
+        }
+        return sb.ToString();
     }
 
     private void UpdateLineStats()
@@ -556,7 +605,21 @@ public sealed partial class MarkdownTextWorkspaceViewModel : DocumentTabViewMode
         _cachedWordCount = words;
         MicroMetadataBadge = $"{lines}L";
         UpdateContextStatus();
-        OnPropertyChanged(nameof(NavigationOutline));
+
+        if (IsMarkdownFile)
+        {
+            string sig = ComputeHeadingSignature(TextContent);
+            if (!string.Equals(sig, _lastOutlineSignature, StringComparison.Ordinal))
+            {
+                OnPropertyChanged(nameof(NavigationOutline));
+            }
+        }
+        else if (_cachedOutline.Count > 0)
+        {
+            _lastOutlineSignature = string.Empty;
+            _cachedOutline = [];
+            OnPropertyChanged(nameof(NavigationOutline));
+        }
     }
 
     private void UpdateContextStatus()

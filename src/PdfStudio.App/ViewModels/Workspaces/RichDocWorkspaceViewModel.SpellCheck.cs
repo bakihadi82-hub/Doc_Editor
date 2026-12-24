@@ -54,14 +54,34 @@ public sealed partial class RichDocWorkspaceViewModel
         var cts = new CancellationTokenSource();
         _spellCheckCts = cts;
         var ct = cts.Token;
-        var snapshot = Document.Clone(includeBaselines: false);
+
+        IReadOnlyList<SpellCheckBlockInput>? eagerSnapshot = immediate && Avalonia.Threading.Dispatcher.UIThread.CheckAccess()
+            ? CaptureSpellCheckSnapshot()
+            : null;
 
         _ = Task.Run(async () =>
         {
             try
             {
-                if (!immediate) await Task.Delay(250, ct);
-                var results = await _spellCheck.CheckDocumentAsync(snapshot, ct);
+                if (!immediate) await Task.Delay(260, ct);
+                ct.ThrowIfCancellationRequested();
+
+                IReadOnlyList<SpellCheckBlockInput> snapshot;
+                if (eagerSnapshot is not null)
+                {
+                    snapshot = eagerSnapshot;
+                }
+                else if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+                {
+                    snapshot = CaptureSpellCheckSnapshot();
+                }
+                else
+                {
+                    snapshot = await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(CaptureSpellCheckSnapshot);
+                }
+
+                ct.ThrowIfCancellationRequested();
+                var results = await _spellCheck.CheckSnapshotAsync(snapshot, ct);
                 if (!ct.IsCancellationRequested)
                 {
                     Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -71,7 +91,37 @@ public sealed partial class RichDocWorkspaceViewModel
                 }
             }
             catch (OperationCanceledException) { }
+            catch (InvalidOperationException) { }
         }, ct);
+    }
+
+    private List<SpellCheckBlockInput> CaptureSpellCheckSnapshot()
+    {
+        var blocks = Document.Blocks;
+        var snapshot = new List<SpellCheckBlockInput>(blocks.Count);
+        for (int bIdx = 0; bIdx < blocks.Count; bIdx++)
+        {
+            switch (blocks[bIdx])
+            {
+                case FlowParagraphBlock para:
+                    if (!string.IsNullOrWhiteSpace(para.PlainText))
+                        snapshot.Add(new SpellCheckBlockInput(bIdx, para.PlainText));
+                    break;
+                case FlowTableBlock table:
+                    for (int r = 0; r < table.Rows.Count; r++)
+                    {
+                        var row = table.Rows[r];
+                        for (int c = 0; c < row.Cells.Count; c++)
+                        {
+                            string cellText = row.Cells[c].Text;
+                            if (!string.IsNullOrWhiteSpace(cellText))
+                                snapshot.Add(new SpellCheckBlockInput(bIdx, cellText, r, c));
+                        }
+                    }
+                    break;
+            }
+        }
+        return snapshot;
     }
 
     public IReadOnlyList<string> GetSuggestionsForError(SpellCheckError error) =>
@@ -87,6 +137,7 @@ public sealed partial class RichDocWorkspaceViewModel
             if (cell is not null && error.StartOffset >= 0 && error.StartOffset + error.Length <= cell.Text.Length)
             {
                 cell.Text = cell.Text.Remove(error.StartOffset, error.Length).Insert(error.StartOffset, replacement);
+                tbl.BumpRevision();
                 SyncSingleBlockAdapter(error.BlockIndex);
                 CommitMutation();
             }

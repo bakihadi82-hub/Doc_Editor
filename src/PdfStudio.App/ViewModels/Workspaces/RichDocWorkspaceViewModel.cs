@@ -20,7 +20,9 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
     private readonly List<FlowSearchMatch> _detailedMatches = [];
     private CancellationTokenSource? _spellCheckCts;
     private bool _suppressMutations;
+    private bool _suppressSelectionInvalidate;
     private bool _syncingSearchQuery;
+    private RichDocBlockViewModel? _previousSelectedBlock;
     private int _activeMatchIndex = -1;
     private int _cachedWordCount;
 
@@ -154,6 +156,7 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
 
     private void RebuildBlockAdapters()
     {
+        _previousSelectedBlock = null;
         Blocks.Clear();
         foreach (var fb in Document.Blocks)
         {
@@ -210,14 +213,22 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         {
             SelectedBlock = Blocks[idx];
         }
-        NotifyFormattingFlags();
-        RequestInvalidateCanvas?.Invoke();
+        if (!_suppressSelectionInvalidate)
+        {
+            NotifyFormattingFlags();
+            RequestInvalidateCanvas?.Invoke();
+        }
     }
 
     partial void OnSelectedBlockChanged(RichDocBlockViewModel? value)
     {
-        foreach (var b in Blocks) b.IsSelected = ReferenceEquals(b, value);
-        NotifyFormattingFlags();
+        if (_previousSelectedBlock is not null) _previousSelectedBlock.IsSelected = false;
+        if (value is not null) value.IsSelected = true;
+        _previousSelectedBlock = value;
+        if (!_suppressSelectionInvalidate)
+        {
+            NotifyFormattingFlags();
+        }
     }
 
     public override void ApplyZoom(double zoomPercent) =>
@@ -325,13 +336,16 @@ public sealed partial class RichDocWorkspaceViewModel : DocumentTabViewModel
         return copy;
     }
 
-    public void UpdateMetadataBadges()
+    public void UpdateMetadataBadges(bool outlineChanged = true)
     {
         _cachedWordCount = Document.WordCount;
         MicroMetadataBadge = $"{_cachedWordCount}w";
         ContextStatusText = $"{Document.Blocks.Count} blocks • {_cachedWordCount:N0} words";
         OnPropertyChanged(nameof(StatusSnapshot));
-        OnPropertyChanged(nameof(NavigationOutline));
+        if (outlineChanged)
+        {
+            OnPropertyChanged(nameof(NavigationOutline));
+        }
     }
 
     private void RenumberLists()

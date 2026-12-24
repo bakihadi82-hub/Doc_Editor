@@ -14,7 +14,8 @@ public partial class RichDocEditorView : UserControl
         InitializeComponent();
         DocCanvas.ScrollToRectRequested += OnScrollToRectRequested;
         DocCanvas.LayoutUpdatedMetrics += SyncRulerOffsets;
-        SizeChanged += (_, _) => SyncRulerOffsets();
+        DocumentScrollViewer.PropertyChanged += OnScrollViewerPropertyChanged;
+        SizeChanged += (_, _) => PushViewportAndRulers();
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -32,6 +33,12 @@ public partial class RichDocEditorView : UserControl
         }
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        PushViewportAndRulers();
+    }
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (_vm is not null)
@@ -40,6 +47,14 @@ public partial class RichDocEditorView : UserControl
             _vm = null;
         }
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnScrollViewerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == ScrollViewer.ViewportProperty || e.Property == ScrollViewer.OffsetProperty)
+        {
+            PushViewportAndRulers();
+        }
     }
 
     private void OnScrollToPageRequested(int oneBasedPage)
@@ -54,7 +69,7 @@ public partial class RichDocEditorView : UserControl
 
     private void OnDocumentScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
-        SyncRulerOffsets();
+        PushViewportAndRulers();
         if (DataContext is RichDocWorkspaceViewModel vm && DocCanvas.CurrentLayout is { } layout && layout.Pages.Count > 0)
         {
             double midY = DocumentScrollViewer.Offset.Y + DocumentScrollViewer.Viewport.Height * 0.3;
@@ -63,21 +78,31 @@ public partial class RichDocEditorView : UserControl
         }
     }
 
+    private void PushViewportAndRulers()
+    {
+        DocCanvas.SetViewportMetrics(
+            DocumentScrollViewer.Viewport.Width,
+            DocumentScrollViewer.Offset.Y,
+            DocumentScrollViewer.Viewport.Height);
+        SyncRulerOffsets();
+    }
+
     private void SyncRulerOffsets()
     {
-        HorizontalRuler.ScrollOffset = DocumentScrollViewer.Offset.X;
-        VerticalRuler.ScrollOffset = DocumentScrollViewer.Offset.Y;
+        double ox = DocumentScrollViewer.Offset.X;
+        double oy = DocumentScrollViewer.Offset.Y;
+        if (Math.Abs(HorizontalRuler.ScrollOffset - ox) >= 0.01) HorizontalRuler.ScrollOffset = ox;
+        if (Math.Abs(VerticalRuler.ScrollOffset - oy) >= 0.01) VerticalRuler.ScrollOffset = oy;
 
+        double px = FlowLayoutEngine.CanvasPadDip;
+        double py = FlowLayoutEngine.CanvasPadDip;
         if (DocCanvas.CurrentLayout is { Pages.Count: > 0 } layout)
         {
-            HorizontalRuler.PageStartOffset = layout.Pages[0].SheetRect.X;
-            VerticalRuler.PageStartOffset = layout.Pages[0].SheetRect.Y;
+            px = layout.Pages[0].SheetRect.X;
+            py = layout.Pages[0].SheetRect.Y;
         }
-        else
-        {
-            HorizontalRuler.PageStartOffset = FlowLayoutEngine.CanvasPadDip;
-            VerticalRuler.PageStartOffset = FlowLayoutEngine.CanvasPadDip;
-        }
+        if (Math.Abs(HorizontalRuler.PageStartOffset - px) >= 0.01) HorizontalRuler.PageStartOffset = px;
+        if (Math.Abs(VerticalRuler.PageStartOffset - py) >= 0.01) VerticalRuler.PageStartOffset = py;
     }
 
     private void OnScrollToRectRequested(Rect rect)

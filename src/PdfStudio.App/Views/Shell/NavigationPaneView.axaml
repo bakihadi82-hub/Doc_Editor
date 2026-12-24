@@ -24,30 +24,48 @@
           <m3:SymbolIcon Data="{StaticResource IconPanelLeft}" IconSize="19" />
         </Button>
 
-        <StackPanel Grid.Row="1" Spacing="6" HorizontalAlignment="Center">
-          <Button Classes="m3-rail-item"
-                  Classes.active="{Binding IsHeadingsNavTabActive}"
-                  Command="{Binding SelectNavDestinationCommand}"
-                  CommandParameter="Headings"
-                  ToolTip.Tip="{Binding NavigationOutlineTabLabel}">
-            <m3:SymbolIcon Data="{StaticResource IconViewList}" IconSize="19" />
-          </Button>
-          <Button Classes="m3-rail-item"
-                  Classes.active="{Binding IsPagesTabActive}"
-                  IsVisible="{Binding IsPdfWorkspaceActive}"
-                  Command="{Binding SelectNavDestinationCommand}"
-                  CommandParameter="Pages"
-                  ToolTip.Tip="Pages">
-            <m3:SymbolIcon Data="{StaticResource IconPages}" IconSize="19" />
-          </Button>
-          <Button Classes="m3-rail-item"
-                  Classes.active="{Binding IsResultsNavTabActive}"
-                  Command="{Binding SelectNavDestinationCommand}"
-                  CommandParameter="Results"
-                  ToolTip.Tip="Search Results">
-            <m3:SymbolIcon Data="{StaticResource IconSearch}" IconSize="19" />
-          </Button>
-        </StackPanel>
+        <Panel x:Name="CollapsedRailDestHost" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top">
+          <Border x:Name="ActiveCollapsedRailIndicator"
+                  Width="44"
+                  Height="36"
+                  CornerRadius="12"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Top"
+                  Background="{DynamicResource M3SecondaryContainerBrush}"
+                  IsHitTestVisible="False"
+                  Opacity="0">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="{StaticResource M3SpringFastSpatial}" />
+                <DoubleTransition Property="Opacity" Duration="0:0:0.14" Easing="{StaticResource M3SpringFastEffects}" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+          <StackPanel x:Name="CollapsedRailDestPanel" Spacing="6" HorizontalAlignment="Center">
+            <Button Classes="m3-rail-item rail-dest"
+                    Classes.active="{Binding IsHeadingsNavTabActive}"
+                    Command="{Binding SelectNavDestinationCommand}"
+                    CommandParameter="Headings"
+                    ToolTip.Tip="{Binding NavigationOutlineTabLabel}">
+              <m3:SymbolIcon Data="{StaticResource IconViewList}" IconSize="19" />
+            </Button>
+            <Button Classes="m3-rail-item rail-dest"
+                    Classes.active="{Binding IsPagesTabActive}"
+                    IsVisible="{Binding IsPdfWorkspaceActive}"
+                    Command="{Binding SelectNavDestinationCommand}"
+                    CommandParameter="Pages"
+                    ToolTip.Tip="Pages">
+              <m3:SymbolIcon Data="{StaticResource IconPages}" IconSize="19" />
+            </Button>
+            <Button Classes="m3-rail-item rail-dest"
+                    Classes.active="{Binding IsResultsNavTabActive}"
+                    Command="{Binding SelectNavDestinationCommand}"
+                    CommandParameter="Results"
+                    ToolTip.Tip="Search Results">
+              <m3:SymbolIcon Data="{StaticResource IconSearch}" IconSize="19" />
+            </Button>
+          </StackPanel>
+        </Panel>
 
         <Button Grid.Row="2"
                 Classes="m3-rail-item"
@@ -65,6 +83,7 @@
             BorderThickness="0,0,1,0"
             ClipToBounds="True"
             motion:M3Motion.EntrancePreset="SlideLeft"
+            motion:M3Motion.IsOpen="{Binding IsLeftNavVisible}"
             IsVisible="{Binding IsLeftNavVisible}">
       <Grid RowDefinitions="Auto,Auto,*">
         <!-- Header & M3 Connected Button Group Switcher -->
@@ -136,7 +155,7 @@
                       Padding="10"
                       ScrollChanged="ThumbnailScrollViewer_OnScrollChanged"
                       SizeChanged="ThumbnailScrollViewer_OnSizeChanged">
-          <StackPanel Spacing="8">
+          <StackPanel x:Name="NavPaneContentStack" Spacing="8">
             <!-- Standard Headings / Outline / Sheets List -->
             <StackPanel IsVisible="{Binding ShowStandardOutlineList}" Spacing="2">
               <ItemsControl ItemsSource="{Binding ActiveNavigationOutline}">
@@ -272,7 +291,7 @@
                                   ClipToBounds="True"
                                   BorderBrush="{DynamicResource PageBorderBrush}"
                                   BorderThickness="1"
-                                  BoxShadow="{StaticResource PaperShadowBrush}"
+                                  BoxShadow="{DynamicResource PaperShadowBrush}"
                                   MinHeight="90"
                                   MaxHeight="132"
                                   HorizontalAlignment="Center"

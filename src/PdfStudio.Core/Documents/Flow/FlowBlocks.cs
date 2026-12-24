@@ -17,16 +17,36 @@ public enum FlowListKind
 
 public abstract class FlowBlock
 {
+    private static int _nextRevision;
+    private int _cachedWordCount = -1;
+
     public Guid Id { get; init; } = Guid.NewGuid();
+    public int ContentRevision { get; private set; } = Interlocked.Increment(ref _nextRevision);
     public int? SourceBodyElementIndex { get; set; }
     public bool HasEmbeddedNonTextElements { get; set; }
     public string? OriginalOpenXml { get; set; }
     public FlowBlock? BaselineSnapshot { get; set; }
 
+    public void BumpRevision()
+    {
+        ContentRevision = Interlocked.Increment(ref _nextRevision);
+        _cachedWordCount = -1;
+    }
+
     public abstract FlowBlock Clone(bool includeBaseline = true);
     public abstract bool ContentEquals(FlowBlock? other);
     public abstract string GetPlainText();
-    public virtual int WordCount => FlowTextMetrics.CountWords(GetPlainText());
+    public virtual int WordCount
+    {
+        get
+        {
+            int cached = _cachedWordCount;
+            if (cached >= 0) return cached;
+            cached = FlowTextMetrics.CountWords(GetPlainText());
+            _cachedWordCount = cached;
+            return cached;
+        }
+    }
 }
 
 public sealed class FlowParagraphBlock : FlowBlock
@@ -87,6 +107,7 @@ public sealed class FlowParagraphBlock : FlowBlock
         {
             var run = (templateRun ?? new FlowRun()).CloneWithText(text);
             Runs.Add(run);
+            BumpRevision();
             return;
         }
 
@@ -152,6 +173,7 @@ public sealed class FlowParagraphBlock : FlowBlock
         }
 
         Runs = kept.Count > 0 ? MergeAdjacent(kept) : [fallback];
+        BumpRevision();
     }
 
     public List<FlowRun> ExtractRuns(int start, int length)
@@ -184,6 +206,7 @@ public sealed class FlowParagraphBlock : FlowBlock
             var r = new FlowRun();
             mutator(r);
             Runs.Add(r);
+            BumpRevision();
             return;
         }
 
@@ -221,9 +244,14 @@ public sealed class FlowParagraphBlock : FlowBlock
         }
 
         Runs = split.Count > 0 ? MergeAdjacent(split) : Runs;
+        BumpRevision();
     }
 
-    public void MergeAdjacentRuns() => Runs = MergeAdjacent(Runs);
+    public void MergeAdjacentRuns()
+    {
+        Runs = MergeAdjacent(Runs);
+        BumpRevision();
+    }
 
     private void ReplaceTextDiff(string next)
     {
@@ -232,11 +260,13 @@ public sealed class FlowParagraphBlock : FlowBlock
         if (Runs.Count == 0)
         {
             if (next.Length > 0) Runs.Add(new FlowRun { Text = next });
+            BumpRevision();
             return;
         }
         if (Runs.Count == 1)
         {
             Runs[0].Text = next;
+            BumpRevision();
             return;
         }
         if (next.Length == 0)
@@ -244,6 +274,7 @@ public sealed class FlowParagraphBlock : FlowBlock
             var anchor = Runs[0].CloneWithText(string.Empty);
             Runs.Clear();
             Runs.Add(anchor);
+            BumpRevision();
             return;
         }
 

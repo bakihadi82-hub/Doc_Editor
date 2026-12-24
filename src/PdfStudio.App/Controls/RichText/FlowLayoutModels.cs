@@ -176,15 +176,163 @@ public sealed class LaidOutPage
     public List<LaidOutBlock> Blocks { get; } = [];
 }
 
+public readonly record struct ParagraphCacheKey(
+    Guid BlockId,
+    int Revision,
+    int WidthHalfDip,
+    int ZoomPercent,
+    string StyleId,
+    int FirstIndentHalfDip,
+    int LineHeightHalfDip,
+    FlowTextAlignment Alignment);
+
+public readonly record struct TableCellCacheKey(
+    Guid BlockId,
+    int Row,
+    int Col,
+    string Text,
+    string StyleId,
+    int WidthHalfDip,
+    int ZoomPercent);
+
+public readonly record struct ImageCacheKey(Guid BlockId, int ByteLength);
+
+/// <summary>
+/// Thread-confined layout cache for Avalonia TextLayout objects and decoded embedded images.
+/// Eliminates full-document HarfBuzz text shaping and PNG/JPEG decoding on every keystroke.
+/// </summary>
+public sealed class FlowLayoutCache : IDisposable
+{
+    public const int MaxTextEntries = 2000;
+    public const int MaxImageEntries = 256;
+
+    private readonly Dictionary<ParagraphCacheKey, TextLayout> _paragraphs = [];
+    private readonly Dictionary<TableCellCacheKey, TextLayout> _tableCells = [];
+    private readonly Dictionary<ImageCacheKey, Bitmap> _images = [];
+
+    public int LastBuildCacheHits { get; private set; }
+    public int LastBuildCacheMisses { get; private set; }
+
+    public void BeginBuild()
+    {
+        LastBuildCacheHits = 0;
+        LastBuildCacheMisses = 0;
+    }
+
+    public bool TryGetParagraph(ParagraphCacheKey key, out TextLayout layout)
+    {
+        if (_paragraphs.TryGetValue(key, out layout!))
+        {
+            LastBuildCacheHits++;
+            return true;
+        }
+        LastBuildCacheMisses++;
+        return false;
+    }
+
+    public void StoreParagraph(ParagraphCacheKey key, TextLayout layout)
+    {
+        if (_paragraphs.Count >= MaxTextEntries)
+        {
+            foreach (var tl in _paragraphs.Values) tl.Dispose();
+            _paragraphs.Clear();
+        }
+        if (_paragraphs.TryGetValue(key, out var existing) && !ReferenceEquals(existing, layout))
+        {
+            existing.Dispose();
+        }
+        _paragraphs[key] = layout;
+    }
+
+    public bool TryGetTableCell(TableCellCacheKey key, out TextLayout layout)
+    {
+        if (_tableCells.TryGetValue(key, out layout!))
+        {
+            LastBuildCacheHits++;
+            return true;
+        }
+        LastBuildCacheMisses++;
+        return false;
+    }
+
+    public void StoreTableCell(TableCellCacheKey key, TextLayout layout)
+    {
+        if (_tableCells.Count >= MaxTextEntries)
+        {
+            foreach (var tl in _tableCells.Values) tl.Dispose();
+            _tableCells.Clear();
+        }
+        if (_tableCells.TryGetValue(key, out var existing) && !ReferenceEquals(existing, layout))
+        {
+            existing.Dispose();
+        }
+        _tableCells[key] = layout;
+    }
+
+    public bool TryGetImage(ImageCacheKey key, out Bitmap bitmap)
+    {
+        if (_images.TryGetValue(key, out bitmap!))
+        {
+            LastBuildCacheHits++;
+            return true;
+        }
+        LastBuildCacheMisses++;
+        return false;
+    }
+
+    public void StoreImage(ImageCacheKey key, Bitmap bitmap)
+    {
+        if (_images.Count >= MaxImageEntries)
+        {
+            foreach (var bmp in _images.Values) bmp.Dispose();
+            _images.Clear();
+        }
+        if (_images.TryGetValue(key, out var existing) && !ReferenceEquals(existing, bitmap))
+        {
+            existing.Dispose();
+        }
+        _images[key] = bitmap;
+    }
+
+    public void Clear()
+    {
+        foreach (var tl in _paragraphs.Values) tl.Dispose();
+        _paragraphs.Clear();
+        foreach (var tl in _tableCells.Values) tl.Dispose();
+        _tableCells.Clear();
+        foreach (var bmp in _images.Values) bmp.Dispose();
+        _images.Clear();
+        LastBuildCacheHits = 0;
+        LastBuildCacheMisses = 0;
+    }
+
+    public void Dispose() => Clear();
+}
+
 public sealed class FlowLayoutDocument : IDisposable
 {
     public List<LaidOutPage> Pages { get; } = [];
     public List<LaidOutBlock> AllBlocks { get; } = [];
+    public Dictionary<int, List<LaidOutBlock>> BlocksByIndex { get; } = [];
     public Size TotalSize { get; set; }
     public double ZoomFactor { get; set; } = 1.0;
     public FlowPageSettings PageSettings { get; set; } = new();
 
     private readonly List<IDisposable> _disposables = [];
+
+    public void RegisterBlock(LaidOutBlock block)
+    {
+        AllBlocks.Add(block);
+        if (!BlocksByIndex.TryGetValue(block.BlockIndex, out var list))
+        {
+            list = new List<LaidOutBlock>(1);
+            BlocksByIndex[block.BlockIndex] = list;
+        }
+        list.Add(block);
+    }
+
+    public IReadOnlyList<LaidOutBlock> GetBlockSlices(int blockIndex) =>
+        BlocksByIndex.TryGetValue(blockIndex, out var list) ? list : Array.Empty<LaidOutBlock>();
 
     public void Track(IDisposable resource) => _disposables.Add(resource);
 

@@ -16,7 +16,8 @@
             Margin="0,48,14,0"
             Classes="m3-popover-card"
             Padding="14"
-            motion:M3Motion.EntrancePreset="PopoverTopRight">
+            motion:M3Motion.EntrancePreset="PopoverTopRight"
+            motion:M3Motion.IsOpen="{Binding IsThemePickerOpen}">
       <StackPanel Spacing="12">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="Appearance" Classes="m3-title-small-emphasized" VerticalAlignment="Center" />

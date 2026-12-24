@@ -23,9 +23,15 @@ public sealed partial class RichDocumentCanvasControl : Control
     }
 
     private FlowLayoutDocument? _layout;
+    private FlowLayoutCache _layoutCache = new();
     private int _builtDocVersion = -1;
     private int _builtZoom = -1;
     private double _builtWidth = -1;
+    private double _viewportWidth;
+    private double _viewportTop;
+    private double _viewportHeight;
+    private bool _metricsNotifyPending;
+    private bool _isAttached;
     private DispatcherTimer? _caretTimer;
     private bool _caretVisible = true;
     private bool _isDraggingSelection;
@@ -34,6 +40,7 @@ public sealed partial class RichDocumentCanvasControl : Control
     private readonly RichDocTextInputMethodClient _imeClient;
 
     public FlowLayoutDocument? CurrentLayout => _layout;
+    public FlowLayoutCache LayoutCache => _layoutCache;
     public event Action<Rect>? ScrollToRectRequested;
     public event Action? LayoutUpdatedMetrics;
 
@@ -49,6 +56,27 @@ public sealed partial class RichDocumentCanvasControl : Control
     {
         _imeClient = new RichDocTextInputMethodClient(this);
         Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Ibeam);
+    }
+
+    public void SetViewportMetrics(double viewportWidth, double scrollOffsetY, double viewportHeight)
+    {
+        bool scrollChanged = Math.Abs(_viewportTop - scrollOffsetY) >= 0.5 ||
+                             Math.Abs(_viewportHeight - viewportHeight) >= 0.5;
+        _viewportTop = Math.Max(0, double.IsFinite(scrollOffsetY) ? scrollOffsetY : 0);
+        _viewportHeight = Math.Max(0, double.IsFinite(viewportHeight) ? viewportHeight : 0);
+
+        if (double.IsFinite(viewportWidth) && viewportWidth > 50 && Math.Abs(_viewportWidth - viewportWidth) >= 1.5)
+        {
+            _viewportWidth = viewportWidth;
+            InvalidateMeasure();
+            InvalidateVisual();
+            return;
+        }
+
+        if (scrollChanged)
+        {
+            InvalidateVisual();
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -68,6 +96,8 @@ public sealed partial class RichDocumentCanvasControl : Control
                 newVm.RequestScrollToBlockId += OnScrollToBlockId;
                 newVm.RequestEnsurePositionVisible += OnEnsurePositionVisible;
             }
+            DisposeLayout();
+            _layoutCache.Clear();
             _builtDocVersion = -1;
             InvalidateMeasure();
             InvalidateVisual();
@@ -77,6 +107,12 @@ public sealed partial class RichDocumentCanvasControl : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _isAttached = true;
+        PdfStudio.App.Themes.ThemeManager.ThemeChanged -= OnThemeChanged;
+        PdfStudio.App.Themes.ThemeManager.ThemeChanged += OnThemeChanged;
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        RefreshThemeResources();
         _caretTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(530) };
         _caretTimer.Tick += OnCaretBlinkTick;
         _caretTimer.Start();
@@ -84,6 +120,9 @@ public sealed partial class RichDocumentCanvasControl : Control
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _isAttached = false;
+        PdfStudio.App.Themes.ThemeManager.ThemeChanged -= OnThemeChanged;
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
         if (_caretTimer is not null)
         {
             _caretTimer.Stop();
@@ -91,7 +130,21 @@ public sealed partial class RichDocumentCanvasControl : Control
             _caretTimer = null;
         }
         DisposeLayout();
+        _layoutCache.Dispose();
+        _layoutCache = new FlowLayoutCache();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        RefreshThemeResources();
+        InvalidateVisual();
+    }
+
+    private void OnThemeChanged(PdfStudio.App.Themes.ThemePreset _)
+    {
+        RefreshThemeResources();
+        InvalidateVisual();
     }
 
     private void OnCaretBlinkTick(object? sender, EventArgs e)
@@ -110,7 +163,8 @@ public sealed partial class RichDocumentCanvasControl : Control
 
     private void OnWorkspaceInvalidate()
     {
-        if (Workspace is not null && Workspace.DocumentVersion != _builtDocVersion)
+        if (Workspace is not null &&
+            (Workspace.DocumentVersion != _builtDocVersion || Workspace.ZoomPercent != _builtZoom))
         {
             InvalidateMeasure();
         }
@@ -120,20 +174,30 @@ public sealed partial class RichDocumentCanvasControl : Control
 
     private void OnScrollToBlockId(Guid blockId)
     {
-        EnsureLayout(Bounds.Width > 10 ? Bounds.Width : 900);
+        BuildLayoutIfNeeded(ResolveLayoutWidth(Bounds.Width), notifyMetrics: true);
         var b = _layout?.AllBlocks.FirstOrDefault(x => x.BlockId == blockId);
         if (b is not null) ScrollToRectRequested?.Invoke(b.Bounds.Inflate(24));
     }
 
     private void OnEnsurePositionVisible(FlowPosition pos)
     {
-        EnsureLayout(Bounds.Width > 10 ? Bounds.Width : 900);
+        BuildLayoutIfNeeded(ResolveLayoutWidth(Bounds.Width), notifyMetrics: true);
         if (_layout is null) return;
         var caret = FlowLayoutEngine.GetCaretRect(_layout, pos);
         if (caret != default) ScrollToRectRequested?.Invoke(caret.Inflate(28));
     }
 
-    private void EnsureLayout(double availWidth)
+    private double ResolveLayoutWidth(double candidateWidth)
+    {
+        if (double.IsFinite(candidateWidth) && candidateWidth > 50) return candidateWidth;
+        if (_viewportWidth > 50) return _viewportWidth;
+        if (Bounds.Width > 50) return Bounds.Width;
+        return 900;
+    }
+
+    public void EnsureLayout(double availWidth) => BuildLayoutIfNeeded(ResolveLayoutWidth(availWidth), notifyMetrics: false);
+
+    private void BuildLayoutIfNeeded(double availWidth, bool notifyMetrics)
     {
         var vm = Workspace;
         if (vm is null) { DisposeLayout(); return; }
@@ -147,12 +211,27 @@ public sealed partial class RichDocumentCanvasControl : Control
         }
 
         DisposeLayout();
-        _layout = FlowLayoutEngine.BuildLayout(vm.Document, w, vm.ZoomPercent);
+        _layout = FlowLayoutEngine.BuildLayout(vm.Document, w, vm.ZoomPercent, _layoutCache);
         _builtDocVersion = vm.DocumentVersion;
         _builtZoom = vm.ZoomPercent;
         _builtWidth = w;
-        vm.UpdatePageCounts(FlowLayoutEngine.GetPageNumberForPosition(_layout, vm.Selection.Active), _layout.Pages.Count);
-        LayoutUpdatedMetrics?.Invoke();
+        if (notifyMetrics)
+        {
+            SchedulePostLayoutMetricsNotification();
+        }
+    }
+
+    private void SchedulePostLayoutMetricsNotification()
+    {
+        if (_metricsNotifyPending) return;
+        _metricsNotifyPending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _metricsNotifyPending = false;
+            if (!_isAttached || Workspace is not { } vm || _layout is not { } layout) return;
+            vm.UpdatePageCounts(FlowLayoutEngine.GetPageNumberForPosition(layout, vm.Selection.Active), layout.Pages.Count);
+            LayoutUpdatedMetrics?.Invoke();
+        }, DispatcherPriority.Loaded);
     }
 
     private void DisposeLayout()
@@ -163,9 +242,18 @@ public sealed partial class RichDocumentCanvasControl : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        double w = double.IsFinite(availableSize.Width) && availableSize.Width > 50 ? availableSize.Width : 900;
-        EnsureLayout(w);
+        double w = ResolveLayoutWidth(availableSize.Width);
+        BuildLayoutIfNeeded(w, notifyMetrics: true);
         return _layout?.TotalSize ?? new Size(864, 1104);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        if (double.IsFinite(finalSize.Width) && finalSize.Width > 50 && Math.Abs(_builtWidth - finalSize.Width) >= 2.0)
+        {
+            BuildLayoutIfNeeded(finalSize.Width, notifyMetrics: true);
+        }
+        return base.ArrangeOverride(finalSize);
     }
 
     private sealed class RichDocTextInputMethodClient : TextInputMethodClient

@@ -16,7 +16,7 @@
             BorderBrush="{DynamicResource M3OutlineVariantBrush}"
             BorderThickness="1"
             CornerRadius="24"
-            BoxShadow="{StaticResource M3Elevation3Shadow}">
+            BoxShadow="{DynamicResource M3Elevation3Shadow}">
       <StackPanel>
         <Border Padding="16,12" BorderBrush="{DynamicResource M3OutlineVariantBrush}" BorderThickness="0,0,0,1">
           <Grid ColumnDefinitions="Auto,*,Auto">

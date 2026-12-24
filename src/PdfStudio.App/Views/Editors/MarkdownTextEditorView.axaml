@@ -56,11 +56,11 @@
                     Padding="24,20,24,28">
         <Border MaxWidth="816"
                 HorizontalAlignment="Center"
-                Background="{DynamicResource PaperSurfaceBrush}"
+                Background="{DynamicResource M3CardBackgroundBrush}"
                 BorderBrush="{DynamicResource PageBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="0"
-                BoxShadow="{StaticResource PaperShadowBrush}"
+                CornerRadius="16"
+                BoxShadow="{DynamicResource PaperShadowBrush}"
                 Padding="48,40">
           <StackPanel x:Name="PreviewHost" Spacing="10" />
         </Border>

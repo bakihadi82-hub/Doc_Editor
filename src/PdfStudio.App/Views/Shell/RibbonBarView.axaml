@@ -28,70 +28,88 @@
         </Button>
 
         <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-          <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonHomeTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Home">
-              <TextBlock Text="Home" />
-            </Button>
-            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonInsertTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Insert">
-              <TextBlock Text="Insert" />
-            </Button>
-            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonLayoutTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Layout">
-              <TextBlock Text="Layout" />
-            </Button>
-            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonReviewTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Review">
-              <TextBlock Text="Review" />
-            </Button>
-            <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonViewTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="View">
-              <TextBlock Text="View" />
-            </Button>
+          <Panel x:Name="RibbonTabStripHost">
+            <Border x:Name="ActiveRibbonTabIndicator"
+                    Height="3"
+                    Width="32"
+                    CornerRadius="3,3,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Background="{DynamicResource M3PrimaryBrush}"
+                    IsHitTestVisible="False"
+                    Opacity="0">
+              <Border.Transitions>
+                <Transitions>
+                  <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="{StaticResource M3SpringFastSpatial}" />
+                  <DoubleTransition Property="Opacity" Duration="0:0:0.14" Easing="{StaticResource M3SpringFastEffects}" />
+                </Transitions>
+              </Border.Transitions>
+            </Border>
+            <StackPanel x:Name="RibbonTabsPanel" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+              <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonHomeTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Home">
+                <TextBlock Text="Home" />
+              </Button>
+              <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonInsertTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Insert">
+                <TextBlock Text="Insert" />
+              </Button>
+              <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonLayoutTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Layout">
+                <TextBlock Text="Layout" />
+              </Button>
+              <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonReviewTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Review">
+                <TextBlock Text="Review" />
+              </Button>
+              <Button Classes="ribbon-tab" Classes.active="{Binding IsRibbonViewTab}" Command="{Binding SelectRibbonTabCommand}" CommandParameter="View">
+                <TextBlock Text="View" />
+              </Button>
 
-            <!-- Contextual Format Tabs (M3 Tertiary Tonal Chips — no duplicate underline!) -->
-            <Border Width="1" Height="16" Background="{DynamicResource M3OutlineVariantBrush}" Margin="6,0" VerticalAlignment="Center"
-                    IsVisible="{Binding HasOpenDocument}" />
+              <!-- Contextual Format Tabs (M3 Tertiary Tonal Chips — no duplicate underline!) -->
+              <Border Width="1" Height="16" Background="{DynamicResource M3OutlineVariantBrush}" Margin="6,0" VerticalAlignment="Center"
+                      IsVisible="{Binding HasOpenDocument}" />
 
-            <Button Classes="ribbon-tab contextual"
-                    Classes.active="{Binding IsRibbonPdfToolsTab}"
-                    IsVisible="{Binding ShowPdfToolsTab}"
-                    Command="{Binding SelectRibbonTabCommand}"
-                    CommandParameter="PdfTools">
-              <TextBlock Text="PDF Tools" />
-            </Button>
-            <Button Classes="ribbon-tab contextual"
-                    Classes.active="{Binding IsRibbonSpreadsheetTab}"
-                    IsVisible="{Binding ShowSpreadsheetTab}"
-                    Command="{Binding SelectRibbonTabCommand}"
-                    CommandParameter="Spreadsheet">
-              <TextBlock Text="Spreadsheet" />
-            </Button>
-            <Button Classes="ribbon-tab contextual"
-                    Classes.active="{Binding IsRibbonTableDesignTab}"
-                    IsVisible="{Binding ShowTableDesignTab}"
-                    Command="{Binding SelectRibbonTabCommand}"
-                    CommandParameter="TableDesign">
-              <TextBlock Text="Table Design" />
-            </Button>
-            <Button Classes="ribbon-tab contextual"
-                    Classes.active="{Binding IsRibbonImageToolsTab}"
-                    IsVisible="{Binding ShowImageToolsTab}"
-                    Command="{Binding SelectRibbonTabCommand}"
-                    CommandParameter="ImageTools">
-              <TextBlock Text="Image Tools" />
-            </Button>
-            <Button Classes="ribbon-tab contextual"
-                    Classes.active="{Binding IsRibbonMarkdownCodeTab}"
-                    IsVisible="{Binding ShowMarkdownCodeTab}"
-                    Command="{Binding SelectRibbonTabCommand}"
-                    CommandParameter="MarkdownCode">
-              <TextBlock Text="Markdown / Code" />
-            </Button>
-            <Button Classes="ribbon-tab contextual"
-                    Classes.active="{Binding IsRibbonPresentationTab}"
-                    IsVisible="{Binding ShowPresentationTab}"
-                    Command="{Binding SelectRibbonTabCommand}"
-                    CommandParameter="Presentation">
-              <TextBlock Text="Slides" />
-            </Button>
-          </StackPanel>
+              <Button Classes="ribbon-tab contextual"
+                      Classes.active="{Binding IsRibbonPdfToolsTab}"
+                      IsVisible="{Binding ShowPdfToolsTab}"
+                      Command="{Binding SelectRibbonTabCommand}"
+                      CommandParameter="PdfTools">
+                <TextBlock Text="PDF Tools" />
+              </Button>
+              <Button Classes="ribbon-tab contextual"
+                      Classes.active="{Binding IsRibbonSpreadsheetTab}"
+                      IsVisible="{Binding ShowSpreadsheetTab}"
+                      Command="{Binding SelectRibbonTabCommand}"
+                      CommandParameter="Spreadsheet">
+                <TextBlock Text="Spreadsheet" />
+              </Button>
+              <Button Classes="ribbon-tab contextual"
+                      Classes.active="{Binding IsRibbonTableDesignTab}"
+                      IsVisible="{Binding ShowTableDesignTab}"
+                      Command="{Binding SelectRibbonTabCommand}"
+                      CommandParameter="TableDesign">
+                <TextBlock Text="Table Design" />
+              </Button>
+              <Button Classes="ribbon-tab contextual"
+                      Classes.active="{Binding IsRibbonImageToolsTab}"
+                      IsVisible="{Binding ShowImageToolsTab}"
+                      Command="{Binding SelectRibbonTabCommand}"
+                      CommandParameter="ImageTools">
+                <TextBlock Text="Image Tools" />
+              </Button>
+              <Button Classes="ribbon-tab contextual"
+                      Classes.active="{Binding IsRibbonMarkdownCodeTab}"
+                      IsVisible="{Binding ShowMarkdownCodeTab}"
+                      Command="{Binding SelectRibbonTabCommand}"
+                      CommandParameter="MarkdownCode">
+                <TextBlock Text="Markdown / Code" />
+              </Button>
+              <Button Classes="ribbon-tab contextual"
+                      Classes.active="{Binding IsRibbonPresentationTab}"
+                      IsVisible="{Binding ShowPresentationTab}"
+                      Command="{Binding SelectRibbonTabCommand}"
+                      CommandParameter="Presentation">
+                <TextBlock Text="Slides" />
+              </Button>
+            </StackPanel>
+          </Panel>
         </ScrollViewer>
 
         <!-- Right-edge Command Bar Mode & Compact Ribbon toggles -->
@@ -135,7 +153,7 @@
             BorderThickness="0,0,0,1"
             IsVisible="{Binding ShowExpandedRibbonBand}">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-        <Grid>
+        <Grid x:Name="ExpandedRibbonContentHost">
           <ribbon:RibbonHomeTabView IsVisible="{Binding IsRibbonHomeTab}" />
           <ribbon:RibbonInsertTabView IsVisible="{Binding IsRibbonInsertTab}" />
           <ribbon:RibbonLayoutTabView IsVisible="{Binding IsRibbonLayoutTab}" />

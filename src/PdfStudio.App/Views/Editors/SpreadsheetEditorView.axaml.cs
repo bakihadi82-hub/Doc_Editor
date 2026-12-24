@@ -131,16 +131,37 @@ public partial class SpreadsheetEditorView : UserControl
 
             if (!string.IsNullOrWhiteSpace(meta?.FontColorHex) && Color.TryParse(meta.FontColorHex, out var fg))
                 tb.Foreground = new SolidColorBrush(fg);
+            else if (this.TryFindResource("M3OnSurfaceBrush", ActualThemeVariant, out var m3Res) && m3Res is IBrush m3Fg)
+                tb.Foreground = m3Fg;
             else if (this.TryFindResource("TextPrimaryBrush", ActualThemeVariant, out var res) && res is IBrush themeFg)
                 tb.Foreground = themeFg;
         }
 
-        SyncCell();
-        if (row is not null)
-        {
-            row.PropertyChanged += (_, _) => SyncCell();
-        }
+        PropertyChangedEventHandler rowHandler = (_, _) => SyncCell();
+        Action<PdfStudio.App.Themes.ThemePreset> themeHandler = _ => SyncCell();
 
+        border.AttachedToVisualTree += (_, _) =>
+        {
+            if (row is not null)
+            {
+                row.PropertyChanged -= rowHandler;
+                row.PropertyChanged += rowHandler;
+            }
+            PdfStudio.App.Themes.ThemeManager.ThemeChanged -= themeHandler;
+            PdfStudio.App.Themes.ThemeManager.ThemeChanged += themeHandler;
+            SyncCell();
+        };
+
+        border.DetachedFromVisualTree += (_, _) =>
+        {
+            if (row is not null)
+            {
+                row.PropertyChanged -= rowHandler;
+            }
+            PdfStudio.App.Themes.ThemeManager.ThemeChanged -= themeHandler;
+        };
+
+        SyncCell();
         border.Child = tb;
         return border;
     }
@@ -263,25 +284,39 @@ public partial class SpreadsheetEditorView : UserControl
 
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.C)
         {
-            var clip = TopLevel.GetTopLevel(this)?.Clipboard;
-            if (clip is not null)
+            try
             {
-                var transfer = new DataTransfer();
-                var item = new DataTransferItem();
-                item.SetText(_vm.CopySelectionAsTsv());
-                transfer.Add(item);
-                await clip.SetDataAsync(transfer);
+                var clip = TopLevel.GetTopLevel(this)?.Clipboard;
+                if (clip is not null)
+                {
+                    var transfer = new DataTransfer();
+                    var item = new DataTransferItem();
+                    item.SetText(_vm.CopySelectionAsTsv());
+                    transfer.Add(item);
+                    await clip.SetDataAsync(transfer);
+                }
+            }
+            catch (Exception)
+            {
+                // Ignore transient platform clipboard access failures.
             }
             e.Handled = true;
         }
         else if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.V && !_vm.IsReadOnly)
         {
-            var clip = TopLevel.GetTopLevel(this)?.Clipboard;
-            if (clip is not null)
+            try
             {
-                string? text = await clip.TryGetTextAsync();
-                if (!string.IsNullOrEmpty(text))
-                    _vm.PasteTsvAtActiveCell(text);
+                var clip = TopLevel.GetTopLevel(this)?.Clipboard;
+                if (clip is not null)
+                {
+                    string? text = await clip.TryGetTextAsync();
+                    if (!string.IsNullOrEmpty(text))
+                        _vm.PasteTsvAtActiveCell(text);
+                }
+            }
+            catch (Exception)
+            {
+                // Ignore transient platform clipboard access failures.
             }
             e.Handled = true;
         }

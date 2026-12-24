@@ -17,9 +17,10 @@
               BorderBrush="{DynamicResource M3OutlineVariantBrush}"
               BorderThickness="1"
               CornerRadius="20"
-              BoxShadow="{StaticResource M3Elevation3Shadow}"
+              BoxShadow="{DynamicResource M3Elevation3Shadow}"
               Padding="6,4"
-              motion:M3Motion.EntrancePreset="SlideUp">
+              motion:M3Motion.EntrancePreset="SlideUp"
+              motion:M3Motion.IsOpen="{Binding IsPdfSelectionPillVisible}">
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Classes="ribbon-btn" Command="{Binding CopySelectedPdfTextCommand}" ToolTip.Tip="Copy (Ctrl+C)">
             <StackPanel Orientation="Horizontal" Spacing="5">

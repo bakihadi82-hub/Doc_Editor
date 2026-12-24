@@ -326,23 +326,34 @@ public sealed partial class PdfCanvasControl
         return new PdfRect(minX, minY, maxX, maxY);
     }
 
-    private SKBitmap? GetOrDecodeSignatureBitmap(PdfAnnotation ann)
+    private SKImage? GetOrDecodeSignatureImage(PdfAnnotation ann)
     {
         if (ann.SignaturePngBytes is not { Length: > 0 } bytes) return null;
-        if (_signatureBitmapCache.TryGetValue(ann.Id, out var cached))
+        if (_signatureImageCache.TryGetValue(ann.Id, out var cachedImg))
         {
-            return cached;
+            return cachedImg;
         }
-        var decoded = SKBitmap.Decode(bytes);
-        if (decoded is not null)
+
+        if (!_signatureBitmapCache.TryGetValue(ann.Id, out var decoded))
         {
+            decoded = SKBitmap.Decode(bytes);
+            if (decoded is null) return null;
             _signatureBitmapCache[ann.Id] = decoded;
         }
-        return decoded;
+
+        var img = SKImage.FromBitmap(decoded);
+        _signatureImageCache[ann.Id] = img;
+        return img;
     }
 
     private void ClearSignatureCache()
     {
+        foreach (var img in _signatureImageCache.Values)
+        {
+            img.Dispose();
+        }
+        _signatureImageCache.Clear();
+
         foreach (var bmp in _signatureBitmapCache.Values)
         {
             bmp.Dispose();

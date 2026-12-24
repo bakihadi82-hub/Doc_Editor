@@ -18,12 +18,12 @@
               BorderBrush="{DynamicResource PageBorderBrush}"
               BorderThickness="1"
               CornerRadius="2"
-              BoxShadow="{StaticResource PaperShadowBrush}">
+              BoxShadow="{DynamicResource PaperShadowBrush}">
         <Image x:Name="ActiveSlideImage"
                Source="{Binding ActiveSlideBitmap}"
                Stretch="Uniform"
-               MaxWidth="1120"
-               MaxHeight="680"
+               MaxWidth="{Binding ScaledSlideMaxWidth}"
+               MaxHeight="{Binding ScaledSlideMaxHeight}"
                RenderOptions.BitmapInterpolationMode="HighQuality" />
       </Border>
     </ScrollViewer>

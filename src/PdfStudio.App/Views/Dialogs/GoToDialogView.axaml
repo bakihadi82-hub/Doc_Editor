@@ -8,7 +8,7 @@
              IsHitTestVisible="{Binding IsPageJumpEditing}">
   <Grid Classes="office-modal-overlay" Classes.open="{Binding IsPageJumpEditing}">
     <Border Background="{DynamicResource ModalScrimBrush}" />
-    <Border Width="340" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" Padding="20">
+    <Border Width="340" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" motion:M3Motion.IsOpen="{Binding IsPageJumpEditing}" Padding="20">
       <StackPanel Spacing="12">
         <TextBlock Text="Go To" Classes="office-dialog-title" />
         <TextBlock Text="{Binding GoToPromptLabel}"
