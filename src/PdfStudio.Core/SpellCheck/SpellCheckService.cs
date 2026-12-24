@@ -6,18 +6,25 @@ using WeCantSpell.Hunspell;
 
 namespace PdfStudio.Core.SpellCheck;
 
+public sealed record SpellCheckBlockInput(int BlockIndex, string Text, int TableRow = -1, int TableCol = -1);
+
 /// <summary>
 /// Offline Hunspell spellcheck service backed by embedded SCOWL dictionaries,
 /// regional overlays, session ignores, and an atomic user dictionary file.
 /// </summary>
 public sealed partial class SpellCheckService
 {
+    private const int MaxCachedTexts = 2048;
+
     private readonly object _lock = new();
     private readonly string _userDictionaryPath;
     private readonly HashSet<string> _ignoredWords = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _userWords = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, WordList> _loadedWordLists = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HashSet<string>> _regionalOverlays = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (int Start, int Length, string Word)[]> _textScanCache = new(StringComparer.Ordinal);
+    private readonly Queue<string> _textScanCacheOrder = new();
+    private int _cacheGeneration;
     private string _language = "en-US";
     private bool _userDictionaryLoaded;
 
@@ -37,7 +44,14 @@ public sealed partial class SpellCheckService
         set
         {
             string normalized = NormalizeLanguage(value);
-            lock (_lock) _language = normalized;
+            lock (_lock)
+            {
+                if (!string.Equals(_language, normalized, StringComparison.Ordinal))
+                {
+                    _language = normalized;
+                    ClearTextScanCacheLocked();
+                }
+            }
         }
     }
 
@@ -110,7 +124,10 @@ public sealed partial class SpellCheckService
         if (cleaned.Length == 0) return;
         lock (_lock)
         {
-            _ignoredWords.Add(cleaned);
+            if (_ignoredWords.Add(cleaned))
+            {
+                ClearTextScanCacheLocked();
+            }
         }
     }
 
@@ -124,6 +141,7 @@ public sealed partial class SpellCheckService
         {
             EnsureUserDictionaryLoadedLocked();
             if (!_userWords.Add(cleaned)) return;
+            ClearTextScanCacheLocked();
             snapshot = _userWords.OrderBy(w => w, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
@@ -132,7 +150,14 @@ public sealed partial class SpellCheckService
 
     public void ClearIgnored()
     {
-        lock (_lock) _ignoredWords.Clear();
+        lock (_lock)
+        {
+            if (_ignoredWords.Count > 0)
+            {
+                _ignoredWords.Clear();
+                ClearTextScanCacheLocked();
+            }
+        }
     }
 
     public Task<IReadOnlyList<SpellCheckError>> CheckDocumentAsync(FlowDocument document, CancellationToken ct = default)
@@ -164,9 +189,49 @@ public sealed partial class SpellCheckService
         }, ct);
     }
 
+    public Task<IReadOnlyList<SpellCheckError>> CheckSnapshotAsync(IReadOnlyList<SpellCheckBlockInput> blocks, CancellationToken ct = default)
+    {
+        return Task.Run<IReadOnlyList<SpellCheckError>>(() =>
+        {
+            var errors = new List<SpellCheckError>();
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var block = blocks[i];
+                ScanText(block.Text, block.BlockIndex, block.TableRow, block.TableCol, errors, ct);
+            }
+            return errors;
+        }, ct);
+    }
+
+    private void ClearTextScanCacheLocked()
+    {
+        _cacheGeneration++;
+        _textScanCache.Clear();
+        _textScanCacheOrder.Clear();
+    }
+
     private void ScanText(string text, int blockIndex, int tableRow, int tableCol, List<SpellCheckError> errors, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
+
+        int gen;
+        (int Start, int Length, string Word)[]? cached;
+        lock (_lock)
+        {
+            gen = _cacheGeneration;
+            _textScanCache.TryGetValue(text, out cached);
+        }
+
+        if (cached is not null)
+        {
+            for (int i = 0; i < cached.Length; i++)
+            {
+                var item = cached[i];
+                errors.Add(new SpellCheckError(blockIndex, item.Start, item.Length, item.Word, tableRow, tableCol));
+            }
+            return;
+        }
 
         // Track URLs/emails so we skip tokens inside them.
         var skippedRanges = new List<(int Start, int End)>();
@@ -175,6 +240,7 @@ public sealed partial class SpellCheckService
             skippedRanges.Add((m.Index, m.Index + m.Length));
         }
 
+        var found = new List<(int Start, int Length, string Word)>();
         foreach (Match match in WordTokenRegex().Matches(text))
         {
             ct.ThrowIfCancellationRequested();
@@ -185,7 +251,23 @@ public sealed partial class SpellCheckService
             string token = match.Value.Replace('’', '\'');
             if (!CheckWord(token))
             {
+                found.Add((start, match.Length, match.Value));
                 errors.Add(new SpellCheckError(blockIndex, start, match.Length, match.Value, tableRow, tableCol));
+            }
+        }
+
+        var entry = found.Count == 0 ? [] : found.ToArray();
+        lock (_lock)
+        {
+            if (_cacheGeneration == gen && !_textScanCache.ContainsKey(text))
+            {
+                if (_textScanCache.Count >= MaxCachedTexts && _textScanCacheOrder.Count > 0)
+                {
+                    string oldest = _textScanCacheOrder.Dequeue();
+                    _textScanCache.Remove(oldest);
+                }
+                _textScanCache[text] = entry;
+                _textScanCacheOrder.Enqueue(text);
             }
         }
     }

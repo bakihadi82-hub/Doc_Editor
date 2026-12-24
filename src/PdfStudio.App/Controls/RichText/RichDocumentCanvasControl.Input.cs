@@ -206,7 +206,8 @@ public sealed partial class RichDocumentCanvasControl
                 case Key.Enter: vm.InsertNewLine(hardPageBreak: true); ResetCaretBlink(); e.Handled = true; return;
                 case Key.Home: MoveCaret(new FlowPosition(0, 0), shift); e.Handled = true; return;
                 case Key.End:
-                    int lastIdx = Math.Max(0, vm.Document.Blocks.Count - 1);
+                    if (vm.Document.Blocks.Count == 0) { e.Handled = true; return; }
+                    int lastIdx = vm.Document.Blocks.Count - 1;
                     MoveCaret(new FlowPosition(lastIdx, vm.Document.Blocks[lastIdx].GetPlainText().Length), shift);
                     e.Handled = true; return;
                 case Key.Left: MoveByWord(-1, shift); e.Handled = true; return;
@@ -251,9 +252,9 @@ public sealed partial class RichDocumentCanvasControl
     private void MoveHorizontal(int dir, bool shift)
     {
         var vm = Workspace;
-        if (vm is null) return;
+        if (vm is null || vm.Document.Blocks.Count == 0) return;
         _preferredCaretX = -1;
-        var cur = vm.Selection.Active;
+        var cur = vm.ClampPosition(vm.Selection.Active);
         if (dir < 0)
         {
             if (cur.CharOffset > 0) MoveCaret(cur with { CharOffset = cur.CharOffset - 1 }, shift);
@@ -275,10 +276,10 @@ public sealed partial class RichDocumentCanvasControl
     private void MoveByWord(int dir, bool shift)
     {
         var vm = Workspace;
-        if (vm is null) return;
-        var cur = vm.Selection.Active;
+        if (vm is null || vm.Document.Blocks.Count == 0) return;
+        var cur = vm.ClampPosition(vm.Selection.Active);
         string text = GetTextAtPosition(cur);
-        int off = cur.CharOffset;
+        int off = Math.Clamp(cur.CharOffset, 0, text.Length);
         if (dir < 0)
         {
             while (off > 0 && char.IsWhiteSpace(text[off - 1])) off--;

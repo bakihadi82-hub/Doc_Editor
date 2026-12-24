@@ -157,10 +157,19 @@ public sealed partial class PresentationWorkspaceViewModel : DocumentTabViewMode
         UpdateMetadataBadges();
     }
 
+    public double ScaledSlideMaxWidth => 960.0 * (ZoomPercent / 100.0);
+    public double ScaledSlideMaxHeight => 580.0 * (ZoomPercent / 100.0);
+
+    partial void OnZoomPercentChanged(int value)
+    {
+        OnPropertyChanged(nameof(ScaledSlideMaxWidth));
+        OnPropertyChanged(nameof(ScaledSlideMaxHeight));
+        OnPropertyChanged(nameof(StatusSnapshot));
+    }
+
     public override void ApplyZoom(double zoomPercent)
     {
         ZoomPercent = Math.Clamp((int)Math.Round(zoomPercent), 25, 400);
-        OnPropertyChanged(nameof(StatusSnapshot));
     }
 
     public override Task<SearchSummary> FindAsync(SearchQuery query, CancellationToken ct = default)
@@ -235,9 +244,23 @@ public sealed partial class PresentationWorkspaceViewModel : DocumentTabViewMode
 
     private static Bitmap ToAvaloniaBitmap(SKBitmap sk)
     {
-        byte[] png = ImageDocumentService.EncodeBytes(sk, ".png");
-        using var ms = new MemoryStream(png, writable: false);
-        return new Bitmap(ms);
+        int width = Math.Max(1, sk.Width);
+        int height = Math.Max(1, sk.Height);
+        var wb = new WriteableBitmap(
+            new Avalonia.PixelSize(width, height),
+            new Avalonia.Vector(96, 96),
+            Avalonia.Platform.PixelFormat.Bgra8888,
+            Avalonia.Platform.AlphaFormat.Premul);
+        using (var fb = wb.Lock())
+        using (var pixmap = sk.PeekPixels())
+        {
+            if (pixmap is not null)
+            {
+                var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+                pixmap.ReadPixels(info, fb.Address, fb.RowBytes, 0, 0);
+            }
+        }
+        return wb;
     }
 
     private void DisposeBitmaps()

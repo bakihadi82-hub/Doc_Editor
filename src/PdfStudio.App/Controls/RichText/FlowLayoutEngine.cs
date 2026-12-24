@@ -17,8 +17,14 @@ public static partial class FlowLayoutEngine
     public const double PageGapDip = 20.0;
     public const double CanvasPadDip = 24.0;
 
-    public static FlowLayoutDocument BuildLayout(FlowDocument doc, double availableWidthDip, double zoomPercent)
+    public static FlowLayoutDocument BuildLayout(
+        FlowDocument doc,
+        double availableWidthDip,
+        double zoomPercent,
+        FlowLayoutCache? cache = null)
     {
+        cache?.BeginBuild();
+        int zoomKey = (int)Math.Round(Math.Clamp(zoomPercent, 25, 400));
         double zoom = Math.Clamp(zoomPercent, 25, 400) / 100.0;
         var ps = doc.PageSettings;
         double pageW = ps.PageWidthPt * PtToDip * zoom;
@@ -63,7 +69,7 @@ public static partial class FlowLayoutEngine
                         Bounds = new Rect(curPage.ContentRect.X, y, contentW, 12 * zoom)
                     };
                     curPage.Blocks.Add(pbBlock);
-                    result.AllBlocks.Add(pbBlock);
+                    result.RegisterBlock(pbBlock);
                     curPage = AddPage();
                     y = curPage.ContentRect.Y;
                     break;
@@ -85,7 +91,7 @@ public static partial class FlowLayoutEngine
                         Bounds = new Rect(curPage.ContentRect.X, y, contentW, hrH)
                     };
                     curPage.Blocks.Add(hrBlock);
-                    result.AllBlocks.Add(hrBlock);
+                    result.RegisterBlock(hrBlock);
                     y += hrH;
                     break;
 
@@ -105,8 +111,21 @@ public static partial class FlowLayoutEngine
                         FlowTextAlignment.Right => curPage.ContentRect.Right - drawW,
                         _ => curPage.ContentRect.X
                     };
-                    Bitmap? bmp = TryDecodeBitmap(img.ImageBytes);
-                    if (bmp is not null) result.Track(bmp);
+                    Bitmap? bmp = null;
+                    if (cache is not null && img.ImageBytes.Length > 0)
+                    {
+                        var imgKey = new ImageCacheKey(img.Id, img.ImageBytes.Length);
+                        if (!cache.TryGetImage(imgKey, out bmp))
+                        {
+                            bmp = TryDecodeBitmap(img.ImageBytes);
+                            if (bmp is not null) cache.StoreImage(imgKey, bmp);
+                        }
+                    }
+                    else
+                    {
+                        bmp = TryDecodeBitmap(img.ImageBytes);
+                        if (bmp is not null) result.Track(bmp);
+                    }
                     var imgBlock = new LaidOutBlock
                     {
                         BlockIndex = bIdx,
@@ -117,19 +136,19 @@ public static partial class FlowLayoutEngine
                         DecodedImage = bmp
                     };
                     curPage.Blocks.Add(imgBlock);
-                    result.AllBlocks.Add(imgBlock);
+                    result.RegisterBlock(imgBlock);
                     y += drawH + 8 * zoom;
                     break;
 
                 case FlowTableBlock tbl:
                     Array.Clear(listCounters);
-                    var laidTable = LayoutTable(bIdx, tbl, doc.StyleSheet, curPage, ref y, contentW, zoom, result, AddPage, out curPage);
-                    result.AllBlocks.Add(laidTable);
+                    var laidTable = LayoutTable(bIdx, tbl, doc.StyleSheet, curPage, ref y, contentW, zoom, zoomKey, result, cache, AddPage, out curPage);
+                    result.RegisterBlock(laidTable);
                     y += 8 * zoom;
                     break;
 
                 case FlowParagraphBlock para:
-                    curPage = LayoutParagraph(bIdx, para, doc.StyleSheet, curPage, ref y, contentW, zoom, listCounters, result, AddPage);
+                    curPage = LayoutParagraph(bIdx, para, doc.StyleSheet, curPage, ref y, contentW, zoom, zoomKey, listCounters, result, cache, AddPage);
                     break;
             }
         }
@@ -148,8 +167,10 @@ public static partial class FlowLayoutEngine
         ref double y,
         double contentW,
         double zoom,
+        int zoomKey,
         int[] listCounters,
         FlowLayoutDocument result,
+        FlowLayoutCache? cache,
         Func<LaidOutPage> addPage)
     {
         string? marker = null;
@@ -176,23 +197,56 @@ public static partial class FlowLayoutEngine
         double spaceBefore = (para.SpaceBeforePt > 0 ? para.SpaceBeforePt : style.SpaceBeforePt) * PtToDip * zoom;
         double spaceAfter = (para.SpaceAfterPt > 0 ? para.SpaceAfterPt : style.SpaceAfterPt) * PtToDip * zoom;
 
-        var source = new FlowTextSource(para, styles, zoom);
         double baseSize = (para.Runs.FirstOrDefault()?.FontSizePt ?? style.FontSizePt) * PtToDip * zoom;
         double lineHeight = baseSize * Math.Max(1.0, para.LineSpacing) * 1.18;
-        var defaultRunProps = FlowTextSource.BuildRunProps(new FlowRun(), style, zoom);
-        var paraProps = new GenericTextParagraphProperties(
-            FlowDirection.LeftToRight,
-            FlowTextSource.ToAvaloniaAlignment(para.Alignment),
-            firstLineInParagraph: true,
-            alwaysCollapsible: false,
-            defaultRunProps,
-            TextWrapping.Wrap,
-            lineHeight,
-            indent: firstInd,
-            letterSpacing: 0);
 
-        var tl = new TextLayout(source, paraProps, TextTrimming.None, textW, double.PositiveInfinity, 0);
-        result.Track(tl);
+        TextLayout tl;
+        if (cache is not null)
+        {
+            var pKey = new ParagraphCacheKey(
+                para.Id,
+                para.ContentRevision,
+                (int)Math.Round(textW * 2.0),
+                zoomKey,
+                para.StyleId,
+                (int)Math.Round(firstInd * 2.0),
+                (int)Math.Round(lineHeight * 2.0),
+                para.Alignment);
+            if (!cache.TryGetParagraph(pKey, out tl))
+            {
+                var source = new FlowTextSource(para, styles, zoom);
+                var defaultRunProps = FlowTextSource.BuildRunProps(new FlowRun(), style, zoom);
+                var paraProps = new GenericTextParagraphProperties(
+                    FlowDirection.LeftToRight,
+                    FlowTextSource.ToAvaloniaAlignment(para.Alignment),
+                    firstLineInParagraph: true,
+                    alwaysCollapsible: false,
+                    defaultRunProps,
+                    TextWrapping.Wrap,
+                    lineHeight,
+                    indent: firstInd,
+                    letterSpacing: 0);
+                tl = new TextLayout(source, paraProps, TextTrimming.None, textW, double.PositiveInfinity, 0);
+                cache.StoreParagraph(pKey, tl);
+            }
+        }
+        else
+        {
+            var source = new FlowTextSource(para, styles, zoom);
+            var defaultRunProps = FlowTextSource.BuildRunProps(new FlowRun(), style, zoom);
+            var paraProps = new GenericTextParagraphProperties(
+                FlowDirection.LeftToRight,
+                FlowTextSource.ToAvaloniaAlignment(para.Alignment),
+                firstLineInParagraph: true,
+                alwaysCollapsible: false,
+                defaultRunProps,
+                TextWrapping.Wrap,
+                lineHeight,
+                indent: firstInd,
+                letterSpacing: 0);
+            tl = new TextLayout(source, paraProps, TextTrimming.None, textW, double.PositiveInfinity, 0);
+            result.Track(tl);
+        }
         double totalH = Math.Max(lineHeight, tl.Height);
         bool keepWithNext = para.KeepWithNext || style.KeepWithNext;
         double keepExtra = keepWithNext ? lineHeight * 1.6 : 0;
@@ -313,7 +367,7 @@ public static partial class FlowLayoutEngine
             SliceEndLine = sliceEnd
         };
         page.Blocks.Add(pBlock);
-        result.AllBlocks.Add(pBlock);
+        result.RegisterBlock(pBlock);
     }
 
     private static LaidOutBlock LayoutTable(
@@ -324,7 +378,9 @@ public static partial class FlowLayoutEngine
         ref double y,
         double contentW,
         double zoom,
+        int zoomKey,
         FlowLayoutDocument result,
+        FlowLayoutCache? cache,
         Func<LaidOutPage> addPage,
         out LaidOutPage endPage)
     {
@@ -351,12 +407,31 @@ public static partial class FlowLayoutEngine
             {
                 var cell = c < row.Cells.Count ? row.Cells[c] : new FlowTableCell();
                 var p = cell.Paragraphs.FirstOrDefault() ?? new FlowParagraphBlock();
-                var cellPara = new FlowParagraphBlock { StyleId = p.StyleId, Runs = [new FlowRun { Text = cell.Text }] };
-                var src = new FlowTextSource(cellPara, styles, zoom * 0.92);
-                var defProps = FlowTextSource.BuildRunProps(new FlowRun(), styles.Resolve(FlowStyleIds.Normal), zoom * 0.92);
-                var pp = new GenericTextParagraphProperties(FlowDirection.LeftToRight, TextAlignment.Left, true, false, defProps, TextWrapping.Wrap, 15 * zoom, 0, 0);
-                var tl = new TextLayout(src, pp, TextTrimming.None, Math.Max(20, colW - pad * 2), double.PositiveInfinity, 0);
-                result.Track(tl);
+                string cellText = cell.Text;
+                double cellTextW = Math.Max(20, colW - pad * 2);
+                TextLayout tl;
+                if (cache is not null)
+                {
+                    var cKey = new TableCellCacheKey(tbl.Id, r, c, cellText, p.StyleId, (int)Math.Round(cellTextW * 2.0), zoomKey);
+                    if (!cache.TryGetTableCell(cKey, out tl))
+                    {
+                        var cellPara = new FlowParagraphBlock { StyleId = p.StyleId, Runs = [new FlowRun { Text = cellText }] };
+                        var src = new FlowTextSource(cellPara, styles, zoom * 0.92);
+                        var defProps = FlowTextSource.BuildRunProps(new FlowRun(), styles.Resolve(FlowStyleIds.Normal), zoom * 0.92);
+                        var pp = new GenericTextParagraphProperties(FlowDirection.LeftToRight, TextAlignment.Left, true, false, defProps, TextWrapping.Wrap, 15 * zoom, 0, 0);
+                        tl = new TextLayout(src, pp, TextTrimming.None, cellTextW, double.PositiveInfinity, 0);
+                        cache.StoreTableCell(cKey, tl);
+                    }
+                }
+                else
+                {
+                    var cellPara = new FlowParagraphBlock { StyleId = p.StyleId, Runs = [new FlowRun { Text = cellText }] };
+                    var src = new FlowTextSource(cellPara, styles, zoom * 0.92);
+                    var defProps = FlowTextSource.BuildRunProps(new FlowRun(), styles.Resolve(FlowStyleIds.Normal), zoom * 0.92);
+                    var pp = new GenericTextParagraphProperties(FlowDirection.LeftToRight, TextAlignment.Left, true, false, defProps, TextWrapping.Wrap, 15 * zoom, 0, 0);
+                    tl = new TextLayout(src, pp, TextTrimming.None, cellTextW, double.PositiveInfinity, 0);
+                    result.Track(tl);
+                }
                 double h = Math.Max(18 * zoom, tl.Height + pad * 2);
                 rowH = Math.Max(rowH, h);
                 cellLayouts.Add((cell, tl, h));

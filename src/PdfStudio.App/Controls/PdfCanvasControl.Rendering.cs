@@ -246,6 +246,19 @@ public sealed partial class PdfCanvasControl
 
         ComputeScrollBarLayout(out var vBar, out var hBar);
 
+        Dictionary<Guid, SKImage>? resolvedSignatures = null;
+        foreach (var item in visibleItems)
+        {
+            foreach (var ann in item.Annotations)
+            {
+                if (ann.Kind == AnnotationKind.SignatureStamp &&
+                    GetOrDecodeSignatureImage(ann) is { } sigImg)
+                {
+                    (resolvedSignatures ??= [])[ann.Id] = sigImg;
+                }
+            }
+        }
+
         if (visibleItems.Count > 0 || _scrollbarOpacity > 0.01)
         {
             context.Custom(new PdfViewportDrawOperation(
@@ -261,7 +274,7 @@ public sealed partial class PdfCanvasControl
                 _scrollbarOpacity,
                 _isHoveringVBar || _isDraggingVThumb,
                 _isHoveringHBar || _isDraggingHThumb,
-                GetOrDecodeSignatureBitmap));
+                resolvedSignatures));
         }
     }
 
@@ -278,8 +291,11 @@ public sealed partial class PdfCanvasControl
         double scrollbarOpacity,
         bool vBarActive,
         bool hBarActive,
-        Func<PdfAnnotation, SKBitmap?> resolveSignatureBitmap) : ICustomDrawOperation
+        IReadOnlyDictionary<Guid, SKImage>? resolvedSignatures) : ICustomDrawOperation
     {
+        private static readonly SKTypeface DefaultUiTypeface = SKTypeface.FromFamilyName("Arial") ?? SKTypeface.Default;
+        private static readonly SKSamplingOptions HqSampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
+
         public Rect Bounds { get; } = bounds;
 
         public void Dispose() { }
@@ -296,13 +312,12 @@ public sealed partial class PdfCanvasControl
             using var lease = leaseFeature.Lease();
             var canvas = lease.SkCanvas;
 
-            var hqSampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
-
+            using var shadowMask = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 12f);
             using var shadowPaint = new SKPaint
             {
                 Color = pageShadowColor,
                 IsAntialias = true,
-                MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 12f)
+                MaskFilter = shadowMask
             };
 
             using var paperPaint = new SKPaint
@@ -326,8 +341,7 @@ public sealed partial class PdfCanvasControl
             using var activeMatchFill = new SKPaint { Color = new SKColor(0xF9, 0x73, 0x16, 0x99), Style = SKPaintStyle.Fill, IsAntialias = true };
             using var activeMatchStroke = new SKPaint { Color = new SKColor(0xEA, 0x58, 0x0C, 0xFF), Style = SKPaintStyle.Stroke, StrokeWidth = 2.0f, IsAntialias = true };
 
-            using var textTypeface = SKTypeface.FromFamilyName("Arial");
-            using var uiFont = new SKFont(textTypeface, 12f);
+            using var uiFont = new SKFont(DefaultUiTypeface, 12f);
 
             foreach (var page in pages)
             {
@@ -344,18 +358,16 @@ public sealed partial class PdfCanvasControl
 
                 if (!page.Info.IsBlankPage)
                 {
-                    bool drewExact = cache.TryUse(page.ExactKey, bmp =>
+                    bool drewExact = cache.TryUseImage(page.ExactKey, skImg =>
                     {
-                        using var skImg = SKImage.FromBitmap(bmp);
-                        canvas.DrawImage(skImg, dest, hqSampling, bitmapPaint);
+                        canvas.DrawImage(skImg, dest, HqSampling, bitmapPaint);
                     });
 
                     if (!drewExact)
                     {
-                        cache.TryUseAnyResolutionForPage(page.ExactKey.PageIndex, page.ExactKey.RotationQuarterTurns, bmp =>
+                        cache.TryUseAnyResolutionImageForPage(page.ExactKey.PageIndex, page.ExactKey.RotationQuarterTurns, skImg =>
                         {
-                            using var skImg = SKImage.FromBitmap(bmp);
-                            canvas.DrawImage(skImg, dest, hqSampling, bitmapPaint);
+                            canvas.DrawImage(skImg, dest, HqSampling, bitmapPaint);
                         });
                     }
                 }
@@ -367,7 +379,7 @@ public sealed partial class PdfCanvasControl
                 DrawHoveredTextBlock(canvas, dest, page, scaleX, scaleY);
                 DrawSelectionBoxes(canvas, dest, page, scaleX, scaleY);
                 DrawFormFields(canvas, dest, page, uiFont, scaleX, scaleY);
-                DrawAnnotations(canvas, dest, page, uiFont, hqSampling, rawBitmapPaint, scaleX, scaleY);
+                DrawAnnotations(canvas, dest, page, uiFont, HqSampling, rawBitmapPaint, scaleX, scaleY);
                 DrawSearchMatches(canvas, dest, page, scaleX, scaleY, matchFill, matchStroke, activeMatchFill, activeMatchStroke);
 
                 var outerBorderRect = dest;
@@ -600,10 +612,8 @@ public sealed partial class PdfCanvasControl
                     }
                     case AnnotationKind.SignatureStamp:
                     {
-                        var sigBmp = resolveSignatureBitmap(ann);
-                        if (sigBmp is not null)
+                        if (resolvedSignatures is not null && resolvedSignatures.TryGetValue(ann.Id, out var sigImg))
                         {
-                            using var sigImg = SKImage.FromBitmap(sigBmp);
                             canvas.DrawImage(sigImg, ar, hqSampling, rawBitmapPaint);
                         }
                         break;

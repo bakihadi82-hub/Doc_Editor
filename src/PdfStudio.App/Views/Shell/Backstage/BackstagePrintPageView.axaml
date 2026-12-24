@@ -31,8 +31,8 @@
                     Padding="18,12"
                     MinWidth="112">
               <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                <m3:SymbolIcon Data="{StaticResource IconPrint}" Foreground="#FFFFFF" IconSize="19" />
-                <TextBlock Text="Print" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                <m3:SymbolIcon Data="{StaticResource IconPrint}" IconSize="19" />
+                <TextBlock Text="Print" FontSize="13.5" FontWeight="SemiBold" />
               </StackPanel>
             </Button>
 
@@ -52,7 +52,7 @@
           <Border Background="{DynamicResource PanelSurfaceBrush}"
                   BorderBrush="{DynamicResource HairlineBorderBrush}"
                   BorderThickness="1"
-                  CornerRadius="2"
+                  CornerRadius="12"
                   Padding="10,7"
                   IsVisible="{Binding HasStatusMessage}">
             <TextBlock Text="{Binding PrintStatusMessage}"
@@ -70,7 +70,7 @@
               <Button Grid.Column="1"
                       Classes="office-secondary"
                       Command="{Binding RefreshPrintersCommand}"
-                      Padding="6,2"
+                      Padding="10,4"
                       FontSize="11"
                       ToolTip.Tip="Refresh installed printers">
                 <TextBlock Text="Refresh" />
@@ -138,7 +138,7 @@
           <Border Background="#FFFFFF"
                   BorderBrush="{DynamicResource HairlineBorderBrush}"
                   BorderThickness="1"
-                  BoxShadow="0 2 10 0 #22000000"
+                  BoxShadow="{DynamicResource PaperShadowBrush}"
                   IsVisible="{Binding HasPreview}">
             <Image Source="{Binding PreviewBitmap}"
                    Stretch="Uniform"
@@ -172,7 +172,6 @@
             <Button Classes="qat-btn"
                     Command="{Binding PreviousPreviewPageCommand}"
                     IsEnabled="{Binding CanPreviousPage}"
-                    Padding="8,4"
                     ToolTip.Tip="Previous Page">
               <m3:SymbolIcon Data="{StaticResource IconChevronLeft}" IconSize="15" />
             </Button>
@@ -185,7 +184,6 @@
             <Button Classes="qat-btn"
                     Command="{Binding NextPreviewPageCommand}"
                     IsEnabled="{Binding CanNextPage}"
-                    Padding="8,4"
                     ToolTip.Tip="Next Page">
               <m3:SymbolIcon Data="{StaticResource IconChevronRight}" IconSize="15" />
             </Button>

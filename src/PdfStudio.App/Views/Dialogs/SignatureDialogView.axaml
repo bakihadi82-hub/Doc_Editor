@@ -9,7 +9,7 @@
              IsHitTestVisible="{Binding IsSignatureModalOpen}">
   <Grid Classes="office-modal-overlay" Classes.open="{Binding IsSignatureModalOpen}">
     <Border Background="{DynamicResource ModalScrimBrush}" PointerPressed="SignatureBackdrop_OnPointerPressed" />
-    <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" Padding="20">
+    <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Classes="office-dialog-card" motion:M3Motion.EntrancePreset="Dialog" motion:M3Motion.IsOpen="{Binding IsSignatureModalOpen}" Padding="20">
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="Signature" Classes="office-dialog-title" VerticalAlignment="Center" />

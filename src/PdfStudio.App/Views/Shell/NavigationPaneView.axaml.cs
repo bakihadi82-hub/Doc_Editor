@@ -1,7 +1,9 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
+using PdfStudio.App.Motion;
 using PdfStudio.App.ViewModels;
 
 namespace PdfStudio.App.Views.Shell;
@@ -13,10 +15,12 @@ public partial class NavigationPaneView : UserControl
     private Point _dragStartPoint;
     private bool _isDraggingThumbnail;
     private int _dragTargetIndex = -1;
+    private int _lastNavTabIndex;
 
     public NavigationPaneView()
     {
         InitializeComponent();
+        CollapsedRailDestPanel.SizeChanged += (_, _) => SyncCollapsedRailIndicator(animate: false);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -26,8 +30,24 @@ public partial class NavigationPaneView : UserControl
         _vm = DataContext as MainWindowViewModel;
         if (_vm is not null)
         {
+            _vm.PropertyChanged += OnVmPropertyChanged;
+            _vm.RequestUpdateThumbnailViewport += OnRequestUpdateThumbnailViewport;
+            _lastNavTabIndex = (int)_vm.ActiveNavigationTab;
+            QueueRailIndicatorSync(animate: false);
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (_vm is not null)
+        {
+            _vm.PropertyChanged -= OnVmPropertyChanged;
+            _vm.PropertyChanged += OnVmPropertyChanged;
+            _vm.RequestUpdateThumbnailViewport -= OnRequestUpdateThumbnailViewport;
             _vm.RequestUpdateThumbnailViewport += OnRequestUpdateThumbnailViewport;
         }
+        QueueRailIndicatorSync(animate: false);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -40,9 +60,65 @@ public partial class NavigationPaneView : UserControl
     {
         if (_vm is not null)
         {
+            _vm.PropertyChanged -= OnVmPropertyChanged;
             _vm.RequestUpdateThumbnailViewport -= OnRequestUpdateThumbnailViewport;
             _vm = null;
         }
+    }
+
+    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_vm is null) return;
+        if (e.PropertyName == nameof(MainWindowViewModel.ActiveNavigationTab))
+        {
+            int nextIdx = (int)_vm.ActiveNavigationTab;
+            int direction = nextIdx >= _lastNavTabIndex ? 1 : -1;
+            _lastNavTabIndex = nextIdx;
+
+            SyncCollapsedRailIndicator(animate: true);
+            QueueRailIndicatorSync(animate: true);
+            if (_vm.IsLeftNavVisible)
+            {
+                M3Motion.PlayDirectionalSlide(NavPaneContentStack, direction, distancePx: 14.0, vertical: false);
+            }
+        }
+        else if (e.PropertyName is nameof(MainWindowViewModel.IsLeftPanelOpen)
+                 or nameof(MainWindowViewModel.IsLeftRailCollapsed)
+                 or nameof(MainWindowViewModel.IsPdfWorkspaceActive))
+        {
+            SyncCollapsedRailIndicator(animate: false);
+            QueueRailIndicatorSync(animate: false);
+        }
+    }
+
+    private void QueueRailIndicatorSync(bool animate)
+    {
+        Dispatcher.UIThread.Post(() => SyncCollapsedRailIndicator(animate), DispatcherPriority.Loaded);
+    }
+
+    private void SyncCollapsedRailIndicator(bool animate)
+    {
+        if (_vm is null)
+        {
+            ActiveCollapsedRailIndicator.Opacity = 0;
+            return;
+        }
+
+        string activeParam = _vm.ActiveNavigationTab.ToString();
+        Button? target = null;
+        foreach (var child in CollapsedRailDestPanel.Children)
+        {
+            if (child is Button btn &&
+                btn.Classes.Contains("rail-dest") &&
+                btn.IsVisible &&
+                string.Equals(btn.CommandParameter as string, activeParam, StringComparison.OrdinalIgnoreCase))
+            {
+                target = btn;
+                break;
+            }
+        }
+
+        M3Motion.UpdateVerticalIndicator(CollapsedRailDestHost, ActiveCollapsedRailIndicator, target, animate: animate);
     }
 
     private void OnRequestUpdateThumbnailViewport()

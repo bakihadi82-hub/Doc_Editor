@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using PdfStudio.Core.Documents.Flow;
 
@@ -6,16 +7,54 @@ namespace PdfStudio.App.Controls.RichText;
 
 public sealed partial class RichDocumentCanvasControl
 {
-    private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.Parse("#333B5BA9"));
-    private static readonly IBrush SearchMatchBrush = new SolidColorBrush(Color.Parse("#55FACC15"));
-    private static readonly IBrush ActiveCellBrush = new SolidColorBrush(Color.Parse("#143B5BA9"));
-    private static readonly IBrush HeaderFooterBrush = new SolidColorBrush(Color.Parse("#6B7280"));
-    private static readonly IPen PaperBorderPen = new Pen(new SolidColorBrush(Color.Parse("#C5C6D4")), 1);
-    private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#191B23")), 1.5);
-    private static readonly IPen SpellSquigglePen = new Pen(new SolidColorBrush(Color.Parse("#BA1A1A")), 1.1);
-    private static readonly IPen PageBreakPen = new Pen(new SolidColorBrush(Color.Parse("#8E909E")), 1, new DashStyle([4, 4], 0));
-    private static readonly IBrush PageBreakBg = new SolidColorBrush(Color.Parse("#143B5BA9"));
-    private static readonly IBrush PaperBrush = Brushes.White;
+    private static readonly IBrush DefaultPaperBrush = Brushes.White;
+    private static readonly IBrush DefaultShadowBrush = new SolidColorBrush(Color.Parse("#22000000"));
+    private static readonly IBrush DefaultSearchMatchBrush = new SolidColorBrush(Color.Parse("#55FACC15"));
+    private static readonly IBrush DefaultHeaderFooterBrush = new SolidColorBrush(Color.Parse("#6B7280"));
+    private static readonly IBrush DefaultPreeditBg = new SolidColorBrush(Color.Parse("#FFF4CE"));
+    private static readonly IPen DefaultCaretPen = new Pen(new SolidColorBrush(Color.Parse("#191B23")), 1.5);
+    private static readonly Typeface HfTypeface = new(FontFamily.Default, FontStyle.Normal, FontWeight.Normal);
+
+    private IBrush _paperBrush = DefaultPaperBrush;
+    private IBrush _paperShadowBrush = DefaultShadowBrush;
+    private IBrush _selectionBrush = new SolidColorBrush(Color.Parse("#333B5BA9"));
+    private IBrush _activeCellBrush = new SolidColorBrush(Color.Parse("#143B5BA9"));
+    private IBrush _pageBreakBg = new SolidColorBrush(Color.Parse("#143B5BA9"));
+    private IPen _paperBorderPen = new Pen(new SolidColorBrush(Color.Parse("#C5C6D4")), 1);
+    private IPen _imageFocusPen = new Pen(new SolidColorBrush(Color.Parse("#3B5BA9")), 1.5);
+    private IPen _spellSquigglePen = new Pen(new SolidColorBrush(Color.Parse("#BA1A1A")), 1.1);
+    private IPen _pageBreakPen = new Pen(new SolidColorBrush(Color.Parse("#8E909E")), 1, new DashStyle([4, 4], 0));
+
+    private void RefreshThemeResources()
+    {
+        bool isDark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        _paperBrush = TryFindBrush("PaperSurfaceBrush", DefaultPaperBrush);
+        _paperShadowBrush = isDark
+            ? new SolidColorBrush(Color.Parse("#52000000"))
+            : new SolidColorBrush(Color.Parse("#22000000"));
+
+        var borderBrush = TryFindBrush("PageBorderBrush", new SolidColorBrush(Color.Parse("#C5C6D4")));
+        _paperBorderPen = new Pen(borderBrush, 1);
+
+        var accent = TryFindBrush("M3PrimaryBrush", new SolidColorBrush(Color.Parse("#3B5BA9")));
+        if (accent is ISolidColorBrush solidAccent)
+        {
+            var c = solidAccent.Color;
+            _selectionBrush = new SolidColorBrush(Color.FromArgb(0x38, c.R, c.G, c.B));
+            _activeCellBrush = new SolidColorBrush(Color.FromArgb(0x18, c.R, c.G, c.B));
+            _pageBreakBg = new SolidColorBrush(Color.FromArgb(0x16, c.R, c.G, c.B));
+            _imageFocusPen = new Pen(solidAccent, 1.5);
+        }
+
+        var errorBrush = TryFindBrush("M3ErrorBrush", new SolidColorBrush(Color.Parse("#BA1A1A")));
+        _spellSquigglePen = new Pen(errorBrush, 1.1);
+
+        var outlineBrush = TryFindBrush("M3OutlineBrush", new SolidColorBrush(Color.Parse("#8E909E")));
+        _pageBreakPen = new Pen(outlineBrush, 1, new DashStyle([4, 4], 0));
+    }
+
+    private IBrush TryFindBrush(string key, IBrush fallback) =>
+        this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush b ? b : fallback;
 
     public override void Render(DrawingContext context)
     {
@@ -23,32 +62,36 @@ public sealed partial class RichDocumentCanvasControl
         var vm = Workspace;
         if (vm is null) return;
 
-        EnsureLayout(Bounds.Width);
+        // Render must NEVER invoke external notifications or mutate other visuals.
+        if (_layout is null || _builtDocVersion != vm.DocumentVersion || _builtZoom != vm.ZoomPercent)
+        {
+            BuildLayoutIfNeeded(ResolveLayoutWidth(Bounds.Width), notifyMetrics: false);
+        }
         if (_layout is null) return;
 
         var layout = _layout;
         double zoom = layout.ZoomFactor;
         var ps = layout.PageSettings;
-        var clip = Bounds;
+        double viewTop = _viewportHeight > 0 ? _viewportTop - 80 : -80;
+        double viewBottom = _viewportHeight > 0 ? _viewportTop + _viewportHeight + 80 : Bounds.Height + 80;
 
-        // 1. Draw paper sheets + headers/footers.
+        // 1. Draw visible paper sheets + headers/footers.
         int totalPages = layout.Pages.Count;
-        var hfTypeface = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Normal);
         double hfSize = Math.Max(8, 9 * FlowLayoutEngine.PtToDip * zoom);
 
-        foreach (var pg in layout.Pages)
+        for (int pi = 0; pi < layout.Pages.Count; pi++)
         {
+            var pg = layout.Pages[pi];
             var sr = pg.SheetRect;
-            if (sr.Bottom < -40 || sr.Top > clip.Height + 40) continue;
+            if (sr.Bottom < viewTop || sr.Top > viewBottom) continue;
 
-            // Subtle crisp paper drop shadow.
-            context.DrawRectangle(new SolidColorBrush(Color.Parse("#22000000")), null,
+            context.DrawRectangle(_paperShadowBrush, null,
                 new Rect(sr.X + 2, sr.Y + 3, sr.Width, sr.Height));
-            context.DrawRectangle(PaperBrush, PaperBorderPen, sr);
+            context.DrawRectangle(_paperBrush, _paperBorderPen, sr);
 
             if (!string.IsNullOrWhiteSpace(ps.HeaderText))
             {
-                var hft = new FormattedText(ps.HeaderText, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, hfTypeface, hfSize, HeaderFooterBrush);
+                var hft = new FormattedText(ps.HeaderText, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, HfTypeface, hfSize, DefaultHeaderFooterBrush);
                 context.DrawText(hft, new Point(pg.ContentRect.X, sr.Y + Math.Max(8, ps.HeaderMarginPt * FlowLayoutEngine.PtToDip * zoom * 0.5)));
             }
 
@@ -57,49 +100,59 @@ public sealed partial class RichDocumentCanvasControl
                 double fy = sr.Bottom - Math.Max(20, ps.FooterMarginPt * FlowLayoutEngine.PtToDip * zoom);
                 if (!string.IsNullOrWhiteSpace(ps.FooterText))
                 {
-                    var ft = new FormattedText(ps.FooterText, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, hfTypeface, hfSize, HeaderFooterBrush);
+                    var ft = new FormattedText(ps.FooterText, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, HfTypeface, hfSize, DefaultHeaderFooterBrush);
                     context.DrawText(ft, new Point(pg.ContentRect.X, fy));
                 }
                 if (ps.ShowPageNumbers)
                 {
                     string numStr = $"Page {pg.PageIndex + 1} of {totalPages}";
-                    var pt = new FormattedText(numStr, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, hfTypeface, hfSize, HeaderFooterBrush);
+                    var pt = new FormattedText(numStr, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, HfTypeface, hfSize, DefaultHeaderFooterBrush);
                     context.DrawText(pt, new Point(Math.Max(pg.ContentRect.X, pg.ContentRect.Right - pt.Width), fy));
                 }
             }
         }
 
-        // 2. Search match highlights.
-        foreach (var match in vm.DetailedSearchMatches)
+        // 2. Search match highlights (viewport-culled via O(1) block slice bounds).
+        var searchMatches = vm.DetailedSearchMatches;
+        for (int mi = 0; mi < searchMatches.Count; mi++)
         {
+            var match = searchMatches[mi];
+            if (!IsBlockVisible(layout, match.BlockIndex, viewTop, viewBottom)) continue;
             foreach (var r in FlowLayoutEngine.GetTextRangeRects(layout, match.BlockIndex, match.StartOffset, match.Length, match.TableRow, match.TableCol))
             {
-                context.FillRectangle(SearchMatchBrush, r);
+                if (r.Bottom < viewTop || r.Top > viewBottom) continue;
+                context.FillRectangle(DefaultSearchMatchBrush, r);
             }
         }
 
-        // 3. Selection highlight across paragraphs/pages.
-        foreach (var r in FlowLayoutEngine.GetSelectionRects(layout, vm.Selection))
+        // 3. Selection highlight across paragraphs/pages (viewport-culled).
+        if (!vm.Selection.IsEmpty)
         {
-            context.FillRectangle(SelectionBrush, r);
+            foreach (var r in FlowLayoutEngine.GetSelectionRects(layout, vm.Selection))
+            {
+                if (r.Bottom < viewTop || r.Top > viewBottom) continue;
+                context.FillRectangle(_selectionBrush, r);
+            }
         }
 
-        // 4. Blocks (paragraphs, tables, images, page breaks, HRs).
-        foreach (var b in layout.AllBlocks)
+        // 4. Blocks (paragraphs, tables, images, page breaks, HRs) — all viewport-culled.
+        for (int bi = 0; bi < layout.AllBlocks.Count; bi++)
         {
+            var b = layout.AllBlocks[bi];
+            if (b.Bounds.Bottom < viewTop || b.Bounds.Top > viewBottom) continue;
+
             if (b.Block is FlowTableBlock tbl)
             {
-                DrawTable(context, b, tbl, vm.Selection);
+                DrawTable(context, b, tbl, vm.Selection, viewTop, viewBottom);
                 continue;
             }
-            if (b.Bounds.Bottom < -40 || b.Bounds.Top > clip.Height + 40) continue;
 
             if (b.Block is FlowPageBreakBlock)
             {
                 double midY = b.Bounds.Center.Y;
-                context.FillRectangle(PageBreakBg, b.Bounds);
-                context.DrawLine(PageBreakPen, new Point(b.Bounds.Left, midY), new Point(b.Bounds.Right, midY));
-                var label = new FormattedText("Page Break", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, hfTypeface, 9.5, HeaderFooterBrush);
+                context.FillRectangle(_pageBreakBg, b.Bounds);
+                context.DrawLine(_pageBreakPen, new Point(b.Bounds.Left, midY), new Point(b.Bounds.Right, midY));
+                var label = new FormattedText("Page Break", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, HfTypeface, 9.5, DefaultHeaderFooterBrush);
                 context.DrawText(label, new Point(b.Bounds.Center.X - label.Width * 0.5, midY - label.Height * 0.5));
                 continue;
             }
@@ -117,7 +170,7 @@ public sealed partial class RichDocumentCanvasControl
                 context.DrawImage(b.DecodedImage, b.Bounds);
                 if (vm.Selection.Active.BlockIndex == b.BlockIndex && IsFocused)
                 {
-                    context.DrawRectangle(null, new Pen(new SolidColorBrush(Color.Parse("#3B5BA9")), 1.5), b.Bounds.Inflate(2));
+                    context.DrawRectangle(null, _imageFocusPen, b.Bounds.Inflate(2));
                 }
                 continue;
             }
@@ -139,7 +192,7 @@ public sealed partial class RichDocumentCanvasControl
 
             if (!string.IsNullOrEmpty(b.ListMarker))
             {
-                var mf = new FormattedText(b.ListMarker, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, hfTypeface, Math.Max(10, 11 * FlowLayoutEngine.PtToDip * zoom), Brushes.Black);
+                var mf = new FormattedText(b.ListMarker, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, HfTypeface, Math.Max(10, 11 * FlowLayoutEngine.PtToDip * zoom), Brushes.Black);
                 context.DrawText(mf, b.ListMarkerRect.TopLeft);
             }
 
@@ -165,11 +218,15 @@ public sealed partial class RichDocumentCanvasControl
             }
         }
 
-        // 5. Crisp wavy red spellcheck underlines.
-        foreach (var err in vm.SpellingErrors)
+        // 5. Crisp wavy red spellcheck underlines (strictly viewport-culled).
+        var spellingErrors = vm.SpellingErrors;
+        for (int ei = 0; ei < spellingErrors.Count; ei++)
         {
+            var err = spellingErrors[ei];
+            if (!IsBlockVisible(layout, err.BlockIndex, viewTop, viewBottom)) continue;
             foreach (var r in FlowLayoutEngine.GetTextRangeRects(layout, err.BlockIndex, err.StartOffset, err.Length, err.TableRow, err.TableCol))
             {
+                if (r.Bottom < viewTop || r.Top > viewBottom) continue;
                 DrawSquiggle(context, r.Left, r.Right, r.Bottom - 2);
             }
         }
@@ -178,36 +235,49 @@ public sealed partial class RichDocumentCanvasControl
         if (IsFocused && _caretVisible && vm.Selection.IsEmpty)
         {
             var caret = FlowLayoutEngine.GetCaretRect(layout, vm.Selection.Active);
-            if (caret != default)
+            if (caret != default && caret.Bottom >= viewTop && caret.Top <= viewBottom)
             {
-                context.DrawLine(CaretPen, caret.TopLeft, caret.BottomLeft);
+                context.DrawLine(DefaultCaretPen, caret.TopLeft, caret.BottomLeft);
                 if (!string.IsNullOrEmpty(_preeditText))
                 {
-                    var pre = new FormattedText(_preeditText, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, hfTypeface, 14 * zoom, Brushes.Black);
+                    var pre = new FormattedText(_preeditText, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, HfTypeface, 14 * zoom, Brushes.Black);
                     var bgRect = new Rect(caret.X, caret.Y, pre.Width + 4, Math.Max(caret.Height, pre.Height));
-                    context.FillRectangle(new SolidColorBrush(Color.Parse("#FFF4CE")), bgRect);
+                    context.FillRectangle(DefaultPreeditBg, bgRect);
                     context.DrawText(pre, new Point(caret.X + 2, caret.Y));
-                    context.DrawLine(CaretPen, new Point(caret.X, bgRect.Bottom), new Point(caret.X + pre.Width + 2, bgRect.Bottom));
+                    context.DrawLine(DefaultCaretPen, new Point(caret.X, bgRect.Bottom), new Point(caret.X + pre.Width + 2, bgRect.Bottom));
                 }
             }
         }
     }
 
-    private static void DrawTable(DrawingContext context, LaidOutBlock b, FlowTableBlock tbl, FlowSelection sel)
+    private static bool IsBlockVisible(FlowLayoutDocument layout, int blockIndex, double viewTop, double viewBottom)
+    {
+        var slices = layout.GetBlockSlices(blockIndex);
+        for (int i = 0; i < slices.Count; i++)
+        {
+            var b = slices[i].Bounds;
+            if (b.Bottom >= viewTop && b.Top <= viewBottom) return true;
+        }
+        return false;
+    }
+
+    private void DrawTable(DrawingContext context, LaidOutBlock b, FlowTableBlock tbl, FlowSelection sel, double viewTop, double viewBottom)
     {
         var borderPen = new Pen(FlowTextSource.ParseBrush(tbl.BorderColorHex, Brushes.Silver), 0.8);
-        foreach (var cell in b.TableCells)
+        for (int ci = 0; ci < b.TableCells.Count; ci++)
         {
+            var cell = b.TableCells[ci];
+            if (cell.Bounds.Bottom < viewTop || cell.Bounds.Top > viewBottom) continue;
             if (!string.IsNullOrWhiteSpace(cell.ShadingHex))
                 context.FillRectangle(FlowTextSource.ParseBrush(cell.ShadingHex, Brushes.White), cell.Bounds);
             if (sel.Active.BlockIndex == b.BlockIndex && sel.Active.TableRow == cell.Row && sel.Active.TableCol == cell.Col)
-                context.FillRectangle(ActiveCellBrush, cell.Bounds);
+                context.FillRectangle(_activeCellBrush, cell.Bounds);
             context.DrawRectangle(null, borderPen, cell.Bounds);
             cell.Layout.Draw(context, cell.TextBounds.TopLeft);
         }
     }
 
-    private static void DrawSquiggle(DrawingContext context, double x1, double x2, double y)
+    private void DrawSquiggle(DrawingContext context, double x1, double x2, double y)
     {
         if (x2 <= x1 + 2) return;
         var geo = new StreamGeometry();
@@ -223,6 +293,6 @@ public sealed partial class RichDocumentCanvasControl
                 up = !up;
             }
         }
-        context.DrawGeometry(null, SpellSquigglePen, geo);
+        context.DrawGeometry(null, _spellSquigglePen, geo);
     }
 }

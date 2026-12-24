@@ -23,6 +23,7 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        Motion.M3Motion.EnableGlobalPopupEntrances();
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -63,9 +64,16 @@ public partial class App : Application
             vm.StartBackgroundUpdateCheck();
             desktop.Exit += async (_, _) =>
             {
-                if (Services is IAsyncDisposable asyncDisposable)
+                try
                 {
-                    await asyncDisposable.DisposeAsync();
+                    if (Services is IAsyncDisposable asyncDisposable)
+                    {
+                        await asyncDisposable.DisposeAsync();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    CrashLogger.LogException(ex, "App.Exit.Dispose");
                 }
             };
 
@@ -91,7 +99,14 @@ public partial class App : Application
     {
         foreach (string path in paths)
         {
-            await vm.LoadFileAsync(path);
+            try
+            {
+                await vm.LoadFileAsync(path);
+            }
+            catch (Exception ex)
+            {
+                CrashLogger.LogException(ex, $"App.OpenStartupFilesAsync({path})");
+            }
         }
     }
 
@@ -99,28 +114,35 @@ public partial class App : Application
     {
         Dispatcher.UIThread.Post(async () =>
         {
-            if (Current is not App app) return;
-
-            if (app.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
+            try
             {
-                if (window.WindowState == WindowState.Minimized)
+                if (Current is not App app) return;
+
+                if (app.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
                 {
-                    window.WindowState = WindowState.Normal;
+                    if (window.WindowState == WindowState.Minimized)
+                    {
+                        window.WindowState = WindowState.Normal;
+                    }
+                    window.Activate();
+                    window.Topmost = true;
+                    window.Topmost = false;
                 }
-                window.Activate();
-                window.Topmost = true;
-                window.Topmost = false;
+
+                if (!string.Equals(message, SingleInstanceCoordinator.ActivateCommand, StringComparison.Ordinal) &&
+                    !string.IsNullOrWhiteSpace(message))
+                {
+                    string fullPath = Path.GetFullPath(message);
+                    if (File.Exists(fullPath) &&
+                        app.Services?.GetService<MainWindowViewModel>() is { } vm)
+                    {
+                        await vm.LoadFileAsync(fullPath);
+                    }
+                }
             }
-
-            if (!string.Equals(message, SingleInstanceCoordinator.ActivateCommand, StringComparison.Ordinal) &&
-                !string.IsNullOrWhiteSpace(message))
+            catch (Exception ex)
             {
-                string fullPath = Path.GetFullPath(message);
-                if (File.Exists(fullPath) &&
-                    app.Services?.GetService<MainWindowViewModel>() is { } vm)
-                {
-                    await vm.LoadFileAsync(fullPath);
-                }
+                CrashLogger.LogException(ex, "App.HandleExternalLaunchMessage");
             }
         });
     }

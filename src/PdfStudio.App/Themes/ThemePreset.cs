@@ -63,7 +63,8 @@ public sealed record ThemePreset(
     public string PanelSurfaceHex => SurfaceContainerLowHex;
     public string StatusBarHex => SurfaceContainerHex;
     public string RulerBackgroundHex => SurfaceContainerHex;
-    public string RulerActiveMarginHex => SurfaceContainerLowestHex;
+    public string RulerActiveMarginHex => IsDark ? SurfaceContainerHighHex : SurfaceContainerLowestHex;
+    public string CardBackgroundHex => IsDark ? "#262A37" : "#FFFFFF";
     public string HairlineBorderHex => OutlineVariantHex;
     public string InputBorderHex => OutlineHex;
     public string TextPrimaryHex => OnSurfaceHex;
@@ -290,14 +291,14 @@ public static class ThemeManager
         Name: "Expressive Dark",
         CategoryLabel: "Low-glare tonal indigo dark",
         IsDark: true,
-        SurfaceHex: "#11131A",
-        SurfaceDimHex: "#0E1016",
-        SurfaceBrightHex: "#373941",
-        SurfaceContainerLowestHex: "#0C0E14",
-        SurfaceContainerLowHex: "#191B23",
-        SurfaceContainerHex: "#1D2028",
-        SurfaceContainerHighHex: "#282A33",
-        SurfaceContainerHighestHex: "#33353E",
+        SurfaceHex: "#14161F",
+        SurfaceDimHex: "#1B1E28",
+        SurfaceBrightHex: "#3F4454",
+        SurfaceContainerLowestHex: "#171922",
+        SurfaceContainerLowHex: "#1F222D",
+        SurfaceContainerHex: "#242834",
+        SurfaceContainerHighHex: "#2D313F",
+        SurfaceContainerHighestHex: "#373B4A",
         OnSurfaceHex: "#E2E2EC",
         OnSurfaceVariantHex: "#C5C6D4",
         OutlineHex: "#8E909E",
@@ -325,7 +326,7 @@ public static class ThemeManager
         InversePrimaryHex: "#3B5BA9",
         PaperSurfaceHex: "#FFFFFF",
         PageBorderHex: "#444653",
-        PageShadowHex: "#66000000");
+        PageShadowHex: "#5C000000");
 
     public static ThemePreset DefaultTheme => ExpressiveLight;
     public static ThemePreset DefaultLight => ExpressiveLight;
@@ -378,6 +379,8 @@ public static class ThemeManager
         return DefaultTheme;
     }
 
+    public static event Action<ThemePreset>? ThemeChanged;
+
     public static void ApplyTheme(ThemePreset preset, Application? app = null)
     {
         app ??= Application.Current;
@@ -396,6 +399,7 @@ public static class ThemeManager
         }
 
         ApplyToResourceDictionary(app.Resources, targetVariant, updates, primaryColor);
+        ThemeChanged?.Invoke(preset);
     }
 
     private static Color BlendOver(Color foreground, Color background, double alpha)
@@ -535,7 +539,8 @@ public static class ThemeManager
             ["PanelSurfaceBrush"] = new SolidColorBrush(surfaceContainerLow),
             ["StatusBarBackgroundBrush"] = new SolidColorBrush(surfaceContainer),
             ["RulerBackgroundBrush"] = new SolidColorBrush(surfaceContainer),
-            ["RulerActiveMarginBrush"] = new SolidColorBrush(surfaceContainerLowest),
+            ["RulerActiveMarginBrush"] = new SolidColorBrush(Color.Parse(preset.RulerActiveMarginHex)),
+            ["M3CardBackgroundBrush"] = new SolidColorBrush(Color.Parse(preset.CardBackgroundHex)),
             ["HairlineBorderBrush"] = new SolidColorBrush(outlineVariant),
             ["InputBorderBrush"] = new SolidColorBrush(outline),
             ["InputBackgroundBrush"] = new SolidColorBrush(surfaceContainerLowest),
@@ -567,10 +572,23 @@ public static class ThemeManager
             ["FloatingToolbarBrush"] = new SolidColorBrush(surfaceContainerHigh),
             ["FloatingBorderBrush"] = new SolidColorBrush(outlineVariant),
 
-            // FluentTheme system brush overrides (prevents muddy gray disabled boxes and stock blue flashes)
+            // FluentTheme system brush overrides (prevents muddy gray disabled boxes, square flashes, and stock blue popups)
+            ["ButtonBackground"] = new SolidColorBrush(Colors.Transparent),
+            ["ButtonBackgroundPointerOver"] = new SolidColorBrush(stateHover),
+            ["ButtonBackgroundPressed"] = new SolidColorBrush(statePressed),
+            ["ButtonForeground"] = new SolidColorBrush(onSurface),
+            ["ButtonForegroundPointerOver"] = new SolidColorBrush(onSurface),
+            ["ButtonForegroundPressed"] = new SolidColorBrush(onSurface),
             ["ButtonBackgroundDisabled"] = new SolidColorBrush(Colors.Transparent),
             ["ButtonForegroundDisabled"] = new SolidColorBrush(disabledContent),
             ["ButtonBorderBrushDisabled"] = new SolidColorBrush(Colors.Transparent),
+            ["MenuFlyoutPresenterBackground"] = new SolidColorBrush(surfaceContainerLow),
+            ["MenuFlyoutPresenterBorderBrush"] = new SolidColorBrush(outlineVariant),
+            ["MenuFlyoutItemBackgroundPointerOver"] = new SolidColorBrush(stateHover),
+            ["MenuFlyoutItemBackgroundPressed"] = new SolidColorBrush(statePressed),
+            ["MenuFlyoutItemForeground"] = new SolidColorBrush(onSurface),
+            ["MenuFlyoutItemForegroundPointerOver"] = new SolidColorBrush(onSurface),
+            ["MenuFlyoutItemForegroundDisabled"] = new SolidColorBrush(disabledContent),
             ["TextControlBackground"] = new SolidColorBrush(surfaceContainerLowest),
             ["TextControlBackgroundPointerOver"] = new SolidColorBrush(surfaceContainerLowest),
             ["TextControlBackgroundFocused"] = new SolidColorBrush(surfaceContainerLowest),
@@ -585,6 +603,16 @@ public static class ThemeManager
             ["ComboBoxBorderBrush"] = new SolidColorBrush(outlineVariant),
             ["ComboBoxBorderBrushPointerOver"] = new SolidColorBrush(outline),
             ["ComboBoxForeground"] = new SolidColorBrush(onSurface),
+            ["ComboBoxDropDownBackground"] = new SolidColorBrush(surfaceContainerLow),
+            ["ComboBoxDropDownBorderBrush"] = new SolidColorBrush(outlineVariant),
+            ["ComboBoxItemBackgroundPointerOver"] = new SolidColorBrush(stateHover),
+            ["ComboBoxItemBackgroundPressed"] = new SolidColorBrush(statePressed),
+            ["ComboBoxItemBackgroundSelected"] = new SolidColorBrush(secondaryContainer),
+            ["ComboBoxItemBackgroundSelectedPointerOver"] = new SolidColorBrush(tonalHover),
+            ["ListBoxItemBackgroundPointerOver"] = new SolidColorBrush(stateHover),
+            ["ListBoxItemBackgroundPressed"] = new SolidColorBrush(statePressed),
+            ["ListBoxItemBackgroundSelected"] = new SolidColorBrush(secondaryContainer),
+            ["ListBoxItemBackgroundSelectedPointerOver"] = new SolidColorBrush(tonalHover),
             ["CheckBoxCheckBackgroundFillChecked"] = new SolidColorBrush(primary),
             ["CheckBoxCheckBackgroundFillCheckedPointerOver"] = new SolidColorBrush(primaryHover),
             ["CheckBoxCheckBackgroundFillCheckedPressed"] = new SolidColorBrush(primaryPressed),

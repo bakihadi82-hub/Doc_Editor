@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
+using PdfStudio.App.Themes;
 using PdfStudio.App.ViewModels;
 using SkiaSharp;
 
@@ -11,7 +12,19 @@ namespace PdfStudio.App.Controls;
 
 public sealed class ImageCanvasControl : Control
 {
+    private static readonly SKShader LightCheckerShader = CreateCheckerShader(
+        new SKColor(0xF3, 0xF4, 0xF6),
+        new SKColor(0xDF, 0xE3, 0xEC));
+
+    private static readonly SKShader DarkCheckerShader = CreateCheckerShader(
+        new SKColor(0x22, 0x25, 0x30),
+        new SKColor(0x2B, 0x2F, 0x3D));
+
     private ImageWorkspaceViewModel? _vm;
+    private SKBitmap? _cachedSourceBitmap;
+    private SKImage? _cachedSkImage;
+    private bool _isDarkTheme;
+    private SKColor _cropAccentColor = new(0x52, 0x56, 0xC8);
     private double _panX;
     private double _panY;
     private bool _isPanning;
@@ -25,6 +38,18 @@ public sealed class ImageCanvasControl : Control
         Focusable = true;
     }
 
+    private static SKShader CreateCheckerShader(SKColor light, SKColor dark)
+    {
+        using var tile = new SKBitmap(20, 20, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(tile);
+        canvas.Clear(light);
+        using var darkPaint = new SKPaint { Color = dark, Style = SKPaintStyle.Fill };
+        canvas.DrawRect(10, 0, 10, 10, darkPaint);
+        canvas.DrawRect(0, 10, 10, 10, darkPaint);
+        using var img = SKImage.FromBitmap(tile);
+        return img.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Repeat);
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         if (_vm is not null)
@@ -36,6 +61,7 @@ public sealed class ImageCanvasControl : Control
         base.OnDataContextChanged(e);
 
         _vm = DataContext as ImageWorkspaceViewModel;
+        DisposeCachedImage();
         if (_vm is not null)
         {
             _vm.RequestInvalidateCanvas += InvalidateVisual;
@@ -49,6 +75,11 @@ public sealed class ImageCanvasControl : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        ThemeManager.ThemeChanged -= OnThemeChanged;
+        ThemeManager.ThemeChanged += OnThemeChanged;
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        RefreshThemeColors();
         if (_vm is not null)
         {
             _vm.RequestInvalidateCanvas -= InvalidateVisual;
@@ -61,12 +92,61 @@ public sealed class ImageCanvasControl : Control
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        ThemeManager.ThemeChanged -= OnThemeChanged;
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
         if (_vm is not null)
         {
             _vm.RequestInvalidateCanvas -= InvalidateVisual;
             _vm.RequestFitToScreen -= FitToScreen;
         }
+        DisposeCachedImage();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        RefreshThemeColors();
+        InvalidateVisual();
+    }
+
+    private void OnThemeChanged(ThemePreset _)
+    {
+        RefreshThemeColors();
+        InvalidateVisual();
+    }
+
+    private void RefreshThemeColors()
+    {
+        _isDarkTheme = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        if (this.TryFindResource("M3PrimaryBrush", ActualThemeVariant, out var res) && res is ISolidColorBrush sb)
+        {
+            var c = sb.Color;
+            _cropAccentColor = new SKColor(c.R, c.G, c.B, c.A);
+        }
+        else
+        {
+            _cropAccentColor = _isDarkTheme ? new SKColor(0xC2, 0xC1, 0xFF) : new SKColor(0x52, 0x56, 0xC8);
+        }
+    }
+
+    private SKImage? EnsureCachedImage(SKBitmap bitmap)
+    {
+        if (ReferenceEquals(_cachedSourceBitmap, bitmap) && _cachedSkImage is not null)
+        {
+            return _cachedSkImage;
+        }
+
+        DisposeCachedImage();
+        _cachedSourceBitmap = bitmap;
+        _cachedSkImage = SKImage.FromBitmap(bitmap);
+        return _cachedSkImage;
+    }
+
+    private void DisposeCachedImage()
+    {
+        _cachedSkImage?.Dispose();
+        _cachedSkImage = null;
+        _cachedSourceBitmap = null;
     }
 
     public void FitToScreen()
@@ -203,7 +283,10 @@ public sealed class ImageCanvasControl : Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
-        if (_vm?.CurrentBitmap is null || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+        if (_vm?.CurrentBitmap is not { } bmp || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+
+        var skImage = EnsureCachedImage(bmp);
+        if (skImage is null) return;
 
         var dest = GetImageDestRectDip();
         SKRectI? cropRect = _vm.IsCropping
@@ -212,17 +295,27 @@ public sealed class ImageCanvasControl : Control
 
         context.Custom(new ImageDrawOperation(
             new Rect(0, 0, Bounds.Width, Bounds.Height),
-            _vm.CurrentBitmap,
+            skImage,
+            bmp.Width,
+            bmp.Height,
             dest,
-            cropRect));
+            cropRect,
+            _isDarkTheme,
+            _cropAccentColor));
     }
 
     private sealed class ImageDrawOperation(
         Rect bounds,
-        SKBitmap bitmap,
+        SKImage image,
+        int imageWidth,
+        int imageHeight,
         Rect destRectDip,
-        SKRectI? cropRectPx) : ICustomDrawOperation
+        SKRectI? cropRectPx,
+        bool isDarkTheme,
+        SKColor cropAccentColor) : ICustomDrawOperation
     {
+        private static readonly SKSamplingOptions HqSampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
+
         public Rect Bounds { get; } = bounds;
         public void Dispose() { }
         public bool Equals(ICustomDrawOperation? other) => false;
@@ -242,47 +335,36 @@ public sealed class ImageCanvasControl : Control
                 (float)(destRectDip.Y + destRectDip.Height));
 
             // Drop shadow
+            using var shadowMask = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 10f);
             using var shadowPaint = new SKPaint
             {
-                Color = new SKColor(0, 0, 0, 0x55),
-                MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 10f),
+                Color = new SKColor(0, 0, 0, isDarkTheme ? (byte)0x70 : (byte)0x40),
+                MaskFilter = shadowMask,
                 IsAntialias = true
             };
             var shadow = dest;
             shadow.Offset(0f, 4f);
             canvas.DrawRect(shadow, shadowPaint);
 
-            // Transparency checkerboard inside image rect
+            // Transparency checkerboard inside image rect (single tiled shader fill)
             canvas.Save();
             canvas.ClipRect(dest);
-            using var lightCheck = new SKPaint { Color = new SKColor(0xF3, 0xF4, 0xF6) };
-            using var darkCheck = new SKPaint { Color = new SKColor(0xD1, 0xD5, 0xDB) };
-            canvas.DrawRect(dest, lightCheck);
-            const float cell = 10f;
-            for (float y = dest.Top; y < dest.Bottom; y += cell)
+            using var checkerPaint = new SKPaint
             {
-                int row = (int)((y - dest.Top) / cell);
-                for (float x = dest.Left; x < dest.Right; x += cell)
-                {
-                    int col = (int)((x - dest.Left) / cell);
-                    if (((row + col) & 1) == 1)
-                    {
-                        canvas.DrawRect(x, y, Math.Min(cell, dest.Right - x), Math.Min(cell, dest.Bottom - y), darkCheck);
-                    }
-                }
-            }
+                Shader = isDarkTheme ? DarkCheckerShader : LightCheckerShader,
+                Style = SKPaintStyle.Fill
+            };
+            canvas.DrawRect(dest, checkerPaint);
 
             // Image
-            using var skImage = SKImage.FromBitmap(bitmap);
             using var imgPaint = new SKPaint { IsAntialias = true };
-            var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
-            canvas.DrawImage(skImage, dest, sampling, imgPaint);
+            canvas.DrawImage(image, dest, HqSampling, imgPaint);
 
             // Crop overlay
-            if (cropRectPx is { } crop && bitmap.Width > 0 && bitmap.Height > 0)
+            if (cropRectPx is { } crop && imageWidth > 0 && imageHeight > 0)
             {
-                float sx = dest.Width / bitmap.Width;
-                float sy = dest.Height / bitmap.Height;
+                float sx = dest.Width / imageWidth;
+                float sy = dest.Height / imageHeight;
                 var cr = new SKRect(
                     dest.Left + crop.Left * sx,
                     dest.Top + crop.Top * sy,
@@ -297,7 +379,7 @@ public sealed class ImageCanvasControl : Control
 
                 using var cropStroke = new SKPaint
                 {
-                    Color = new SKColor(0x3B, 0x82, 0xF6),
+                    Color = cropAccentColor,
                     Style = SKPaintStyle.Stroke,
                     StrokeWidth = 2f,
                     IsAntialias = true

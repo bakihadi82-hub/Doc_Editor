@@ -11,7 +11,22 @@ public static partial class FlowLayoutEngine
     {
         if (layout.AllBlocks.Count == 0) return new FlowPosition(0, 0);
 
-        foreach (var b in layout.AllBlocks)
+        // Fast-select page matching pt.Y (or nearest page) to avoid scanning off-screen pages.
+        LaidOutPage? targetPage = null;
+        if (layout.Pages.Count > 0)
+        {
+            double bestPageDist = double.MaxValue;
+            foreach (var pg in layout.Pages)
+            {
+                double dy = pt.Y < pg.SheetRect.Top ? pg.SheetRect.Top - pt.Y : pt.Y > pg.SheetRect.Bottom ? pt.Y - pg.SheetRect.Bottom : 0;
+                if (dy == 0) { targetPage = pg; break; }
+                if (dy < bestPageDist) { bestPageDist = dy; targetPage = pg; }
+            }
+        }
+
+        IReadOnlyList<LaidOutBlock> candidates = targetPage is { Blocks.Count: > 0 } ? targetPage.Blocks : layout.AllBlocks;
+
+        foreach (var b in candidates)
         {
             if (b.TableCells.Count == 0) continue;
             foreach (var cell in b.TableCells)
@@ -24,9 +39,27 @@ public static partial class FlowLayoutEngine
             }
         }
 
+        // Check tables spanning across pages if not found on targetPage.
+        if (targetPage is not null)
+        {
+            foreach (var b in layout.AllBlocks)
+            {
+                if (b.TableCells.Count == 0 || b.PageIndex == targetPage.PageIndex) continue;
+                if (b.Bounds.Top > pt.Y || b.Bounds.Bottom < pt.Y) continue;
+                foreach (var cell in b.TableCells)
+                {
+                    if (cell.Bounds.Contains(pt))
+                    {
+                        int off = HitTestLayoutSlice(cell.Layout, new Point(pt.X - cell.TextBounds.X, pt.Y - cell.TextBounds.Y), cell.Text.Length, 0, -1);
+                        return new FlowPosition(b.BlockIndex, off, cell.Row, cell.Col);
+                    }
+                }
+            }
+        }
+
         LaidOutBlock? nearest = null;
         double bestDist = double.MaxValue;
-        foreach (var b in layout.AllBlocks)
+        foreach (var b in candidates)
         {
             double dy = pt.Y < b.Bounds.Top ? b.Bounds.Top - pt.Y : pt.Y > b.Bounds.Bottom ? pt.Y - b.Bounds.Bottom : 0;
             if (dy == 0) { nearest = b; break; }
@@ -70,25 +103,26 @@ public static partial class FlowLayoutEngine
 
     public static Rect GetCaretRect(FlowLayoutDocument layout, FlowPosition pos)
     {
+        var slices = layout.GetBlockSlices(pos.BlockIndex);
+        if (slices.Count == 0) return default;
+
         if (pos.IsInTable)
         {
-            var tb = layout.AllBlocks.FirstOrDefault(x => x.BlockIndex == pos.BlockIndex);
-            var cell = tb?.TableCells.FirstOrDefault(c => c.Row == pos.TableRow && c.Col == pos.TableCol);
+            var cell = slices[0].TableCells.FirstOrDefault(c => c.Row == pos.TableRow && c.Col == pos.TableCol);
             if (cell is null) return default;
             var ch = GetPositionRect(cell.Layout, pos.CharOffset, cell.TextBounds.TopLeft);
             return new Rect(ch.X, ch.Y, 1.5, Math.Max(14, ch.Height));
         }
 
-        var slices = layout.AllBlocks.Where(x => x.BlockIndex == pos.BlockIndex).ToList();
-        if (slices.Count == 0) return default;
         if (slices[0].TextLayout is null)
             return new Rect(slices[0].Bounds.X, slices[0].Bounds.Y, 1.5, Math.Max(14, slices[0].Bounds.Height));
 
-        foreach (var b in slices)
+        for (int i = 0; i < slices.Count; i++)
         {
+            var b = slices[i];
             if (b.TextLayout is null) continue;
             var (s, e) = ResolveSliceRange(b.TextLayout, b.SliceStartLine, b.SliceEndLine);
-            if (TryGetSlicePositionRect(b.TextLayout, s, e, pos.CharOffset, b.TextBounds.TopLeft, ReferenceEquals(b, slices[^1]), out var rect))
+            if (TryGetSlicePositionRect(b.TextLayout, s, e, pos.CharOffset, b.TextBounds.TopLeft, i == slices.Count - 1, out var rect))
                 return new Rect(rect.X, rect.Y, 1.5, Math.Max(14, rect.Height));
         }
         var last = slices[^1];
@@ -137,7 +171,7 @@ public static partial class FlowLayoutEngine
 
         for (int i = norm.Start.BlockIndex; i <= norm.End.BlockIndex; i++)
         {
-            var slices = layout.AllBlocks.Where(x => x.BlockIndex == i).ToList();
+            var slices = layout.GetBlockSlices(i);
             if (slices.Count == 0) continue;
 
             if (slices[0].Block is FlowTableBlock && norm.Start.BlockIndex == norm.End.BlockIndex && norm.Start.IsInTable)
@@ -152,8 +186,9 @@ public static partial class FlowLayoutEngine
             {
                 int a = i == norm.Start.BlockIndex ? norm.Start.CharOffset : 0;
                 int z = i == norm.End.BlockIndex ? norm.End.CharOffset : p.PlainText.Length;
-                foreach (var b in slices)
+                for (int si = 0; si < slices.Count; si++)
                 {
+                    var b = slices[si];
                     if (b.TextLayout is null) continue;
                     rects.AddRange(GetRangeRectsSlice(b.TextLayout, b.TextBounds.TopLeft, a, z, b.SliceStartLine, b.SliceEndLine));
                 }
@@ -165,7 +200,7 @@ public static partial class FlowLayoutEngine
     public static IReadOnlyList<Rect> GetTextRangeRects(FlowLayoutDocument layout, int blockIndex, int start, int length, int tableRow = -1, int tableCol = -1)
     {
         if (length <= 0) return [];
-        var slices = layout.AllBlocks.Where(x => x.BlockIndex == blockIndex).ToList();
+        var slices = layout.GetBlockSlices(blockIndex);
         if (slices.Count == 0) return [];
         if (tableRow >= 0 && tableCol >= 0)
         {
@@ -174,8 +209,9 @@ public static partial class FlowLayoutEngine
         }
 
         var rects = new List<Rect>();
-        foreach (var b in slices)
+        for (int si = 0; si < slices.Count; si++)
         {
+            var b = slices[si];
             if (b.TextLayout is null) continue;
             rects.AddRange(GetRangeRectsSlice(b.TextLayout, b.TextBounds.TopLeft, start, start + length, b.SliceStartLine, b.SliceEndLine));
         }
@@ -208,10 +244,12 @@ public static partial class FlowLayoutEngine
 
     public static int GetPageNumberForPosition(FlowLayoutDocument layout, FlowPosition pos)
     {
+        var slices = layout.GetBlockSlices(pos.BlockIndex);
+        if (slices.Count == 0) return 1;
+
         if (pos.IsInTable)
         {
-            var tb = layout.AllBlocks.FirstOrDefault(x => x.BlockIndex == pos.BlockIndex);
-            var cell = tb?.TableCells.FirstOrDefault(c => c.Row == pos.TableRow && c.Col == pos.TableCol);
+            var cell = slices[0].TableCells.FirstOrDefault(c => c.Row == pos.TableRow && c.Col == pos.TableCol);
             if (cell is not null)
             {
                 var p = layout.Pages.FirstOrDefault(pg => pg.SheetRect.Contains(cell.Bounds.Center));
@@ -219,17 +257,16 @@ public static partial class FlowLayoutEngine
             }
         }
 
-        var slices = layout.AllBlocks.Where(x => x.BlockIndex == pos.BlockIndex).ToList();
-        if (slices.Count == 0) return 1;
-        foreach (var b in slices)
+        for (int si = 0; si < slices.Count; si++)
         {
+            var b = slices[si];
             if (b.TextLayout is null) return b.PageIndex + 1;
             var (s, e) = ResolveSliceRange(b.TextLayout, b.SliceStartLine, b.SliceEndLine);
             if (e > s)
             {
                 int firstChar = b.TextLayout.TextLines[s].FirstTextSourceIndex;
                 int lastChar = b.TextLayout.TextLines[e - 1].FirstTextSourceIndex + b.TextLayout.TextLines[e - 1].Length;
-                if (pos.CharOffset >= firstChar && (pos.CharOffset < lastChar || ReferenceEquals(b, slices[^1])))
+                if (pos.CharOffset >= firstChar && (pos.CharOffset < lastChar || si == slices.Count - 1))
                     return b.PageIndex + 1;
             }
         }

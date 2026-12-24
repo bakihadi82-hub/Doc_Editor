@@ -63,6 +63,7 @@ public sealed partial class PdfCanvasControl : Control
     private Point _lastPanPoint;
     private readonly Dictionary<BitmapCacheKey, CancellationTokenSource> _inFlight = new();
     private readonly Dictionary<Guid, SKBitmap> _signatureBitmapCache = new();
+    private readonly Dictionary<Guid, SKImage> _signatureImageCache = new();
 
     private enum DragInteractionMode
     {

@@ -10,12 +10,13 @@
              VerticalAlignment="Top"
              Margin="0,10,14,0"
              IsVisible="{Binding IsSearchBarOpen}"
-             motion:M3Motion.EntrancePreset="PopoverTopRight">
+             motion:M3Motion.EntrancePreset="PopoverTopRight"
+             motion:M3Motion.IsOpen="{Binding IsSearchBarOpen}">
   <Border Background="{DynamicResource M3SurfaceContainerHighBrush}"
           BorderBrush="{DynamicResource M3OutlineVariantBrush}"
           BorderThickness="1"
           CornerRadius="16"
-          BoxShadow="{StaticResource M3Elevation2Shadow}"
+          BoxShadow="{DynamicResource M3Elevation2Shadow}"
           Padding="10,8">
     <StackPanel Spacing="8">
       <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

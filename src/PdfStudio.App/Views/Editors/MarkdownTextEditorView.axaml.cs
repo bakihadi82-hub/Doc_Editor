@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Highlighting;
 using AvaloniaEdit.Rendering;
@@ -13,6 +14,7 @@ using Markdig;
 using Markdig.Extensions.Tables;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using PdfStudio.App.Themes;
 using PdfStudio.App.ViewModels;
 using MarkdigBlock = Markdig.Syntax.Block;
 using MarkdigInline = Markdig.Syntax.Inlines.Inline;
@@ -25,13 +27,21 @@ public partial class MarkdownTextEditorView : UserControl
         .UseAdvancedExtensions()
         .Build();
 
+    private readonly DispatcherTimer _previewDebounceTimer;
     private MarkdownTextWorkspaceViewModel? _vm;
     private bool _suppressEditorSync;
+    private bool _isTypingInEditor;
     private readonly SearchMatchTransformer _searchTransformer = new();
 
     public MarkdownTextEditorView()
     {
         InitializeComponent();
+        _previewDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+        _previewDebounceTimer.Tick += (_, _) =>
+        {
+            _previewDebounceTimer.Stop();
+            RefreshMarkdownPreview();
+        };
         CodeEditor.TextChanged += OnEditorTextChanged;
         CodeEditor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
         CodeEditor.TextArea.TextView.LineTransformers.Add(_searchTransformer);
@@ -41,15 +51,21 @@ public partial class MarkdownTextEditorView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        ThemeManager.ThemeChanged -= OnThemePresetChanged;
+        ThemeManager.ThemeChanged += OnThemePresetChanged;
         if (Application.Current is not null)
         {
+            Application.Current.ResourcesChanged -= OnResourcesChanged;
             Application.Current.ResourcesChanged += OnResourcesChanged;
         }
+        ApplySyntaxHighlighting();
         RefreshMarkdownPreview();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _previewDebounceTimer.Stop();
+        ThemeManager.ThemeChanged -= OnThemePresetChanged;
         if (Application.Current is not null)
         {
             Application.Current.ResourcesChanged -= OnResourcesChanged;
@@ -57,8 +73,18 @@ public partial class MarkdownTextEditorView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
+    private void OnThemePresetChanged(ThemePreset _)
+    {
+        ApplySyntaxHighlighting();
+        if (_vm is not null && _vm.SupportsSplitPreview && _vm.ShowPreviewPane)
+        {
+            RefreshMarkdownPreview();
+        }
+    }
+
     private void OnThemeVariantChanged(object? sender, EventArgs e)
     {
+        ApplySyntaxHighlighting();
         if (_vm is not null && _vm.SupportsSplitPreview && _vm.ShowPreviewPane)
         {
             RefreshMarkdownPreview();
@@ -67,6 +93,7 @@ public partial class MarkdownTextEditorView : UserControl
 
     private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e)
     {
+        ApplySyntaxHighlighting();
         if (_vm is not null && _vm.SupportsSplitPreview && _vm.ShowPreviewPane)
         {
             RefreshMarkdownPreview();
@@ -81,7 +108,7 @@ public partial class MarkdownTextEditorView : UserControl
             _vm.RequestSelectRange -= OnRequestSelectRange;
             _vm.RequestScrollToLine -= OnRequestScrollToLine;
             _vm.RequestRefreshSearchHighlights -= OnRefreshSearchHighlights;
-            _vm.RequestMarkdownPreviewRefresh -= RefreshMarkdownPreview;
+            _vm.RequestMarkdownPreviewRefresh -= OnVmPreviewRefreshRequested;
             _vm.RequestCanUndo = null;
             _vm.RequestCanRedo = null;
             _vm.RequestEditorUndo = null;
@@ -97,7 +124,7 @@ public partial class MarkdownTextEditorView : UserControl
             _vm.RequestSelectRange += OnRequestSelectRange;
             _vm.RequestScrollToLine += OnRequestScrollToLine;
             _vm.RequestRefreshSearchHighlights += OnRefreshSearchHighlights;
-            _vm.RequestMarkdownPreviewRefresh += RefreshMarkdownPreview;
+            _vm.RequestMarkdownPreviewRefresh += OnVmPreviewRefreshRequested;
 
             _vm.RequestCanUndo = () => CodeEditor.CanUndo;
             _vm.RequestCanRedo = () => CodeEditor.CanRedo;
@@ -109,6 +136,18 @@ public partial class MarkdownTextEditorView : UserControl
             UpdateColumnLayout();
             RefreshMarkdownPreview();
         }
+    }
+
+    private void OnVmPreviewRefreshRequested()
+    {
+        if (_isTypingInEditor)
+        {
+            _previewDebounceTimer.Stop();
+            _previewDebounceTimer.Start();
+            return;
+        }
+        _previewDebounceTimer.Stop();
+        RefreshMarkdownPreview();
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -148,7 +187,8 @@ public partial class MarkdownTextEditorView : UserControl
     private void ApplySyntaxHighlighting()
     {
         if (_vm is null) return;
-        CodeEditor.SyntaxHighlighting = CodeSyntaxHighlighter.Resolve(_vm.SyntaxExtension);
+        bool isDark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        CodeEditor.SyntaxHighlighting = CodeSyntaxHighlighter.Resolve(_vm.SyntaxExtension, isDark);
     }
 
     private void UpdateColumnLayout()
@@ -176,7 +216,15 @@ public partial class MarkdownTextEditorView : UserControl
     private void OnEditorTextChanged(object? sender, EventArgs e)
     {
         if (_suppressEditorSync || _vm is null) return;
-        _vm.UpdateTextFromEditor(CodeEditor.Text);
+        _isTypingInEditor = true;
+        try
+        {
+            _vm.UpdateTextFromEditor(CodeEditor.Text);
+        }
+        finally
+        {
+            _isTypingInEditor = false;
+        }
     }
 
     private void OnCaretPositionChanged(object? sender, EventArgs e)
@@ -217,6 +265,14 @@ public partial class MarkdownTextEditorView : UserControl
         PreviewHost.Children.Clear();
         if (_vm is null || !_vm.SupportsSplitPreview || !_vm.ShowPreviewPane) return;
 
+        bool isDark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        var textPrimary = ResolveBrush("M3OnSurfaceBrush", new SolidColorBrush(Color.Parse(isDark ? "#E5E2EE" : "#1A1B26")));
+        var hairline = ResolveBrush("M3OutlineVariantBrush", new SolidColorBrush(Color.Parse(isDark ? "#3A3E52" : "#D5D9E4")));
+        var panelBg = ResolveBrush("M3SurfaceContainerHighBrush", new SolidColorBrush(Color.Parse(isDark ? "#2D313F" : "#EEF0F6")));
+        var accent = ResolveBrush("M3PrimaryBrush", new SolidColorBrush(Color.Parse(isDark ? "#C2C1FF" : "#5256C8")));
+
+        var palette = (textPrimary, hairline, panelBg, accent);
+
         if (_vm.IsHtmlFile)
         {
             string md = PdfStudio.Core.Formats.FlowMarkdownConverter.ToMarkdown(
@@ -224,7 +280,7 @@ public partial class MarkdownTextEditorView : UserControl
             var htmlAsMd = Markdown.Parse(md, Pipeline);
             foreach (var block in htmlAsMd)
             {
-                var ctrl = RenderMarkdownBlock(block);
+                var ctrl = RenderMarkdownBlock(block, palette);
                 if (ctrl is not null) PreviewHost.Children.Add(ctrl);
             }
             return;
@@ -233,7 +289,7 @@ public partial class MarkdownTextEditorView : UserControl
         var doc = Markdown.Parse(_vm.TextContent ?? string.Empty, Pipeline);
         foreach (var block in doc)
         {
-            var ctrl = RenderMarkdownBlock(block);
+            var ctrl = RenderMarkdownBlock(block, palette);
             if (ctrl is not null)
             {
                 PreviewHost.Children.Add(ctrl);
@@ -250,12 +306,9 @@ public partial class MarkdownTextEditorView : UserControl
         return fallback;
     }
 
-    private Control? RenderMarkdownBlock(MarkdigBlock block)
+    private Control? RenderMarkdownBlock(MarkdigBlock block, (IBrush TextPrimary, IBrush Hairline, IBrush PanelBg, IBrush Accent) palette)
     {
-        var textPrimary = new SolidColorBrush(Color.Parse("#1F1F1F"));
-        var hairline = new SolidColorBrush(Color.Parse("#D6D6D6"));
-        var panelBg = new SolidColorBrush(Color.Parse("#F3F3F3"));
-        var accent = ResolveBrush("AccentBrush", new SolidColorBrush(Color.Parse("#3B5BA9")));
+        var (textPrimary, hairline, panelBg, accent) = palette;
 
         switch (block)
         {
@@ -269,7 +322,7 @@ public partial class MarkdownTextEditorView : UserControl
                     4 => 15,
                     _ => 13.5
                 };
-                var tb = CreateInlineTextBlock(heading.Inline, size, FontWeight.Bold, textPrimary);
+                var tb = CreateInlineTextBlock(heading.Inline, size, FontWeight.Bold, textPrimary, panelBg);
                 if (heading.Level <= 2)
                 {
                     var sp = new StackPanel { Spacing = 6, Margin = new Thickness(0, 10, 0, 2) };
@@ -281,14 +334,14 @@ public partial class MarkdownTextEditorView : UserControl
                 return tb;
             }
             case ParagraphBlock para:
-                return CreateInlineTextBlock(para.Inline, 14, FontWeight.Normal, textPrimary);
+                return CreateInlineTextBlock(para.Inline, 14, FontWeight.Normal, textPrimary, panelBg);
 
             case QuoteBlock quote:
             {
                 var inner = new StackPanel { Spacing = 6 };
                 foreach (var child in quote)
                 {
-                    var ctrl = RenderMarkdownBlock(child);
+                    var ctrl = RenderMarkdownBlock(child, palette);
                     if (ctrl is not null) inner.Children.Add(ctrl);
                 }
                 return new Border
@@ -307,7 +360,7 @@ public partial class MarkdownTextEditorView : UserControl
                     Background = panelBg,
                     BorderBrush = hairline,
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(6),
+                    CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(14, 10),
                     Child = new SelectableTextBlock
                     {
@@ -344,7 +397,7 @@ public partial class MarkdownTextEditorView : UserControl
                     var contentStack = new StackPanel { Spacing = 4 };
                     foreach (var sub in item)
                     {
-                        var subCtrl = RenderMarkdownBlock(sub);
+                        var subCtrl = RenderMarkdownBlock(sub, palette);
                         if (subCtrl is not null) contentStack.Children.Add(subCtrl);
                     }
                     Grid.SetColumn(contentStack, 1);
@@ -371,7 +424,7 @@ public partial class MarkdownTextEditorView : UserControl
                         var cellStack = new StackPanel { Spacing = 2 };
                         foreach (var sub in cell)
                         {
-                            var ctrl = RenderMarkdownBlock(sub);
+                            var ctrl = RenderMarkdownBlock(sub, palette);
                             if (ctrl is not null) cellStack.Children.Add(ctrl);
                         }
                         var cellBorder = new Border
@@ -391,7 +444,7 @@ public partial class MarkdownTextEditorView : UserControl
                 {
                     BorderBrush = hairline,
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(4),
+                    CornerRadius = new CornerRadius(8),
                     Child = tableStack
                 };
             }
@@ -400,7 +453,7 @@ public partial class MarkdownTextEditorView : UserControl
         }
     }
 
-    private SelectableTextBlock CreateInlineTextBlock(ContainerInline? container, double fontSize, FontWeight baseWeight, IBrush foreground)
+    private SelectableTextBlock CreateInlineTextBlock(ContainerInline? container, double fontSize, FontWeight baseWeight, IBrush foreground, IBrush inlineCodeBg)
     {
         var tb = new SelectableTextBlock
         {
@@ -414,11 +467,11 @@ public partial class MarkdownTextEditorView : UserControl
         if (container is null) return tb;
 
         var inlines = tb.Inlines ??= [];
-        AppendInlines(inlines, container, isBold: baseWeight == FontWeight.Bold, isItalic: false);
+        AppendInlines(inlines, container, isBold: baseWeight == FontWeight.Bold, isItalic: false, inlineCodeBg);
         return tb;
     }
 
-    private void AppendInlines(InlineCollection target, ContainerInline container, bool isBold, bool isItalic)
+    private void AppendInlines(InlineCollection target, ContainerInline container, bool isBold, bool isItalic, IBrush inlineCodeBg)
     {
         foreach (MarkdigInline inline in container)
         {
@@ -435,22 +488,22 @@ public partial class MarkdownTextEditorView : UserControl
                     target.Add(new Run($" {code.Content} ")
                     {
                         FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
-                        Background = new SolidColorBrush(Color.Parse("#F3F3F3"))
+                        Background = inlineCodeBg
                     });
                     break;
                 case EmphasisInline emph:
                     bool nextBold = isBold || emph.DelimiterCount >= 2;
                     bool nextItalic = isItalic || emph.DelimiterCount == 1;
-                    AppendInlines(target, emph, nextBold, nextItalic);
+                    AppendInlines(target, emph, nextBold, nextItalic, inlineCodeBg);
                     break;
                 case LinkInline link:
-                    AppendInlines(target, link, isBold, isItalic);
+                    AppendInlines(target, link, isBold, isItalic, inlineCodeBg);
                     break;
                 case LineBreakInline:
                     target.Add(new LineBreak());
                     break;
                 case ContainerInline sub:
-                    AppendInlines(target, sub, isBold, isItalic);
+                    AppendInlines(target, sub, isBold, isItalic, inlineCodeBg);
                     break;
             }
         }
@@ -458,6 +511,9 @@ public partial class MarkdownTextEditorView : UserControl
 
     private sealed class SearchMatchTransformer : DocumentColorizingTransformer
     {
+        private static readonly IBrush ActiveMatchBrush = new SolidColorBrush(Color.FromArgb(180, 249, 115, 22));
+        private static readonly IBrush InactiveMatchBrush = new SolidColorBrush(Color.FromArgb(100, 250, 204, 21));
+
         private IReadOnlyList<(int Offset, int Length)> _matches = [];
         private int _activeIdx = -1;
 
@@ -484,9 +540,7 @@ public partial class MarkdownTextEditorView : UserControl
                 bool active = i == _activeIdx;
                 ChangeLinePart(start, end, el =>
                 {
-                    el.TextRunProperties.SetBackgroundBrush(active
-                        ? new SolidColorBrush(Color.FromArgb(180, 249, 115, 22))
-                        : new SolidColorBrush(Color.FromArgb(100, 250, 204, 21)));
+                    el.TextRunProperties.SetBackgroundBrush(active ? ActiveMatchBrush : InactiveMatchBrush);
                 });
             }
         }

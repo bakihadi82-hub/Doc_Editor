@@ -14,10 +14,11 @@
           BorderBrush="{DynamicResource M3OutlineVariantBrush}"
           BorderThickness="1"
           CornerRadius="28"
-          BoxShadow="{StaticResource M3Elevation2Shadow}"
+          BoxShadow="{DynamicResource M3Elevation2Shadow}"
           Padding="34,30"
           Width="748"
-          motion:M3Motion.EntrancePreset="Dialog">
+          motion:M3Motion.EntrancePreset="Dialog"
+          motion:M3Motion.IsOpen="{Binding !HasOpenDocument}">
     <StackPanel Spacing="22">
       <!-- Expressive Welcome Header -->
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">

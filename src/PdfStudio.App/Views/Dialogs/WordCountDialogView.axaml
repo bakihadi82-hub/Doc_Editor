@@ -5,50 +5,45 @@
              x:Class="PdfStudio.App.Views.Dialogs.WordCountDialogView"
              x:DataType="vm:MainWindowViewModel"
              UseLayoutRounding="True"
-             IsVisible="{Binding IsRichDocWordCountDialogOpen}">
-  <Border Background="{DynamicResource ModalScrimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-    <Border Width="320"
-            Background="{DynamicResource RibbonSurfaceBrush}"
-            BorderBrush="{DynamicResource HairlineBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="6"
-            BoxShadow="{DynamicResource ModalDialogShadow}"
-            Padding="18"
+             IsHitTestVisible="{Binding IsRichDocWordCountDialogOpen}">
+  <Grid Classes="office-modal-overlay" Classes.open="{Binding IsRichDocWordCountDialogOpen}">
+    <Border Background="{DynamicResource ModalScrimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+    <Border Width="340"
+            Classes="office-dialog-card"
+            motion:M3Motion.EntrancePreset="Dialog"
+            motion:M3Motion.IsOpen="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).IsRichDocWordCountDialogOpen}"
+            Padding="24"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             DataContext="{Binding ActiveRichDocTab}">
-      <StackPanel Spacing="10">
-        <TextBlock Text="Word Count" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+      <StackPanel Spacing="12">
+        <TextBlock Text="Word Count" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
 
-        <Border Background="{DynamicResource PanelSurfaceBrush}"
-                BorderBrush="{DynamicResource HairlineBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="3"
-                Padding="12,10">
-          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="6">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Pages" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding StatPages, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" />
+        <Border Classes="m3-card" Padding="14,12">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Pages" FontSize="12.5" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding StatPages, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
 
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Words" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding StatWords, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Words" FontSize="12.5" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding StatWords, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
 
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Characters (no spaces)" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding StatCharactersNoSpaces, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Characters (no spaces)" FontSize="12.5" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding StatCharactersNoSpaces, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
 
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Characters (with spaces)" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding StatCharacters, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Characters (with spaces)" FontSize="12.5" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding StatCharacters, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
 
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Paragraphs" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding StatParagraphs, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Paragraphs" FontSize="12.5" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding StatParagraphs, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
           </Grid>
         </Border>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button Classes="office-primary" MinWidth="74" Command="{Binding CloseWordCountDialogCommand}">
+          <Button Classes="m3-filled" MinWidth="84" Command="{Binding CloseWordCountDialogCommand}">
             <TextBlock Text="Close" />
           </Button>
         </StackPanel>
       </StackPanel>
     </Border>
-  </Border>
+  </Grid>
 </UserControl>

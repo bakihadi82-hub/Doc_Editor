@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:PdfStudio.App.Controls"
+             xmlns:motion="using:PdfStudio.App.Motion"
              xmlns:vm="using:PdfStudio.App.ViewModels"
              x:Class="PdfStudio.App.Views.Editors.ImageEditorView"
              x:DataType="vm:ImageWorkspaceViewModel"
@@ -9,56 +10,63 @@
   <Grid>
     <controls:ImageCanvasControl x:Name="ImgCanvas" />
 
-    <!-- Active Crop Mode Bar -->
+    <!-- Active Crop Mode Floating Pill -->
     <Border IsVisible="{Binding IsCropping}"
+            motion:M3Motion.EntrancePreset="PopoverTopCenter"
+            motion:M3Motion.IsOpen="{Binding IsCropping}"
             HorizontalAlignment="Center"
             VerticalAlignment="Top"
-            Margin="0,10,0,0"
-            Background="{DynamicResource RibbonSurfaceBrush}"
-            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            Margin="0,14,0,0"
+            Background="{DynamicResource M3SurfaceContainerHighBrush}"
+            BorderBrush="{DynamicResource M3OutlineVariantBrush}"
             BorderThickness="1"
-            CornerRadius="4"
+            CornerRadius="24"
             BoxShadow="{DynamicResource PopoverShadow}"
-            Padding="10,5">
-      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            Padding="14,7">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <TextBlock Text="Drag on image to select crop region"
                    Classes="office-status"
+                   Foreground="{DynamicResource M3OnSurfaceVariantBrush}"
                    VerticalAlignment="Center" />
-        <TextBlock Classes="mono-num" FontWeight="SemiBold" VerticalAlignment="Center">
+        <TextBlock Classes="mono-num" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" VerticalAlignment="Center">
           <Run Text="{Binding CropWidth}" />
           <Run Text="×" />
           <Run Text="{Binding CropHeight}" />
           <Run Text=" px" />
         </TextBlock>
-        <Button Content="Apply Crop" Command="{Binding ApplyCropCommand}" Classes="office-primary" MinHeight="24" Padding="10,2" />
-        <Button Content="Cancel" Command="{Binding CancelCropCommand}" Classes="office-secondary" MinHeight="24" Padding="10,2" />
+        <Button Content="Apply Crop" Command="{Binding ApplyCropCommand}" Classes="m3-filled" Height="28" MinHeight="28" Padding="12,0" FontSize="12" />
+        <Button Content="Cancel" Command="{Binding CancelCropCommand}" Classes="m3-outlined" Height="28" MinHeight="28" Padding="12,0" FontSize="12" />
       </StackPanel>
     </Border>
 
     <!-- Resize Modal Dialog -->
-    <Border IsVisible="{Binding IsResizePanelOpen}"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Width="300"
-            Classes="office-dialog-card"
-            Padding="18">
-      <StackPanel Spacing="12">
-        <TextBlock Text="Resize Image" Classes="office-dialog-title" />
+    <Grid Classes="office-modal-overlay" Classes.open="{Binding IsResizePanelOpen}">
+      <Border Background="{DynamicResource ModalScrimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+      <Border HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Width="320"
+              Classes="office-dialog-card"
+              motion:M3Motion.EntrancePreset="Dialog"
+              motion:M3Motion.IsOpen="{Binding IsResizePanelOpen}"
+              Padding="24">
+        <StackPanel Spacing="14">
+          <TextBlock Text="Resize Image" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource M3OnSurfaceBrush}" />
 
-        <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8">
-          <TextBlock Grid.Column="0" Text="W" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-          <NumericUpDown Grid.Column="1" Value="{Binding ResizeWidth}" Minimum="1" Maximum="16000" FormatString="0" />
-          <TextBlock Grid.Column="2" Text="H" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-          <NumericUpDown Grid.Column="3" Value="{Binding ResizeHeight}" Minimum="1" Maximum="16000" FormatString="0" />
-        </Grid>
+          <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8">
+            <TextBlock Grid.Column="0" Text="W" FontSize="12" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding ResizeWidth}" Minimum="1" Maximum="16000" FormatString="0" />
+            <TextBlock Grid.Column="2" Text="H" FontSize="12" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="3" Value="{Binding ResizeHeight}" Minimum="1" Maximum="16000" FormatString="0" />
+          </Grid>
 
-        <CheckBox IsChecked="{Binding LockAspectRatio}" Content="Lock aspect ratio" FontSize="12" />
+          <CheckBox IsChecked="{Binding LockAspectRatio}" Content="Lock aspect ratio" FontSize="12" />
 
-        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-          <Button Content="Cancel" Command="{Binding CancelResizeCommand}" Classes="office-secondary" />
-          <Button Content="Apply" Command="{Binding ApplyResizeCommand}" Classes="office-primary" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="Cancel" Command="{Binding CancelResizeCommand}" Classes="m3-text" />
+            <Button Content="Apply" Command="{Binding ApplyResizeCommand}" Classes="m3-filled" />
+          </StackPanel>
         </StackPanel>
-      </StackPanel>
-    </Border>
+      </Border>
+    </Grid>
   </Grid>
 </UserControl>

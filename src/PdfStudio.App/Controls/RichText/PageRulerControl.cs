@@ -39,10 +39,49 @@ public sealed class PageRulerControl : Control
     private enum DragHandle { None, LeftMargin, RightMargin, TopMargin, BottomMargin, FirstLineIndent, LeftIndent, RightIndent }
     private DragHandle _activeDrag = DragHandle.None;
 
+    private IBrush _bgBrush = new SolidColorBrush(Color.Parse("#ECEDF4"));
+    private IBrush _activeBrush = Brushes.White;
+    private IBrush _borderBrush = new SolidColorBrush(Color.Parse("#C5C6D4"));
+    private IBrush _textBrush = new SolidColorBrush(Color.Parse("#444653"));
+    private IBrush _accentBrush = new SolidColorBrush(Color.Parse("#3B5BA9"));
+    private IPen _borderPen = new Pen(new SolidColorBrush(Color.Parse("#C5C6D4")), 1);
+    private IPen _tickPen = new Pen(new SolidColorBrush(Color.Parse("#444653")), 1);
+    private bool _resourcesInitialized;
+
     static PageRulerControl()
     {
         AffectsRender<PageRulerControl>(OrientationProperty, WorkspaceProperty, ScrollOffsetProperty, PageStartOffsetProperty, MeasurementUnitsProperty);
         ClipToBoundsProperty.OverrideDefaultValue<PageRulerControl>(true);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        PdfStudio.App.Themes.ThemeManager.ThemeChanged -= OnThemeChanged;
+        PdfStudio.App.Themes.ThemeManager.ThemeChanged += OnThemeChanged;
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        RefreshThemeResources();
+        InvalidateVisual();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        PdfStudio.App.Themes.ThemeManager.ThemeChanged -= OnThemeChanged;
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        RefreshThemeResources();
+        InvalidateVisual();
+    }
+
+    private void OnThemeChanged(PdfStudio.App.Themes.ThemePreset _)
+    {
+        RefreshThemeResources();
+        InvalidateVisual();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -55,6 +94,19 @@ public sealed class PageRulerControl : Control
         }
     }
 
+    private void RefreshThemeResources()
+    {
+        bool isDark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        _bgBrush = TryFindBrush("RulerBackgroundBrush", new SolidColorBrush(Color.Parse(isDark ? "#242834" : "#ECEDF4")));
+        _activeBrush = TryFindBrush("RulerActiveMarginBrush", new SolidColorBrush(Color.Parse(isDark ? "#2D313F" : "#FFFFFF")));
+        _borderBrush = TryFindBrush("M3OutlineVariantBrush", TryFindBrush("HairlineBorderBrush", new SolidColorBrush(Color.Parse(isDark ? "#444653" : "#C5C6D4"))));
+        _textBrush = TryFindBrush("M3OnSurfaceVariantBrush", TryFindBrush("TextSecondaryBrush", new SolidColorBrush(Color.Parse(isDark ? "#C5C6D4" : "#444653"))));
+        _accentBrush = TryFindBrush("M3PrimaryBrush", TryFindBrush("AccentBrush", new SolidColorBrush(Color.Parse(isDark ? "#B1C5FF" : "#3B5BA9"))));
+        _borderPen = new Pen(_borderBrush, 1);
+        _tickPen = new Pen(_textBrush, 1);
+        _resourcesInitialized = true;
+    }
+
     private double PtToPx => FlowLayoutEngine.PtToDip * ((Workspace?.ZoomPercent ?? 100) / 100.0);
     private double Origin => PageStartOffset - ScrollOffset;
     private bool IsMetric => string.Equals(MeasurementUnits, "Centimeters", StringComparison.OrdinalIgnoreCase);
@@ -62,16 +114,10 @@ public sealed class PageRulerControl : Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
-        var vm = Workspace;
-        var bgBrush = TryFindBrush("RulerBackgroundBrush", new SolidColorBrush(Color.Parse("#F3F3F3")));
-        var activeBrush = TryFindBrush("RulerActiveMarginBrush", Brushes.White);
-        var borderBrush = TryFindBrush("HairlineBorderBrush", new SolidColorBrush(Color.Parse("#D6D6D6")));
-        var textBrush = TryFindBrush("TextSecondaryBrush", new SolidColorBrush(Color.Parse("#5C5C5C")));
-        var accentBrush = TryFindBrush("AccentBrush", new SolidColorBrush(Color.Parse("#3B5BA9")));
-        var borderPen = new Pen(borderBrush, 1);
-        var tickPen = new Pen(textBrush, 1);
+        if (!_resourcesInitialized) RefreshThemeResources();
 
-        context.FillRectangle(bgBrush, new Rect(Bounds.Size));
+        var vm = Workspace;
+        context.FillRectangle(_bgBrush, new Rect(Bounds.Size));
         if (vm is null) return;
 
         var ps = vm.Document.PageSettings;
@@ -84,10 +130,10 @@ public sealed class PageRulerControl : Control
             double pageW = ps.PageWidthPt * scale;
             double mL = ps.MarginLeftPt * scale;
             double mR = ps.MarginRightPt * scale;
-            context.FillRectangle(activeBrush, new Rect(origin + mL, 3, Math.Max(0, pageW - mL - mR), Bounds.Height - 6));
-            context.DrawLine(borderPen, new Point(0, Bounds.Height - 0.5), new Point(Bounds.Width, Bounds.Height - 0.5));
+            context.FillRectangle(_activeBrush, new Rect(origin + mL, 3, Math.Max(0, pageW - mL - mR), Math.Max(0, Bounds.Height - 6)));
+            context.DrawLine(_borderPen, new Point(0, Bounds.Height - 0.5), new Point(Bounds.Width, Bounds.Height - 0.5));
 
-            DrawTicks(context, ps.PageWidthPt, origin, scale, tf, textBrush, tickPen, horizontal: true);
+            DrawTicks(context, ps.PageWidthPt, origin, scale, tf, _textBrush, _tickPen, horizontal: true);
 
             double xLeft = origin + mL;
             double xRight = origin + pageW - mR;
@@ -97,19 +143,19 @@ public sealed class PageRulerControl : Control
             double rightInd = (para?.RightIndentPt ?? 0) * scale;
 
             // First-line indent (top downward triangle), Left indent (bottom upward triangle + bar), Right indent.
-            DrawTriangle(context, accentBrush, xLeft + leftInd + firstInd, 2, pointDown: true);
-            DrawTriangle(context, accentBrush, xLeft + leftInd, Bounds.Height - 8, pointDown: false);
-            context.FillRectangle(accentBrush, new Rect(xLeft + leftInd - 3.5, Bounds.Height - 5, 7, 3));
-            DrawTriangle(context, accentBrush, xRight - rightInd, Bounds.Height - 8, pointDown: false);
+            DrawTriangle(context, _accentBrush, xLeft + leftInd + firstInd, 2, pointDown: true);
+            DrawTriangle(context, _accentBrush, xLeft + leftInd, Bounds.Height - 8, pointDown: false);
+            context.FillRectangle(_accentBrush, new Rect(xLeft + leftInd - 3.5, Bounds.Height - 5, 7, 3));
+            DrawTriangle(context, _accentBrush, xRight - rightInd, Bounds.Height - 8, pointDown: false);
         }
         else
         {
             double pageH = ps.PageHeightPt * scale;
             double mT = ps.MarginTopPt * scale;
             double mB = ps.MarginBottomPt * scale;
-            context.FillRectangle(activeBrush, new Rect(3, origin + mT, Bounds.Width - 6, Math.Max(0, pageH - mT - mB)));
-            context.DrawLine(borderPen, new Point(Bounds.Width - 0.5, 0), new Point(Bounds.Width - 0.5, Bounds.Height));
-            DrawTicks(context, ps.PageHeightPt, origin, scale, tf, textBrush, tickPen, horizontal: false);
+            context.FillRectangle(_activeBrush, new Rect(3, origin + mT, Math.Max(0, Bounds.Width - 6), Math.Max(0, pageH - mT - mB)));
+            context.DrawLine(_borderPen, new Point(Bounds.Width - 0.5, 0), new Point(Bounds.Width - 0.5, Bounds.Height));
+            DrawTicks(context, ps.PageHeightPt, origin, scale, tf, _textBrush, _tickPen, horizontal: false);
         }
     }
 

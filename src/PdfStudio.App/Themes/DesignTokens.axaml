@@ -119,6 +119,7 @@
       <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#ECEDF4" />
       <SolidColorBrush x:Key="RulerBackgroundBrush" Color="#ECEDF4" />
       <SolidColorBrush x:Key="RulerActiveMarginBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="M3CardBackgroundBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="HairlineBorderBrush" Color="#C5C6D4" />
       <SolidColorBrush x:Key="InputBorderBrush" Color="#757785" />
       <SolidColorBrush x:Key="InputBackgroundBrush" Color="#FFFFFF" />
@@ -150,23 +151,55 @@
       <SolidColorBrush x:Key="FloatingToolbarBrush" Color="#E6E8F0" />
       <SolidColorBrush x:Key="FloatingBorderBrush" Color="#C5C6D4" />
 
+      <!-- FluentTheme overrides (Light) -->
+      <SolidColorBrush x:Key="ButtonBackground" Color="#00000000" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#14191B23" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1F191B23" />
+      <SolidColorBrush x:Key="ButtonForeground" Color="#191B23" />
+      <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#191B23" />
+      <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#191B23" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#61191B23" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#F2F3FA" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#C5C6D4" />
+      <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#14191B23" />
+      <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#1F191B23" />
+      <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#191B23" />
+      <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#191B23" />
+      <SolidColorBrush x:Key="MenuFlyoutItemForegroundDisabled" Color="#61191B23" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#F2F3FA" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#C5C6D4" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#14191B23" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#1F191B23" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#DCE2F9" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#CCD2E8" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#14191B23" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundPressed" Color="#1F191B23" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#DCE2F9" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#CCD2E8" />
+
+      <BoxShadows x:Key="PageDropShadow">0 4 14 0 #24191B23</BoxShadows>
       <BoxShadows x:Key="PaperShadowBrush">0 4 14 0 #24191B23</BoxShadows>
+      <BoxShadows x:Key="M3Elevation1Shadow">0 1 3 0 #1A191B23, 0 1 2 0 #0F191B23</BoxShadows>
+      <BoxShadows x:Key="M3Elevation2Shadow">0 3 10 0 #1F191B23, 0 1 4 0 #14191B23</BoxShadows>
+      <BoxShadows x:Key="M3Elevation3Shadow">0 8 24 0 #26191B23, 0 2 6 0 #14191B23</BoxShadows>
       <BoxShadows x:Key="ModalDialogShadow">0 12 36 0 #2E191B23, 0 2 8 0 #14191B23</BoxShadows>
       <BoxShadows x:Key="PopoverShadow">0 6 20 0 #24191B23, 0 2 6 0 #14191B23</BoxShadows>
     </ResourceDictionary>
 
-    <!-- Alternate Theme: Material 3 Expressive Dark -->
+    <!-- Alternate Theme: Material 3 Expressive Dark (Low-glare tonal slate) -->
     <ResourceDictionary x:Key="Dark">
       <Color x:Key="SystemAccentColor">#B1C5FF</Color>
 
-      <SolidColorBrush x:Key="M3SurfaceBrush" Color="#11131A" />
-      <SolidColorBrush x:Key="M3SurfaceDimBrush" Color="#0E1016" />
-      <SolidColorBrush x:Key="M3SurfaceBrightBrush" Color="#373941" />
-      <SolidColorBrush x:Key="M3SurfaceContainerLowestBrush" Color="#0C0E14" />
-      <SolidColorBrush x:Key="M3SurfaceContainerLowBrush" Color="#191B23" />
-      <SolidColorBrush x:Key="M3SurfaceContainerBrush" Color="#1D2028" />
-      <SolidColorBrush x:Key="M3SurfaceContainerHighBrush" Color="#282A33" />
-      <SolidColorBrush x:Key="M3SurfaceContainerHighestBrush" Color="#33353E" />
+      <SolidColorBrush x:Key="M3SurfaceBrush" Color="#14161F" />
+      <SolidColorBrush x:Key="M3SurfaceDimBrush" Color="#1B1E28" />
+      <SolidColorBrush x:Key="M3SurfaceBrightBrush" Color="#3F4454" />
+      <SolidColorBrush x:Key="M3SurfaceContainerLowestBrush" Color="#171922" />
+      <SolidColorBrush x:Key="M3SurfaceContainerLowBrush" Color="#1F222D" />
+      <SolidColorBrush x:Key="M3SurfaceContainerBrush" Color="#242834" />
+      <SolidColorBrush x:Key="M3SurfaceContainerHighBrush" Color="#2D313F" />
+      <SolidColorBrush x:Key="M3SurfaceContainerHighestBrush" Color="#373B4A" />
 
       <SolidColorBrush x:Key="M3OnSurfaceBrush" Color="#E2E2EC" />
       <SolidColorBrush x:Key="M3OnSurfaceVariantBrush" Color="#C5C6D4" />
@@ -212,17 +245,18 @@
       <SolidColorBrush x:Key="M3DisabledContentBrush" Color="#61E2E2EC" />
 
       <!-- Compatibility aliases -->
-      <SolidColorBrush x:Key="AppChromeBackgroundBrush" Color="#1D2028" />
-      <SolidColorBrush x:Key="RibbonSurfaceBrush" Color="#191B23" />
-      <SolidColorBrush x:Key="DeskCanvasBackgroundBrush" Color="#0E1016" />
+      <SolidColorBrush x:Key="AppChromeBackgroundBrush" Color="#242834" />
+      <SolidColorBrush x:Key="RibbonSurfaceBrush" Color="#1F222D" />
+      <SolidColorBrush x:Key="DeskCanvasBackgroundBrush" Color="#1B1E28" />
       <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#191B23" />
-      <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#1D2028" />
-      <SolidColorBrush x:Key="RulerBackgroundBrush" Color="#1D2028" />
-      <SolidColorBrush x:Key="RulerActiveMarginBrush" Color="#0C0E14" />
+      <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#1F222D" />
+      <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#242834" />
+      <SolidColorBrush x:Key="RulerBackgroundBrush" Color="#242834" />
+      <SolidColorBrush x:Key="RulerActiveMarginBrush" Color="#2D313F" />
+      <SolidColorBrush x:Key="M3CardBackgroundBrush" Color="#262A37" />
       <SolidColorBrush x:Key="HairlineBorderBrush" Color="#444653" />
       <SolidColorBrush x:Key="InputBorderBrush" Color="#8E909E" />
-      <SolidColorBrush x:Key="InputBackgroundBrush" Color="#0C0E14" />
+      <SolidColorBrush x:Key="InputBackgroundBrush" Color="#171922" />
       <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E2E2EC" />
       <SolidColorBrush x:Key="TextSecondaryBrush" Color="#C5C6D4" />
       <SolidColorBrush x:Key="TextDisabledBrush" Color="#61E2E2EC" />
@@ -238,20 +272,52 @@
       <SolidColorBrush x:Key="WarningBannerBrush" Color="#4A3812" />
       <SolidColorBrush x:Key="DangerBrush" Color="#FFB4AB" />
       <SolidColorBrush x:Key="DangerSubtleBrush" Color="#2CFFB4AB" />
-      <SolidColorBrush x:Key="BackstageRailBrush" Color="#191B23" />
+      <SolidColorBrush x:Key="BackstageRailBrush" Color="#1F222D" />
       <SolidColorBrush x:Key="PageBorderBrush" Color="#444653" />
       <SolidColorBrush x:Key="ScrollTrackBrush" Color="#00000000" />
       <SolidColorBrush x:Key="ScrollThumbBrush" Color="#60C5C6D4" />
       <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#94C5C6D4" />
       <SolidColorBrush x:Key="ScrollThumbPressedBrush" Color="#CCE2E2EC" />
       <SolidColorBrush x:Key="ModalScrimBrush" Color="#99000000" />
-      <SolidColorBrush x:Key="CanvasBackgroundBrush" Color="#0E1016" />
-      <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#191B23" />
-      <SolidColorBrush x:Key="PanelSubtleBackgroundBrush" Color="#1D2028" />
-      <SolidColorBrush x:Key="FloatingToolbarBrush" Color="#282A33" />
+      <SolidColorBrush x:Key="CanvasBackgroundBrush" Color="#1B1E28" />
+      <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#1F222D" />
+      <SolidColorBrush x:Key="PanelSubtleBackgroundBrush" Color="#242834" />
+      <SolidColorBrush x:Key="FloatingToolbarBrush" Color="#2D313F" />
       <SolidColorBrush x:Key="FloatingBorderBrush" Color="#444653" />
 
-      <BoxShadows x:Key="PaperShadowBrush">0 6 18 0 #66000000</BoxShadows>
+      <!-- FluentTheme overrides (Dark) -->
+      <SolidColorBrush x:Key="ButtonBackground" Color="#00000000" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#14E2E2EC" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1FE2E2EC" />
+      <SolidColorBrush x:Key="ButtonForeground" Color="#E2E2EC" />
+      <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#E2E2EC" />
+      <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E2E2EC" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#61E2E2EC" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#1F222D" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#444653" />
+      <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#14E2E2EC" />
+      <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#1FE2E2EC" />
+      <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#E2E2EC" />
+      <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#E2E2EC" />
+      <SolidColorBrush x:Key="MenuFlyoutItemForegroundDisabled" Color="#61E2E2EC" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1F222D" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#444653" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#14E2E2EC" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#1FE2E2EC" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#3F4759" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#4C5366" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#14E2E2EC" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundPressed" Color="#1FE2E2EC" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#3F4759" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#4C5366" />
+
+      <BoxShadows x:Key="PageDropShadow">0 6 18 0 #5C000000</BoxShadows>
+      <BoxShadows x:Key="PaperShadowBrush">0 6 18 0 #5C000000</BoxShadows>
+      <BoxShadows x:Key="M3Elevation1Shadow">0 2 6 0 #48000000, 0 1 2 0 #30000000</BoxShadows>
+      <BoxShadows x:Key="M3Elevation2Shadow">0 4 14 0 #54000000, 0 1 4 0 #34000000</BoxShadows>
+      <BoxShadows x:Key="M3Elevation3Shadow">0 10 28 0 #66000000, 0 2 8 0 #3C000000</BoxShadows>
       <BoxShadows x:Key="ModalDialogShadow">0 14 38 0 #80000000</BoxShadows>
       <BoxShadows x:Key="PopoverShadow">0 8 22 0 #66000000</BoxShadows>
     </ResourceDictionary>
